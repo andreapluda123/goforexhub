@@ -1,41 +1,36 @@
 import Link from "next/link";
+import { Locale } from "@/i18n/config";
+import { Dictionary } from "@/i18n/dictionaries";
 
-export default function Footer() {
+export default function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
     <footer className="mt-16 border-t border-border bg-surface">
       <div className="mx-auto max-w-7xl px-4 py-10 text-sm text-muted">
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
           <div>
             <p className="mb-3 font-semibold text-foreground">GoForexHub</p>
-            <p>
-              Calendario economico, news e community di trading forex in tempo reale.
-              Analisi, segnali e strumenti per traders italiani.
-            </p>
+            <p>{dict.footer.description}</p>
           </div>
           <div>
-            <p className="mb-3 font-semibold text-foreground">Naviga</p>
+            <p className="mb-3 font-semibold text-foreground">{dict.footer.navigate}</p>
             <ul className="space-y-2">
-              <li><Link href="/calendario" className="hover:text-foreground">Calendario Economico</Link></li>
-              <li><Link href="/news" className="hover:text-foreground">News Forex</Link></li>
-              <li><Link href="/community" className="hover:text-foreground">Community</Link></li>
-              <li><Link href="/broker-partner" className="hover:text-foreground">Broker Partner</Link></li>
+              <li><Link href={`/${locale}/calendario`} className="hover:text-foreground">{dict.header.nav.calendar}</Link></li>
+              <li><Link href={`/${locale}/news`} className="hover:text-foreground">{dict.header.nav.news}</Link></li>
+              <li><Link href={`/${locale}/community`} className="hover:text-foreground">{dict.header.nav.community}</Link></li>
+              <li><Link href={`/${locale}/broker-partner`} className="hover:text-foreground">{dict.header.nav.broker}</Link></li>
             </ul>
           </div>
           <div>
-            <p className="mb-3 font-semibold text-foreground">Risorse</p>
+            <p className="mb-3 font-semibold text-foreground">{dict.footer.resources}</p>
             <ul className="space-y-2">
-              <li><Link href="/segnali-telegram" className="hover:text-foreground">Sala Segnali Telegram</Link></li>
-              <li><Link href="/chi-siamo" className="hover:text-foreground">Chi Siamo</Link></li>
-              <li><Link href="/disclaimer" className="hover:text-foreground">Disclaimer sul Rischio</Link></li>
+              <li><Link href={`/${locale}/segnali-telegram`} className="hover:text-foreground">{dict.footer.signalsRoom}</Link></li>
+              <li><Link href={`/${locale}/chi-siamo`} className="hover:text-foreground">{dict.footer.aboutUs}</Link></li>
+              <li><Link href={`/${locale}/disclaimer`} className="hover:text-foreground">{dict.footer.disclaimerLink}</Link></li>
             </ul>
           </div>
           <div>
-            <p className="mb-3 font-semibold text-foreground">Avviso sul Rischio</p>
-            <p className="text-xs leading-relaxed">
-              Il trading su forex e CFD comporta un elevato livello di rischio e può non essere
-              adatto a tutti gli investitori. I contenuti pubblicati da utenti e dall&apos;assistente
-              AI hanno scopo informativo/educativo e non costituiscono consulenza finanziaria.
-            </p>
+            <p className="mb-3 font-semibold text-foreground">{dict.footer.riskWarningTitle}</p>
+            <p className="text-xs leading-relaxed">{dict.footer.riskWarningText}</p>
           </div>
         </div>
         <p className="mt-8 border-t border-border pt-6 text-xs">

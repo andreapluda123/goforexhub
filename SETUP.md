@@ -55,16 +55,16 @@ pubblicare thread, rispondere e votare, con dati che restano salvati per sempre.
 
 ---
 
-## 2. Calendario Economico — Financial Modeling Prep (FMP)
+## 2. Calendario Economico — Feed pubblico ForexFactory
 
-Piano Free: 250 richieste al giorno, più che sufficienti per un sito con cache di 5 minuti.
+Nessuna registrazione necessaria: il sito usa il feed JSON pubblico e gratuito che ForexFactory
+stesso pubblica per il proprio widget embeddabile. È già attivo di default, senza configurazione.
 
-1. Vai su **https://site.financialmodelingprep.com/developer/docs** → "Get my API Key" → registrati
-2. Copia la API key dalla tua dashboard
-3. Incollala in `.env.local` come `FMP_API_KEY`
+✅ La pagina `/calendario` e la sezione calendario in home mostrano già dati macroeconomici reali
+(eventi, impatto, valori attuali/previsti/precedenti), aggiornati ogni 15 minuti.
 
-✅ La pagina `/calendario` e la sezione calendario in home passeranno ai dati macroeconomici reali,
-aggiornati automaticamente.
+*(Nota: FMP e Finnhub hanno reso a pagamento i loro endpoint di calendario economico dopo la
+stesura di questa guida — il feed ForexFactory è la soluzione gratuita più affidabile trovata)*
 
 ---
 
@@ -168,7 +168,6 @@ Apri http://localhost:3000 — il sito funziona anche senza nessuna chiave confi
 | Servizio | Limite Free | Sufficiente per |
 |---|---|---|
 | Supabase | 500MB DB, 50k utenti attivi/mese | Migliaia di thread e utenti |
-| FMP (calendario) | 250 richieste/giorno | Cache di 5 minuti → ampiamente sufficiente |
 | Finnhub (news) | 60 richieste/minuto | Cache di 3 minuti → ampiamente sufficiente |
 | TwelveData (quotazioni) | 800 richieste/giorno | Cache di 30 secondi → sufficiente per traffico medio |
 | Gemini (AI) | 15 richieste/minuto (modello Flash) | Sufficiente per un assistente su un sito in crescita |

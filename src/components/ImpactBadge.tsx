@@ -1,4 +1,5 @@
 import { ImpactLevel } from "@/types";
+import { Dictionary } from "@/i18n/dictionaries";
 
 const STYLES: Record<ImpactLevel, string> = {
   high: "bg-danger/15 text-danger",
@@ -7,17 +8,10 @@ const STYLES: Record<ImpactLevel, string> = {
   none: "bg-muted/15 text-muted",
 };
 
-const LABELS: Record<ImpactLevel, string> = {
-  high: "Alto",
-  medium: "Medio",
-  low: "Basso",
-  none: "—",
-};
-
-export default function ImpactBadge({ impact }: { impact: ImpactLevel }) {
+export default function ImpactBadge({ impact, dict }: { impact: ImpactLevel; dict: Dictionary }) {
   return (
     <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${STYLES[impact]}`}>
-      {LABELS[impact]}
+      {dict.impact[impact]}
     </span>
   );
 }

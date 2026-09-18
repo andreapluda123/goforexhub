@@ -8,10 +8,16 @@ import LiveTicker from "@/components/LiveTicker";
 import AdSlot from "@/components/AdSlot";
 import ImpactBadge from "@/components/ImpactBadge";
 import BiasBadge from "@/components/BiasBadge";
+import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
+import { getDictionary } from "@/i18n/getDictionary";
 
 export const revalidate = 60;
 
-export default async function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: rawLocale } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const dict = getDictionary(locale);
+
   const today = new Date().toISOString().slice(0, 10);
   const [{ quotes }, { events }, { items: news }, { threads: hotThreads }] = await Promise.all([
     getLiveQuotes(),
@@ -20,27 +26,39 @@ export default async function HomePage() {
     getThreads(undefined, "hot"),
   ]);
 
-  const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "il nostro Broker Partner";
-  const brokerUrl = process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || "/broker-partner";
-  const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || "/segnali-telegram";
+  const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "Broker Partner";
+  const brokerUrl = process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || `/${locale}/broker-partner`;
+  const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || `/${locale}/segnali-telegram`;
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "GoForexHub",
+    url: `${siteUrl}/${locale}`,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${siteUrl}/${locale}/community?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <LiveTicker initial={quotes} />
 
       {/* Hero */}
       <section className="border-b border-border bg-gradient-to-b from-surface to-background">
         <div className="mx-auto max-w-7xl px-4 py-16 text-center">
           <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted">
-            <span className="live-dot h-2 w-2 rounded-full bg-accent" /> Dati aggiornati in tempo reale
+            <span className="live-dot h-2 w-2 rounded-full bg-accent" /> {dict.home.liveBadge}
           </p>
           <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
-            Il forex hub moderno per traders che vogliono <span className="text-accent-2">vedere di più</span>.
+            {dict.home.heroTitle}
+            <span className="text-accent-2">{dict.home.heroTitleHighlight}</span>.
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-muted">
-            Calendario economico live, news in tempo reale e una community italiana dove
-            analisi e trade idea si condividono davvero. Più chiaro, più veloce, più utile.
-          </p>
+          <p className="mx-auto mt-4 max-w-2xl text-muted">{dict.home.heroSubtitle}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
               href={telegramUrl}
@@ -48,13 +66,13 @@ export default async function HomePage() {
               rel="noopener noreferrer"
               className="flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-black transition hover:opacity-90"
             >
-              <Send size={16} /> Entra nella Sala Segnali Gratuita
+              <Send size={16} /> {dict.home.ctaSignals}
             </a>
             <Link
-              href="/community"
+              href={`/${locale}/community`}
               className="flex items-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-semibold transition hover:bg-surface-2"
             >
-              <Users size={16} /> Esplora la Community
+              <Users size={16} /> {dict.home.ctaCommunity}
             </Link>
           </div>
         </div>
@@ -67,10 +85,10 @@ export default async function HomePage() {
           <section className="card p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-semibold">
-                <TrendingUp size={18} className="text-accent-2" /> Calendario Economico — Oggi
+                <TrendingUp size={18} className="text-accent-2" /> {dict.home.calendarToday}
               </h2>
-              <Link href="/calendario" className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
-                Calendario completo <ArrowRight size={14} />
+              <Link href={`/${locale}/calendario`} className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
+                {dict.home.fullCalendar} <ArrowRight size={14} />
               </Link>
             </div>
             <div className="space-y-2">
@@ -78,9 +96,13 @@ export default async function HomePage() {
                 <div key={e.id} className="flex items-center gap-3 border-b border-border/60 py-2 text-sm last:border-0">
                   <span className="w-14 shrink-0 text-muted">{e.time}</span>
                   <span className="w-10 shrink-0 font-mono text-xs text-muted">{e.currency}</span>
-                  <ImpactBadge impact={e.impact} />
+                  <ImpactBadge impact={e.impact} dict={dict} />
                   <span className="flex-1">{e.title}</span>
-                  {e.forecast && <span className="hidden shrink-0 text-xs text-muted sm:inline">Prev: {e.forecast}</span>}
+                  {e.forecast && (
+                    <span className="hidden shrink-0 text-xs text-muted sm:inline">
+                      {dict.home.forecastShort} {e.forecast}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
@@ -91,9 +113,9 @@ export default async function HomePage() {
           {/* News */}
           <section className="card p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-semibold">Ultime News</h2>
-              <Link href="/news" className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
-                Tutte le news <ArrowRight size={14} />
+              <h2 className="font-semibold">{dict.home.latestNews}</h2>
+              <Link href={`/${locale}/news`} className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
+                {dict.home.allNews} <ArrowRight size={14} />
               </Link>
             </div>
             <div className="space-y-4">
@@ -119,10 +141,10 @@ export default async function HomePage() {
           <section className="card overflow-hidden">
             <div className="bg-brand/10 p-5">
               <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-brand">
-                <ShieldCheck size={16} /> Broker Partner Consigliato
+                <ShieldCheck size={16} /> {dict.home.brokerBadge}
               </p>
               <p className="mb-4 text-sm text-muted">
-                Apri un conto con {brokerName}, il broker che usiamo e consigliamo alla nostra community.
+                {dict.home.brokerText.replace("{broker}", brokerName)}
               </p>
               <a
                 href={brokerUrl}
@@ -130,34 +152,34 @@ export default async function HomePage() {
                 rel="noopener noreferrer sponsored"
                 className="block rounded-lg bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:opacity-90"
               >
-                Apri Conto Gratuito
+                {dict.home.brokerCta}
               </a>
-              <p className="mt-2 text-center text-[10px] text-muted">Link di affiliazione. Il trading comporta rischi.</p>
+              <p className="mt-2 text-center text-[10px] text-muted">{dict.home.brokerDisclaimer}</p>
             </div>
           </section>
 
           {/* Community highlights */}
           <section className="card p-5">
-            <h2 className="mb-4 font-semibold">Dalla Community</h2>
+            <h2 className="mb-4 font-semibold">{dict.home.fromCommunity}</h2>
             <div className="space-y-3">
               {hotThreads.slice(0, 4).map((t) => (
                 <Link
                   key={t.id}
-                  href={`/community/${t.category_slug}/${t.id}`}
+                  href={`/${locale}/community/${t.category_slug}/${t.id}`}
                   className="block border-b border-border/60 pb-3 text-sm last:border-0 hover:text-accent-2"
                 >
                   <div className="mb-1 flex items-center gap-2">
-                    {t.bias && <BiasBadge bias={t.bias} />}
+                    {t.bias && <BiasBadge bias={t.bias} dict={dict} />}
                     <span className="line-clamp-1 font-medium">{t.title}</span>
                   </div>
                   <p className="text-xs text-muted">
-                    {t.author_name} · {t.reply_count} risposte · {t.upvotes} voti
+                    {t.author_name} · {t.reply_count} {dict.home.repliesUnit} · {t.upvotes} {dict.home.votesUnit}
                   </p>
                 </Link>
               ))}
             </div>
-            <Link href="/community" className="mt-4 flex items-center gap-1 text-sm text-accent-2 hover:underline">
-              Vai alla community <ArrowRight size={14} />
+            <Link href={`/${locale}/community`} className="mt-4 flex items-center gap-1 text-sm text-accent-2 hover:underline">
+              {dict.home.goToCommunity} <ArrowRight size={14} />
             </Link>
           </section>
 

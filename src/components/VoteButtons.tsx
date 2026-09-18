@@ -8,10 +8,12 @@ export default function VoteButtons({
   threadId,
   categorySlug,
   initialUpvotes,
+  locale,
 }: {
   threadId: string;
   categorySlug: string;
   initialUpvotes: number;
+  locale: string;
 }) {
   const [upvotes, setUpvotes] = useState(initialUpvotes);
   const [myVote, setMyVote] = useState<1 | -1 | 0>(0);
@@ -25,7 +27,7 @@ export default function VoteButtons({
     setError(null);
 
     startTransition(async () => {
-      const res = await voteThread(threadId, categorySlug, value);
+      const res = await voteThread(threadId, categorySlug, value, locale);
       if (res?.error) setError(res.error);
     });
   }

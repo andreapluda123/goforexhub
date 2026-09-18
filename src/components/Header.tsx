@@ -1,20 +1,24 @@
 import Link from "next/link";
 import { TrendingUp, Send, User } from "lucide-react";
+import { Locale } from "@/i18n/config";
+import { Dictionary } from "@/i18n/dictionaries";
+import ThemeToggle from "@/components/ThemeToggle";
+import LocaleSwitcher from "@/components/LocaleSwitcher";
 
-const NAV = [
-  { href: "/calendario", label: "Calendario" },
-  { href: "/news", label: "News" },
-  { href: "/community", label: "Community" },
-  { href: "/broker-partner", label: "Broker" },
-];
-
-export default function Header() {
+export default function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || "#";
+
+  const NAV = [
+    { href: `/${locale}/calendario`, label: dict.header.nav.calendar },
+    { href: `/${locale}/news`, label: dict.header.nav.news },
+    { href: `/${locale}/community`, label: dict.header.nav.community },
+    { href: `/${locale}/broker-partner`, label: dict.header.nav.broker },
+  ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-bold text-lg tracking-tight">
+        <Link href={`/${locale}`} className="flex items-center gap-2 font-bold text-lg tracking-tight">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
             <TrendingUp size={18} />
           </span>
@@ -30,11 +34,13 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LocaleSwitcher currentLocale={locale} />
+          <ThemeToggle />
           <Link
-            href="/login"
+            href={`/${locale}/login`}
             className="hidden items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted transition hover:text-foreground sm:flex"
           >
-            <User size={15} /> Accedi
+            <User size={15} /> {dict.header.login}
           </Link>
           <a
             href={telegramUrl}
@@ -43,7 +49,7 @@ export default function Header() {
             className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-black transition hover:opacity-90"
           >
             <Send size={16} />
-            <span className="hidden sm:inline">Segnali Gratis</span>
+            <span className="hidden sm:inline">{dict.header.freeSignals}</span>
           </a>
         </div>
       </div>

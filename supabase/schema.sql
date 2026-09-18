@@ -13,14 +13,17 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "I profili sono visibili a tutti" on public.profiles;
 create policy "I profili sono visibili a tutti"
   on public.profiles for select
   using (true);
 
+drop policy if exists "Un utente crea solo il proprio profilo" on public.profiles;
 create policy "Un utente crea solo il proprio profilo"
   on public.profiles for insert
   with check (auth.uid() = id);
 
+drop policy if exists "Un utente modifica solo il proprio profilo" on public.profiles;
 create policy "Un utente modifica solo il proprio profilo"
   on public.profiles for update
   using (auth.uid() = id);
@@ -55,18 +58,22 @@ create table if not exists public.threads (
 
 alter table public.threads enable row level security;
 
+drop policy if exists "I thread sono visibili a tutti" on public.threads;
 create policy "I thread sono visibili a tutti"
   on public.threads for select
   using (true);
 
+drop policy if exists "Solo utenti autenticati creano thread" on public.threads;
 create policy "Solo utenti autenticati creano thread"
   on public.threads for insert
   with check (auth.uid() = author_id);
 
+drop policy if exists "Solo l'autore modifica il proprio thread" on public.threads;
 create policy "Solo l'autore modifica il proprio thread"
   on public.threads for update
   using (auth.uid() = author_id);
 
+drop policy if exists "Solo l'autore elimina il proprio thread" on public.threads;
 create policy "Solo l'autore elimina il proprio thread"
   on public.threads for delete
   using (auth.uid() = author_id);
@@ -82,18 +89,22 @@ create table if not exists public.replies (
 
 alter table public.replies enable row level security;
 
+drop policy if exists "Le risposte sono visibili a tutti" on public.replies;
 create policy "Le risposte sono visibili a tutti"
   on public.replies for select
   using (true);
 
+drop policy if exists "Solo utenti autenticati rispondono" on public.replies;
 create policy "Solo utenti autenticati rispondono"
   on public.replies for insert
   with check (auth.uid() = author_id);
 
+drop policy if exists "Solo l'autore modifica la propria risposta" on public.replies;
 create policy "Solo l'autore modifica la propria risposta"
   on public.replies for update
   using (auth.uid() = author_id);
 
+drop policy if exists "Solo l'autore elimina la propria risposta" on public.replies;
 create policy "Solo l'autore elimina la propria risposta"
   on public.replies for delete
   using (auth.uid() = author_id);
@@ -130,18 +141,22 @@ create table if not exists public.votes (
 
 alter table public.votes enable row level security;
 
+drop policy if exists "I voti sono visibili a tutti" on public.votes;
 create policy "I voti sono visibili a tutti"
   on public.votes for select
   using (true);
 
+drop policy if exists "Solo utenti autenticati votano" on public.votes;
 create policy "Solo utenti autenticati votano"
   on public.votes for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Un utente cambia solo il proprio voto" on public.votes;
 create policy "Un utente cambia solo il proprio voto"
   on public.votes for update
   using (auth.uid() = user_id);
 
+drop policy if exists "Un utente rimuove solo il proprio voto" on public.votes;
 create policy "Un utente rimuove solo il proprio voto"
   on public.votes for delete
   using (auth.uid() = user_id);
@@ -168,5 +183,18 @@ left join (
 ) v on v.thread_id = t.id;
 
 -- Abilita Realtime su thread e risposte (per aggiornamenti live nel forum)
-alter publication supabase_realtime add table public.threads;
-alter publication supabase_realtime add table public.replies;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'threads'
+  ) then
+    alter publication supabase_realtime add table public.threads;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'replies'
+  ) then
+    alter publication supabase_realtime add table public.replies;
+  end if;
+end $$;
