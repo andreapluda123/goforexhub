@@ -137,10 +137,14 @@ export const dictionaries = {
     },
     login: {
       title: "Accedi a GoForexHub",
-      subtitle: "Inserisci la tua email: ti manderemo un link magico per accedere senza password.",
+      subtitle: "Inserisci la tua email: ti manderemo un codice per accedere senza password.",
       emailLabel: "Email",
-      submit: "Invia Link di Accesso",
+      submit: "Invia Codice di Accesso",
       submitting: "Invio in corso...",
+      codeSentHint: "Abbiamo inviato un codice a 6 cifre alla tua email. Inseriscilo qui sotto (controlla anche lo spam).",
+      codeLabel: "Codice",
+      codeSubmit: "Accedi",
+      codeSubmitting: "Verifica in corso...",
       linkError:
         "Il link di accesso non è valido o è scaduto. Richiedine uno nuovo e aprilo nello stesso browser in cui lo hai richiesto.",
     },
@@ -303,10 +307,14 @@ export const dictionaries = {
     },
     login: {
       title: "Log in to GoForexHub",
-      subtitle: "Enter your email: we'll send you a magic link to log in without a password.",
+      subtitle: "Enter your email: we'll send you a code to log in without a password.",
       emailLabel: "Email",
-      submit: "Send Login Link",
+      submit: "Send Login Code",
       submitting: "Sending...",
+      codeSentHint: "We sent a 6-digit code to your email. Enter it below (check your spam folder too).",
+      codeLabel: "Code",
+      codeSubmit: "Log in",
+      codeSubmitting: "Verifying...",
       linkError:
         "The login link is invalid or has expired. Request a new one and open it in the same browser you requested it from.",
     },

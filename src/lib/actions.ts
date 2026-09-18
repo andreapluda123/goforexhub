@@ -12,6 +12,7 @@ const MESSAGES = {
     invalidEmail: "Inserisci un'email valida.",
     magicLinkSent: "Ti abbiamo inviato un link di accesso via email. Controlla la posta.",
     rateLimited: "Troppe richieste di accesso in poco tempo. Riprova tra qualche minuto.",
+    codeInvalid: "Codice non valido o scaduto. Richiedine uno nuovo.",
     loginRequiredPost: "Devi accedere per pubblicare.",
     loginRequiredReply: "Devi accedere per rispondere.",
     loginRequiredVote: "Devi accedere per votare.",
@@ -25,6 +26,7 @@ const MESSAGES = {
     invalidEmail: "Enter a valid email address.",
     magicLinkSent: "We sent you a login link by email. Check your inbox.",
     rateLimited: "Too many login requests in a short time. Please try again in a few minutes.",
+    codeInvalid: "Invalid or expired code. Request a new one.",
     loginRequiredPost: "You must be logged in to post.",
     loginRequiredReply: "You must be logged in to reply.",
     loginRequiredVote: "You must be logged in to vote.",
@@ -63,6 +65,22 @@ export async function sendMagicLink(formData: FormData) {
     return { error: /rate limit/i.test(error.message) ? t.rateLimited : error.message };
   }
   return { success: t.magicLinkSent };
+}
+
+export async function verifyCode(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim();
+  const token = String(formData.get("code") ?? "").replace(/\s+/g, "");
+  const locale = localeFromForm(formData);
+  const t = MESSAGES[locale];
+  const supabase = await createClient();
+
+  if (!supabase) return { error: t.notConfigured };
+  if (!email || !token) return { error: t.codeInvalid };
+
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error) return { error: t.codeInvalid };
+
+  redirect(`/${locale}/community`);
 }
 
 export async function signOut() {
