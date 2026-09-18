@@ -11,6 +11,7 @@ const MESSAGES = {
     notConfigured: "Community non ancora configurata. Vedi SETUP.md per attivare Supabase.",
     invalidEmail: "Inserisci un'email valida.",
     magicLinkSent: "Ti abbiamo inviato un link di accesso via email. Controlla la posta.",
+    rateLimited: "Troppe richieste di accesso in poco tempo. Riprova tra qualche minuto.",
     loginRequiredPost: "Devi accedere per pubblicare.",
     loginRequiredReply: "Devi accedere per rispondere.",
     loginRequiredVote: "Devi accedere per votare.",
@@ -23,6 +24,7 @@ const MESSAGES = {
     notConfigured: "Community not configured yet. See SETUP.md to enable Supabase.",
     invalidEmail: "Enter a valid email address.",
     magicLinkSent: "We sent you a login link by email. Check your inbox.",
+    rateLimited: "Too many login requests in a short time. Please try again in a few minutes.",
     loginRequiredPost: "You must be logged in to post.",
     loginRequiredReply: "You must be logged in to reply.",
     loginRequiredVote: "You must be logged in to vote.",
@@ -57,7 +59,9 @@ export async function sendMagicLink(formData: FormData) {
     options: { emailRedirectTo: `${siteUrl}/auth/callback?next=/${locale}/community` },
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    return { error: /rate limit/i.test(error.message) ? t.rateLimited : error.message };
+  }
   return { success: t.magicLinkSent };
 }
 
