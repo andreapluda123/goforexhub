@@ -35,7 +35,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
 
         <div className="flex items-center gap-2">
           <LocaleSwitcher currentLocale={locale} />
-          <ThemeToggle />
+          <ThemeToggle label={dict.header.themeToggle} />
           <Link
             href={`/${locale}/login`}
             className="hidden items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted transition hover:text-foreground sm:flex"

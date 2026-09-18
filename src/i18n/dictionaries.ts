@@ -4,7 +4,9 @@ export const dictionaries = {
       nav: { calendar: "Calendario", news: "News", community: "Community", broker: "Broker" },
       login: "Accedi",
       freeSignals: "Segnali Gratis",
+      themeToggle: "Cambia tema",
     },
+    vote: { up: "Voto positivo", down: "Voto negativo" },
     footer: {
       description:
         "Calendario economico, news e community di trading forex in tempo reale. Analisi, segnali e strumenti per traders italiani.",
@@ -167,7 +169,9 @@ export const dictionaries = {
       nav: { calendar: "Calendar", news: "News", community: "Community", broker: "Broker" },
       login: "Log in",
       freeSignals: "Free Signals",
+      themeToggle: "Toggle theme",
     },
+    vote: { up: "Upvote", down: "Downvote" },
     footer: {
       description:
         "Real-time economic calendar, news and forex trading community. Analysis, signals and tools for traders.",

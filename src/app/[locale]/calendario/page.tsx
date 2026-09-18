@@ -107,14 +107,17 @@ export default async function CalendarioPage({
           <p className="p-6 text-center text-sm text-muted">{dict.calendar.empty}</p>
         )}
         {events.map((e) => (
-          <div key={e.id} className="grid grid-cols-[60px_50px_70px_1fr_repeat(3,80px)] items-center gap-3 px-4 py-3 text-sm">
-            <span className="text-muted">{e.time}</span>
-            <span className="font-mono text-xs font-semibold">{e.currency}</span>
+          <div
+            key={e.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-sm md:grid md:grid-cols-[60px_50px_70px_1fr_repeat(3,80px)]"
+          >
+            <span className="w-12 shrink-0 text-muted md:w-auto">{e.time}</span>
+            <span className="w-10 shrink-0 font-mono text-xs font-semibold md:w-auto">{e.currency}</span>
             <ImpactBadge impact={e.impact} dict={dict} />
-            <span>{e.title}</span>
-            <span className="text-right text-xs text-muted">{dict.calendar.actual} {e.actual ?? "—"}</span>
-            <span className="text-right text-xs text-muted">{dict.calendar.forecast} {e.forecast ?? "—"}</span>
-            <span className="text-right text-xs text-muted">{dict.calendar.previous} {e.previous ?? "—"}</span>
+            <span className="min-w-[140px] flex-1 md:min-w-0">{e.title}</span>
+            <span className="text-xs text-muted md:text-right">{dict.calendar.actual} {e.actual ?? "—"}</span>
+            <span className="text-xs text-muted md:text-right">{dict.calendar.forecast} {e.forecast ?? "—"}</span>
+            <span className="text-xs text-muted md:text-right">{dict.calendar.previous} {e.previous ?? "—"}</span>
           </div>
         ))}
       </div>

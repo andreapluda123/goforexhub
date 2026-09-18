@@ -70,7 +70,7 @@ export default async function ThreadPage({
 
       <div className="card mt-4 p-5">
         <div className="flex gap-4">
-          <VoteButtons threadId={thread.id} categorySlug={category} initialUpvotes={thread.upvotes} locale={locale} />
+          <VoteButtons threadId={thread.id} categorySlug={category} initialUpvotes={thread.upvotes} locale={locale} dict={dict} />
           <div className="flex-1">
             <div className="mb-2 flex items-center gap-2">
               {thread.bias && <BiasBadge bias={thread.bias} dict={dict} />}

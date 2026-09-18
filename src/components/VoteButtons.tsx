@@ -3,17 +3,20 @@
 import { useState, useTransition } from "react";
 import { ArrowBigUp, ArrowBigDown } from "lucide-react";
 import { voteThread } from "@/lib/actions";
+import { Dictionary } from "@/i18n/dictionaries";
 
 export default function VoteButtons({
   threadId,
   categorySlug,
   initialUpvotes,
   locale,
+  dict,
 }: {
   threadId: string;
   categorySlug: string;
   initialUpvotes: number;
   locale: string;
+  dict: Dictionary;
 }) {
   const [upvotes, setUpvotes] = useState(initialUpvotes);
   const [myVote, setMyVote] = useState<1 | -1 | 0>(0);
@@ -37,7 +40,7 @@ export default function VoteButtons({
       <button
         onClick={() => vote(1)}
         disabled={pending}
-        aria-label="Voto positivo"
+        aria-label={dict.vote.up}
         className={`rounded p-1 transition hover:bg-surface-2 ${myVote === 1 ? "text-accent" : "text-muted"}`}
       >
         <ArrowBigUp size={20} />
@@ -46,7 +49,7 @@ export default function VoteButtons({
       <button
         onClick={() => vote(-1)}
         disabled={pending}
-        aria-label="Voto negativo"
+        aria-label={dict.vote.down}
         className={`rounded p-1 transition hover:bg-surface-2 ${myVote === -1 ? "text-danger" : "text-muted"}`}
       >
         <ArrowBigDown size={20} />

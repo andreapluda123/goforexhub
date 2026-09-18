@@ -15,6 +15,17 @@ interface FinnhubNews {
   related: string;
 }
 
+function stripHtml(input: string): string {
+  return input
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export async function getForexNews(): Promise<{ items: NewsItem[]; live: boolean }> {
   const apiKey = process.env.FINNHUB_API_KEY;
 
@@ -32,8 +43,8 @@ export async function getForexNews(): Promise<{ items: NewsItem[]; live: boolean
 
     const items: NewsItem[] = raw.slice(0, 30).map((n) => ({
       id: String(n.id),
-      headline: n.headline,
-      summary: n.summary,
+      headline: stripHtml(n.headline),
+      summary: stripHtml(n.summary),
       source: n.source,
       url: n.url,
       imageUrl: n.image || null,

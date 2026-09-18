@@ -20,7 +20,7 @@ function detectInitialTheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ label = "Cambia tema" }: { label?: string }) {
   const [theme, setTheme] = useState<"light" | "dark">(detectInitialTheme);
 
   function toggle() {
@@ -37,7 +37,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      aria-label="Cambia tema"
+      aria-label={label}
       suppressHydrationWarning
       className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted transition hover:text-foreground"
     >
