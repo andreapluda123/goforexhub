@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import LoginForm from "@/components/LoginForm";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -16,7 +17,7 @@ export async function generateMetadata({
       ? { title: "Log in", description: "Log in to GoForexHub to post in the community and vote on trade ideas." }
       : { title: "Accedi", description: "Accedi a GoForexHub per pubblicare nella community e votare le trade idea." };
 
-  return { ...meta, alternates: { canonical: `/${locale}/login` }, robots: { index: false, follow: true } };
+  return { ...meta, alternates: alternates("login", locale), robots: { index: false, follow: true } };
 }
 
 export default async function LoginPage({ params }: { params: Promise<{ locale: string }> }) {

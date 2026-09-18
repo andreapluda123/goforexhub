@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -15,7 +16,7 @@ export async function generateMetadata({
       ? { title: "Risk Disclaimer", description: "Information about trading risk and user/AI-generated content on GoForexHub." }
       : { title: "Disclaimer sul Rischio", description: "Informazioni sul rischio di trading, contenuti generati dagli utenti e dall'assistente AI su GoForexHub." };
 
-  return { ...meta, alternates: { canonical: `/${locale}/disclaimer` } };
+  return { ...meta, alternates: alternates("disclaimer", locale) };
 }
 
 export default async function DisclaimerPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -27,7 +27,7 @@ export async function generateMetadata({
     en: "GoForexHub — Economic Calendar, Forex News and Trading Community",
   };
   const descriptions: Record<Locale, string> = {
-    it: "Calendario economico in tempo reale, news forex aggiornate e la community italiana dove i trader condividono analisi, segnali e trade idea. Segnali gratuiti su Telegram.",
+    it: "Calendario economico in tempo reale, news forex aggiornate e la community internazionale dove i trader condividono analisi, segnali e trade idea. Segnali gratuiti su Telegram.",
     en: "Real-time economic calendar, up-to-date forex news and a trading community where traders share analysis, signals and trade ideas. Free signals on Telegram.",
   };
 

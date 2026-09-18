@@ -2,6 +2,7 @@ import { Send, Bell, CheckCircle2 } from "lucide-react";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -22,7 +23,7 @@ export async function generateMetadata({
           description: "Unisciti alla sala segnali forex gratuita di GoForexHub su Telegram: segnali operativi, aggiornamenti in tempo reale e community.",
         };
 
-  return { ...meta, alternates: { canonical: `/${locale}/segnali-telegram` } };
+  return { ...meta, alternates: alternates("segnali-telegram", locale) };
 }
 
 export default async function SegnaliTelegramPage({ params }: { params: Promise<{ locale: string }> }) {

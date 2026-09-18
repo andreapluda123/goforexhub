@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -15,7 +16,7 @@ export async function generateMetadata({
       ? { title: "About Us", description: "GoForexHub is the platform that combines economic calendar, news and forex trading community." }
       : { title: "Chi Siamo", description: "GoForexHub è la piattaforma italiana che unisce calendario economico, news e community di trading forex." };
 
-  return { ...meta, alternates: { canonical: `/${locale}/chi-siamo` } };
+  return { ...meta, alternates: alternates("chi-siamo", locale) };
 }
 
 export default async function ChiSiamoPage({ params }: { params: Promise<{ locale: string }> }) {

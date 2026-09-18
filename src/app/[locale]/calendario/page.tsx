@@ -6,6 +6,7 @@ import AdSlot from "@/components/AdSlot";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { path, alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -28,7 +29,7 @@ export async function generateMetadata({
             "Calendario economico forex live: dati macroeconomici, impatto sul mercato, valori attuali, previsti e precedenti. Aggiornato in tempo reale.",
         };
 
-  return { ...meta, alternates: { canonical: `/${locale}/calendario` } };
+  return { ...meta, alternates: alternates("calendario", locale) };
 }
 
 export const revalidate = 120;
@@ -87,11 +88,11 @@ export default async function CalendarioPage({
       </div>
 
       <div className="mb-4 flex items-center justify-between card px-4 py-3">
-        <Link href={`/${locale}/calendario?date=${shiftDate(date, -1)}`} className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <Link href={path("calendario", locale, `?date=${shiftDate(date, -1)}`)} className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
           <ChevronLeft size={16} /> {dict.calendar.yesterday}
         </Link>
         <p className="font-semibold capitalize">{formatDate(date, locale)}</p>
-        <Link href={`/${locale}/calendario?date=${shiftDate(date, 1)}`} className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <Link href={path("calendario", locale, `?date=${shiftDate(date, 1)}`)} className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
           {dict.calendar.tomorrow} <ChevronRight size={16} />
         </Link>
       </div>

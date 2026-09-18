@@ -7,6 +7,7 @@ import BiasBadge from "@/components/BiasBadge";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { path } from "@/i18n/routes";
 
 export const revalidate = 30;
 
@@ -23,7 +24,10 @@ export async function generateMetadata({
   return {
     title: cat.name,
     description: cat.description,
-    alternates: { canonical: `/${locale}/community/${category}` },
+    alternates: {
+      canonical: path("community", locale, `/${category}`),
+      languages: { it: path("community", "it", `/${category}`), en: path("community", "en", `/${category}`) },
+    },
   };
 }
 

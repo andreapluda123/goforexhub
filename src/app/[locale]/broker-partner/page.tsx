@@ -2,6 +2,7 @@ import { ShieldCheck, Zap, BarChart3, Headset } from "lucide-react";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -22,7 +23,7 @@ export async function generateMetadata({
           description: "Scopri il broker forex che consigliamo alla nostra community: condizioni di trading, piattaforme e come aprire un conto.",
         };
 
-  return { ...meta, alternates: { canonical: `/${locale}/broker-partner` } };
+  return { ...meta, alternates: alternates("broker-partner", locale) };
 }
 
 export default async function BrokerPartnerPage({ params }: { params: Promise<{ locale: string }> }) {

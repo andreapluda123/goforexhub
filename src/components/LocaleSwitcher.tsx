@@ -3,13 +3,22 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { LOCALES, Locale } from "@/i18n/config";
+import { path, findRouteKeyBySlug } from "@/i18n/routes";
 
 export default function LocaleSwitcher({ currentLocale }: { currentLocale: Locale }) {
   const pathname = usePathname();
 
   function hrefFor(locale: Locale) {
-    const rest = pathname.replace(/^\/(it|en)/, "");
-    return `/${locale}${rest || ""}`;
+    const segments = pathname.replace(/^\/(it|en)\/?/, "").split("/").filter(Boolean);
+    const [firstSegment, ...restSegments] = segments;
+
+    if (!firstSegment) return `/${locale}`;
+
+    const routeKey = findRouteKeyBySlug(firstSegment);
+    if (!routeKey) return `/${locale}`;
+
+    const suffix = restSegments.length ? `/${restSegments.join("/")}` : "";
+    return path(routeKey, locale, suffix);
   }
 
   return (

@@ -9,7 +9,7 @@ export const dictionaries = {
     vote: { up: "Voto positivo", down: "Voto negativo" },
     footer: {
       description:
-        "Calendario economico, news e community di trading forex in tempo reale. Analisi, segnali e strumenti per traders italiani.",
+        "Calendario economico, news e community di trading forex in tempo reale. Analisi, segnali e strumenti per traders di tutto il mondo.",
       navigate: "Naviga",
       resources: "Risorse",
       signalsRoom: "Sala Segnali Telegram",
@@ -24,7 +24,7 @@ export const dictionaries = {
       heroTitle: "Il forex hub moderno per traders che vogliono ",
       heroTitleHighlight: "vedere di più",
       heroSubtitle:
-        "Calendario economico live, news in tempo reale e una community italiana dove analisi e trade idea si condividono davvero. Più chiaro, più veloce, più utile.",
+        "Calendario economico live, news in tempo reale e una community internazionale dove analisi e trade idea si condividono davvero. Più chiaro, più veloce, più utile.",
       ctaSignals: "Entra nella Sala Segnali Gratuita",
       ctaCommunity: "Esplora la Community",
       calendarToday: "Calendario Economico — Oggi",
@@ -117,8 +117,8 @@ export const dictionaries = {
       featureFastText: "Spread competitivi e esecuzione degli ordini a bassa latenza.",
       featurePlatformsTitle: "Piattaforme Complete",
       featurePlatformsText: "MT4, MT5 e piattaforme proprietarie con strumenti di analisi avanzati.",
-      featureSupportTitle: "Supporto in Italiano",
-      featureSupportText: "Assistenza clienti dedicata in lingua italiana.",
+      featureSupportTitle: "Assistenza Dedicata",
+      featureSupportText: "Servizio clienti dedicato per i nostri utenti.",
       transparencyTitle: "Nota sulla trasparenza",
       transparencyText:
         "GoForexHub riceve una commissione di affiliazione quando apri un conto tramite i nostri link, senza alcun costo aggiuntivo per te. Questo ci permette di mantenere gratuiti il sito, la community e la sala segnali Telegram. Il trading in prodotti a leva comporta un elevato livello di rischio.",
@@ -144,7 +144,7 @@ export const dictionaries = {
     },
     aboutUs: {
       title: "Chi Siamo",
-      p1: "GoForexHub nasce per dare ai traders italiani un punto di riferimento moderno per i mercati forex: calendario economico in tempo reale, news aggiornate e una community dove analisi e trade idea si condividono davvero, senza il rumore di fondo dei forum datati.",
+      p1: "GoForexHub nasce per dare ai traders di tutto il mondo un punto di riferimento moderno per i mercati forex: calendario economico in tempo reale, news aggiornate e una community internazionale dove analisi e trade idea si condividono davvero, senza il rumore di fondo dei forum datati.",
       p2: "Il nostro obiettivo è restare 100% gratuito per gli utenti. Per farlo, ci sosteniamo tramite pubblicità e collaborazioni di affiliazione con broker regolamentati: quando apri un conto tramite i nostri link, riceviamo una commissione senza alcun costo aggiuntivo per te.",
       p3: "Offriamo inoltre una sala segnali gratuita su Telegram e un assistente AI integrato nel sito per aiutarti a capire meglio calendario economico, news e discussioni della community.",
     },

@@ -10,6 +10,7 @@ import ImpactBadge from "@/components/ImpactBadge";
 import BiasBadge from "@/components/BiasBadge";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { path } from "@/i18n/routes";
 
 export const revalidate = 60;
 
@@ -27,8 +28,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
 
   const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "Broker Partner";
-  const brokerUrl = process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || `/${locale}/broker-partner`;
-  const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || `/${locale}/segnali-telegram`;
+  const brokerUrl = process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || path("broker-partner", locale);
+  const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || path("segnali-telegram", locale);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
   const jsonLd = {
@@ -87,7 +88,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <h2 className="flex items-center gap-2 font-semibold">
                 <TrendingUp size={18} className="text-accent-2" /> {dict.home.calendarToday}
               </h2>
-              <Link href={`/${locale}/calendario`} className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
+              <Link href={path("calendario", locale)} className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
                 {dict.home.fullCalendar} <ArrowRight size={14} />
               </Link>
             </div>

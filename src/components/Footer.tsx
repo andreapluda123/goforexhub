@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Locale } from "@/i18n/config";
 import { Dictionary } from "@/i18n/dictionaries";
+import { path } from "@/i18n/routes";
 
 export default function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
@@ -14,18 +15,18 @@ export default function Footer({ locale, dict }: { locale: Locale; dict: Diction
           <div>
             <p className="mb-3 font-semibold text-foreground">{dict.footer.navigate}</p>
             <ul className="space-y-2">
-              <li><Link href={`/${locale}/calendario`} className="hover:text-foreground">{dict.header.nav.calendar}</Link></li>
-              <li><Link href={`/${locale}/news`} className="hover:text-foreground">{dict.header.nav.news}</Link></li>
-              <li><Link href={`/${locale}/community`} className="hover:text-foreground">{dict.header.nav.community}</Link></li>
-              <li><Link href={`/${locale}/broker-partner`} className="hover:text-foreground">{dict.header.nav.broker}</Link></li>
+              <li><Link href={path("calendario", locale)} className="hover:text-foreground">{dict.header.nav.calendar}</Link></li>
+              <li><Link href={path("news", locale)} className="hover:text-foreground">{dict.header.nav.news}</Link></li>
+              <li><Link href={path("community", locale)} className="hover:text-foreground">{dict.header.nav.community}</Link></li>
+              <li><Link href={path("broker-partner", locale)} className="hover:text-foreground">{dict.header.nav.broker}</Link></li>
             </ul>
           </div>
           <div>
             <p className="mb-3 font-semibold text-foreground">{dict.footer.resources}</p>
             <ul className="space-y-2">
-              <li><Link href={`/${locale}/segnali-telegram`} className="hover:text-foreground">{dict.footer.signalsRoom}</Link></li>
-              <li><Link href={`/${locale}/chi-siamo`} className="hover:text-foreground">{dict.footer.aboutUs}</Link></li>
-              <li><Link href={`/${locale}/disclaimer`} className="hover:text-foreground">{dict.footer.disclaimerLink}</Link></li>
+              <li><Link href={path("segnali-telegram", locale)} className="hover:text-foreground">{dict.footer.signalsRoom}</Link></li>
+              <li><Link href={path("chi-siamo", locale)} className="hover:text-foreground">{dict.footer.aboutUs}</Link></li>
+              <li><Link href={path("disclaimer", locale)} className="hover:text-foreground">{dict.footer.disclaimerLink}</Link></li>
             </ul>
           </div>
           <div>

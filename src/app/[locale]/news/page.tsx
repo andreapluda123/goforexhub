@@ -3,6 +3,7 @@ import AdSlot from "@/components/AdSlot";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -17,7 +18,7 @@ export async function generateMetadata({
       ? { title: "Live Forex News", description: "The latest forex, currency, gold and central bank news, updated in real time." }
       : { title: "News Forex in Tempo Reale", description: "Le ultime notizie sui mercati forex, valute, oro e banche centrali, aggiornate in tempo reale." };
 
-  return { ...meta, alternates: { canonical: `/${locale}/news` } };
+  return { ...meta, alternates: alternates("news", locale) };
 }
 
 export const revalidate = 120;

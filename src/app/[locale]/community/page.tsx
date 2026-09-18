@@ -5,6 +5,7 @@ import { getThreads } from "@/lib/community";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { alternates } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
@@ -22,10 +23,10 @@ export async function generateMetadata({
         }
       : {
           title: "Community di Trading — Analisi, Segnali e Discussioni",
-          description: "Unisciti alla community italiana di traders forex: condividi analisi, trade idea e segnali, vota il bias della community.",
+          description: "Unisciti alla community internazionale di traders forex: condividi analisi, trade idea e segnali, vota il bias della community.",
         };
 
-  return { ...meta, alternates: { canonical: `/${locale}/community` } };
+  return { ...meta, alternates: alternates("community", locale) };
 }
 
 export const revalidate = 60;

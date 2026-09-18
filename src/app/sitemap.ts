@@ -2,24 +2,30 @@ import { MetadataRoute } from "next";
 import { CATEGORY_SLUGS } from "@/data/forumCategories";
 import { getThreads } from "@/lib/community";
 import { LOCALES } from "@/i18n/config";
+import { path, RouteKey } from "@/i18n/routes";
 
-const STATIC_PATHS = [
-  { path: "", changeFrequency: "always" as const, priority: 1 },
-  { path: "/calendario", changeFrequency: "hourly" as const, priority: 0.9 },
-  { path: "/news", changeFrequency: "hourly" as const, priority: 0.9 },
-  { path: "/community", changeFrequency: "hourly" as const, priority: 0.8 },
-  { path: "/broker-partner", changeFrequency: "weekly" as const, priority: 0.6 },
-  { path: "/segnali-telegram", changeFrequency: "weekly" as const, priority: 0.6 },
-  { path: "/chi-siamo", changeFrequency: "monthly" as const, priority: 0.3 },
-  { path: "/disclaimer", changeFrequency: "monthly" as const, priority: 0.2 },
+const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
+  { key: "calendario", changeFrequency: "hourly", priority: 0.9 },
+  { key: "news", changeFrequency: "hourly", priority: 0.9 },
+  { key: "community", changeFrequency: "hourly", priority: 0.8 },
+  { key: "broker-partner", changeFrequency: "weekly", priority: 0.6 },
+  { key: "segnali-telegram", changeFrequency: "weekly", priority: 0.6 },
+  { key: "chi-siamo", changeFrequency: "monthly", priority: 0.3 },
+  { key: "disclaimer", changeFrequency: "monthly", priority: 0.2 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
 
+  const homeRoutes: MetadataRoute.Sitemap = LOCALES.map((locale) => ({
+    url: `${siteUrl}/${locale}`,
+    changeFrequency: "always",
+    priority: 1,
+  }));
+
   const staticRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
-    STATIC_PATHS.map((s) => ({
-      url: `${siteUrl}/${locale}${s.path}`,
+    STATIC_ROUTES.map((s) => ({
+      url: `${siteUrl}${path(s.key, locale)}`,
       changeFrequency: s.changeFrequency,
       priority: s.priority,
     }))
@@ -27,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categoryRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
     CATEGORY_SLUGS.map((slug) => ({
-      url: `${siteUrl}/${locale}/community/${slug}`,
+      url: `${siteUrl}${path("community", locale, `/${slug}`)}`,
       changeFrequency: "hourly" as const,
       priority: 0.7,
     }))
@@ -38,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { threads } = await getThreads(undefined, "new");
     threadRoutes = LOCALES.flatMap((locale) =>
       threads.map((t) => ({
-        url: `${siteUrl}/${locale}/community/${t.category_slug}/${t.id}`,
+        url: `${siteUrl}${path("community", locale, `/${t.category_slug}/${t.id}`)}`,
         lastModified: t.last_reply_at ?? t.created_at,
         changeFrequency: "daily" as const,
         priority: 0.5,
@@ -48,5 +54,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap non deve mai bloccarsi se il DB non è raggiungibile
   }
 
-  return [...staticRoutes, ...categoryRoutes, ...threadRoutes];
+  return [...homeRoutes, ...staticRoutes, ...categoryRoutes, ...threadRoutes];
 }
