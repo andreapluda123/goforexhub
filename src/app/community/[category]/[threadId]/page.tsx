@@ -1,0 +1,102 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { FORUM_CATEGORIES } from "@/data/forumCategories";
+import { getThread } from "@/lib/community";
+import BiasBadge from "@/components/BiasBadge";
+import ReplyForm from "@/components/ReplyForm";
+import VoteButtons from "@/components/VoteButtons";
+import AdSlot from "@/components/AdSlot";
+import type { Metadata } from "next";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ category: string; threadId: string }>;
+}): Promise<Metadata> {
+  const { threadId } = await params;
+  const { thread } = await getThread(threadId);
+  if (!thread) return {};
+  return {
+    title: thread.title,
+    description: thread.body.slice(0, 160),
+  };
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+export default async function ThreadPage({
+  params,
+}: {
+  params: Promise<{ category: string; threadId: string }>;
+}) {
+  const { category, threadId } = await params;
+  const cat = FORUM_CATEGORIES.find((c) => c.slug === category);
+  if (!cat) notFound();
+
+  const { thread, replies } = await getThread(threadId);
+  if (!thread) notFound();
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "DiscussionForumPosting",
+    headline: thread.title,
+    text: thread.body,
+    datePublished: thread.created_at,
+    author: { "@type": "Person", name: thread.author_name },
+    interactionStatistic: [
+      { "@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: thread.reply_count },
+      { "@type": "InteractionCounter", interactionType: "https://schema.org/LikeAction", userInteractionCount: thread.upvotes },
+    ],
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
+      <Link href={`/community/${category}`} className="text-sm text-muted hover:text-foreground">
+        ← {cat.name}
+      </Link>
+
+      <div className="card mt-4 p-5">
+        <div className="flex gap-4">
+          <VoteButtons threadId={thread.id} categorySlug={category} initialUpvotes={thread.upvotes} />
+          <div className="flex-1">
+            <div className="mb-2 flex items-center gap-2">
+              {thread.bias && <BiasBadge bias={thread.bias} />}
+              {thread.instrument && (
+                <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-mono text-muted">{thread.instrument}</span>
+              )}
+            </div>
+            <h1 className="text-xl font-bold">{thread.title}</h1>
+            <p className="mt-1 text-xs text-muted">
+              {thread.author_name} · {formatDate(thread.created_at)}
+            </p>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{thread.body}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="my-6">
+        <AdSlot slot="5555555555" className="min-h-[100px]" />
+      </div>
+
+      <h2 className="mb-4 font-semibold">{replies.length} Risposte</h2>
+      <div className="space-y-3">
+        {replies.map((r) => (
+          <div key={r.id} className="card p-4">
+            <p className="text-sm leading-relaxed">{r.body}</p>
+            <p className="mt-2 text-xs text-muted">
+              {r.author_name} · {formatDate(r.created_at)}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6">
+        <ReplyForm threadId={thread.id} categorySlug={category} />
+      </div>
+    </div>
+  );
+}
