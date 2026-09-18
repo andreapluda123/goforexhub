@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getForumCategories } from "@/data/forumCategories";
 import { getThread } from "@/lib/community";
 import BiasBadge from "@/components/BiasBadge";
+import AuthorName from "@/components/AuthorName";
 import ReplyForm from "@/components/ReplyForm";
 import VoteButtons from "@/components/VoteButtons";
 import AdSlot from "@/components/AdSlot";
@@ -80,7 +81,7 @@ export default async function ThreadPage({
             </div>
             <h1 className="text-xl font-bold">{thread.title}</h1>
             <p className="mt-1 text-xs text-muted">
-              {thread.author_name} · {formatDate(thread.created_at, locale)}
+              <AuthorName name={thread.author_name} authorId={thread.author_id} /> · {formatDate(thread.created_at, locale)}
             </p>
             <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{thread.body}</p>
           </div>
@@ -97,7 +98,7 @@ export default async function ThreadPage({
           <div key={r.id} className="card p-4">
             <p className="text-sm leading-relaxed">{r.body}</p>
             <p className="mt-2 text-xs text-muted">
-              {r.author_name} · {formatDate(r.created_at, locale)}
+              <AuthorName name={r.author_name} authorId={r.author_id} /> · {formatDate(r.created_at, locale)}
             </p>
           </div>
         ))}

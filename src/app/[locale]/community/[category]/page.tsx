@@ -4,6 +4,7 @@ import { Plus, MessageSquare, ArrowBigUp } from "lucide-react";
 import { getForumCategories } from "@/data/forumCategories";
 import { getThreads, SortMode } from "@/lib/community";
 import BiasBadge from "@/components/BiasBadge";
+import AuthorName from "@/components/AuthorName";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -110,7 +111,7 @@ export default async function CategoryPage({
               </div>
               <p className="line-clamp-1 text-sm text-muted">{t.body}</p>
               <p className="mt-1 flex items-center gap-3 text-xs text-muted">
-                <span>{t.author_name}</span>
+                <AuthorName name={t.author_name} authorId={t.author_id} />
                 <span>{timeAgo(t.created_at, dict)}</span>
                 <span className="flex items-center gap-1"><MessageSquare size={12} /> {t.reply_count}</span>
               </p>

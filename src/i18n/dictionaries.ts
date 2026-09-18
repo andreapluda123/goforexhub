@@ -141,6 +141,8 @@ export const dictionaries = {
       emailLabel: "Email",
       submit: "Invia Link di Accesso",
       submitting: "Invio in corso...",
+      linkError:
+        "Il link di accesso non è valido o è scaduto. Richiedine uno nuovo e aprilo nello stesso browser in cui lo hai richiesto.",
     },
     aboutUs: {
       title: "Chi Siamo",
@@ -305,6 +307,8 @@ export const dictionaries = {
       emailLabel: "Email",
       submit: "Send Login Link",
       submitting: "Sending...",
+      linkError:
+        "The login link is invalid or has expired. Request a new one and open it in the same browser you requested it from.",
     },
     aboutUs: {
       title: "About Us",

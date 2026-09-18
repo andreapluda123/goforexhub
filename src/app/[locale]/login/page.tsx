@@ -20,8 +20,15 @@ export async function generateMetadata({
   return { ...meta, alternates: alternates("login", locale), robots: { index: false, follow: true } };
 }
 
-export default async function LoginPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LoginPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { locale: rawLocale } = await params;
+  const { error } = await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
 
@@ -29,6 +36,11 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
     <div className="mx-auto max-w-md px-4 py-16">
       <h1 className="mb-2 text-2xl font-bold">{dict.login.title}</h1>
       <p className="mb-6 text-sm text-muted">{dict.login.subtitle}</p>
+      {error === "link" && (
+        <p className="mb-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+          {dict.login.linkError}
+        </p>
+      )}
       <LoginForm locale={locale} dict={dict} />
     </div>
   );

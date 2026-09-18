@@ -8,6 +8,7 @@ import LiveTicker from "@/components/LiveTicker";
 import AdSlot from "@/components/AdSlot";
 import ImpactBadge from "@/components/ImpactBadge";
 import BiasBadge from "@/components/BiasBadge";
+import AuthorName from "@/components/AuthorName";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path } from "@/i18n/routes";
@@ -174,7 +175,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     <span className="line-clamp-1 font-medium">{t.title}</span>
                   </div>
                   <p className="text-xs text-muted">
-                    {t.author_name} · {t.reply_count} {dict.home.repliesUnit} · {t.upvotes} {dict.home.votesUnit}
+                    <AuthorName name={t.author_name} authorId={t.author_id} /> · {t.reply_count} {dict.home.repliesUnit} · {t.upvotes} {dict.home.votesUnit}
                   </p>
                 </Link>
               ))}
