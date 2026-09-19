@@ -19,6 +19,9 @@ export default function LocaleSwitcher({ currentLocale }: { currentLocale: Local
     if (!routeKey) return `/${locale}`;
 
     let rest = restSegments;
+    if (routeKey === "guide" && restSegments[0] === "corso-trading-ict-smc-algo" && locale !== "it") {
+      return path("guide", locale);
+    }
     if (routeKey === "guide" && restSegments[0]) {
       const gk = findGuideKeyBySlug(restSegments[0]);
       if (gk) rest = [GUIDE_SLUGS[gk][locale], ...restSegments.slice(1)];

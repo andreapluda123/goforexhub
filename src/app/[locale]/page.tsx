@@ -15,6 +15,7 @@ import { path } from "@/i18n/routes";
 import { CALENDAR_TZ, todayIn } from "@/lib/tz";
 import { GUIDES } from "@/data/guides";
 import { GUIDE_SLUGS } from "@/data/guideSlugs";
+import { COURSE_SLUG } from "@/data/course";
 
 export const revalidate = 60;
 
@@ -148,6 +149,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {dict.header.nav.guides} <ArrowRight size={14} />
               </Link>
             </div>
+            {locale === "it" && (
+              <Link
+                href={path("guide", "it", `/${COURSE_SLUG}`)}
+                className="mb-2 block rounded-lg border border-accent/50 bg-accent/5 p-3 text-sm font-medium transition hover:border-accent-2"
+              >
+                Corso gratuito: struttura di mercato, ICT, SMC e trading algoritmico (23 lezioni)
+              </Link>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
               {(["what-is-forex", "pips-lots-leverage", "economic-calendar", "position-size"] as const).map((k) => (
                 <Link

@@ -5,6 +5,7 @@ import { LOCALES } from "@/i18n/config";
 import { path, RouteKey } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
 import { GUIDE_KEYS, GUIDE_SLUGS } from "@/data/guideSlugs";
+import { COURSE_SLUG, LESSONS } from "@/data/course";
 
 const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
   { key: "calendario", changeFrequency: "hourly", priority: 0.9 },
@@ -50,6 +51,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
+  const courseRoutes: MetadataRoute.Sitemap = [
+    { url: `${siteUrl}${path("guide", "it", `/${COURSE_SLUG}`)}`, changeFrequency: "monthly" as const, priority: 0.9 },
+    ...LESSONS.map((l) => ({
+      url: `${siteUrl}${path("guide", "it", `/${COURSE_SLUG}/${l.slug}`)}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+  ];
+
   let threadRoutes: MetadataRoute.Sitemap = [];
   try {
     const { threads } = await getThreads(undefined, "new");
@@ -63,5 +73,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap non deve mai bloccarsi se il DB non è raggiungibile
   }
 
-  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...categoryRoutes, ...threadRoutes];
+  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...courseRoutes, ...categoryRoutes, ...threadRoutes];
 }
