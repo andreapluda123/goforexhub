@@ -279,12 +279,18 @@ function clean(l: Written["en"]): LangPack | null {
 
 // Contesto di mercato reale da passare all'agente: quotazioni live, dati appena usciti (con previsione e precedente)
 // ed eventi ad alto impatto in arrivo. Sono le uniche cifre "di mercato" che l'articolo può citare oltre alle fonti.
+function fmtPrice(symbol: string, price: number) {
+  const s = symbol.toUpperCase();
+  const d = /XAU|XAG|OIL|US500|US100|US30|DE40/.test(s) ? 2 : s.includes("JPY") ? 3 : 4;
+  return Number(price).toFixed(d);
+}
+
 async function marketSnapshot(): Promise<string> {
   const parts: string[] = [];
   try {
     const { quotes, live } = await getLiveQuotes();
     if (live && quotes.length) {
-      parts.push("LIVE QUOTES:\n" + quotes.map((q) => `- ${q.symbol}: ${q.price} (${q.changePct >= 0 ? "+" : ""}${q.changePct}% today)`).join("\n"));
+      parts.push("LIVE QUOTES:\n" + quotes.map((q) => `- ${q.symbol}: ${fmtPrice(q.symbol, q.price)} (${q.changePct >= 0 ? "+" : ""}${Number(q.changePct).toFixed(2)}% today)`).join("\n"));
     }
   } catch {
     // le quotazioni sono facoltative
@@ -438,13 +444,23 @@ function numTokens(text: string): string[] {
 // Controllo deterministico: ogni numero citato nell'articolo deve comparire nei fatti raccolti.
 function unsupportedNumbers(langs: { title: string; description: string; body: ArticleBody }[], facts: string): string[] {
   const factText = facts.toLowerCase().replace(/,/g, "");
+  const factNums = (factText.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  // Un numero arrotondato (4380.15) è ammesso se coincide con un numero dei fatti (4380.14895) arrotondato alle stesse cifre.
+  const roundedMatch = (t: string) => {
+    const m = t.match(/^[$€£]?(\d+(?:\.(\d+))?)/);
+    if (!m) return false;
+    const dec = m[2]?.length ?? 0;
+    if (dec === 0) return false; // gli interi devono comparire esattamente
+    const v = Number(m[1]);
+    return factNums.some((f) => Math.abs(f - v) < 0.5 * Math.pow(10, -dec) + 1e-9);
+  };
   const year = new Date().getFullYear();
   const bad = new Set<string>();
   for (const l of langs) {
     const text = [l.title, l.description, l.body.intro, ...l.body.takeaways, ...l.body.sections.flatMap((s) => s.p), ...l.body.assets.map((a) => a.why), ...l.body.watch, ...(l.body.scenarios ?? []).flatMap((x) => [x.condition, x.effect]), ...(l.body.glossary ?? []).map((g) => g.meaning)].join(" ");
     for (const t of numTokens(text)) {
       if (t === String(year) || t === String(year - 1)) continue;
-      if (!factText.includes(t)) bad.add(t);
+      if (!factText.includes(t) && !roundedMatch(t)) bad.add(t);
     }
   }
   return [...bad].slice(0, 6);
