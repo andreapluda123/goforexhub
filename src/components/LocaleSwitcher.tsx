@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LOCALES, Locale } from "@/i18n/config";
 import { path, findRouteKeyBySlug } from "@/i18n/routes";
 import { GUIDE_SLUGS, findGuideKeyBySlug } from "@/data/guideSlugs";
+import { COURSE_SLUGS, EN_TO_IT_LESSON, IT_TO_EN_LESSON } from "@/data/course/slugs";
 
 export default function LocaleSwitcher({ currentLocale }: { currentLocale: Locale }) {
   const pathname = usePathname();
@@ -19,8 +20,10 @@ export default function LocaleSwitcher({ currentLocale }: { currentLocale: Local
     if (!routeKey) return `/${locale}`;
 
     let rest = restSegments;
-    if (routeKey === "guide" && restSegments[0] === "corso-trading-ict-smc-algo" && locale !== "it") {
-      return path("guide", locale);
+    if (routeKey === "guide" && (restSegments[0] === COURSE_SLUGS.it || restSegments[0] === COURSE_SLUGS.en)) {
+      const lessonKey = restSegments[1] ? (EN_TO_IT_LESSON[restSegments[1]] ?? restSegments[1]) : null;
+      const lessonSlug = lessonKey ? (locale === "it" ? lessonKey : (IT_TO_EN_LESSON[lessonKey] ?? lessonKey)) : null;
+      return path("guide", locale, `/${COURSE_SLUGS[locale]}${lessonSlug ? `/${lessonSlug}` : ""}`);
     }
     if (routeKey === "guide" && restSegments[0]) {
       const gk = findGuideKeyBySlug(restSegments[0]);

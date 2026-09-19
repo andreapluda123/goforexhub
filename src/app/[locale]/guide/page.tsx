@@ -7,7 +7,7 @@ import { path, alternates } from "@/i18n/routes";
 import { GUIDE_KEYS, GUIDE_SLUGS, GuideKey } from "@/data/guideSlugs";
 import { GUIDES } from "@/data/guides";
 import { GLOSSARY_TITLE, GLOSSARY_DESC } from "@/data/glossary";
-import { COURSE_SLUG, COURSE_TITLE, COURSE_DESCRIPTION, LESSONS } from "@/data/course";
+import { COURSE_TEXT, coursePath, LESSON_KEYS } from "@/data/course";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -37,16 +37,16 @@ export default async function GuidesPage({ params }: { params: Promise<{ locale:
       <h1 className="text-2xl font-bold">{dict.guides.title}</h1>
       <p className="mt-1 text-sm text-muted">{dict.guides.subtitle}</p>
 
-      {locale === "it" && (
-        <Link
-          href={path("guide", "it", `/${COURSE_SLUG}`)}
-          className="card mt-6 block border-accent/50 bg-accent/5 p-5 transition hover:border-accent-2"
-        >
-          <p className="mb-1 text-xs font-semibold text-accent">CORSO GRATUITO · {LESSONS.length} LEZIONI</p>
-          <h2 className="text-lg font-semibold">{COURSE_TITLE}</h2>
-          <p className="mt-1 text-sm text-muted">{COURSE_DESCRIPTION}</p>
-        </Link>
-      )}
+      <Link
+        href={coursePath(locale)}
+        className="card mt-6 block border-accent/50 bg-accent/5 p-5 transition hover:border-accent-2"
+      >
+        <p className="mb-1 text-xs font-semibold text-accent">
+          {COURSE_TEXT[locale].badge} · {LESSON_KEYS.length} {COURSE_TEXT[locale].lessons.toUpperCase()}
+        </p>
+        <h2 className="text-lg font-semibold">{COURSE_TEXT[locale].title}</h2>
+        <p className="mt-1 text-sm text-muted">{COURSE_TEXT[locale].description}</p>
+      </Link>
 
       <div className="mt-6 grid gap-3">
         {GUIDE_KEYS.map((key) => (
