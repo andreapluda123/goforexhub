@@ -198,7 +198,7 @@ async function geminiJson<T>(prompt: string, maxTokens: number): Promise<T> {
 async function pickStories(cands: Candidate[], recentTitles: string[], n: number): Promise<number[]> {
   const list = cands.slice(0, 40).map((c, i) => `${i}. [${c.source}] ${c.title}${c.summary ? ` — ${c.summary.slice(0, 140)}` : ""}`).join("\n");
   const prompt = `You are the editor of a forex/markets analysis site. From the numbered news list, choose the ${n} stories most likely to move currencies, gold, oil or equity indices (central banks and rates, inflation and jobs data, geopolitics, tariffs, commodities, major macro data).
-Choose ${n} DIFFERENT topics. Skip: single-company corporate news, crypto-only stories, promotions, opinion pieces without news, and anything similar to the RECENT ARTICLES below.
+Choose ${n} DIFFERENT topics. Skip: single-company corporate news, crypto-only stories, market roundups/daily briefings that mix unrelated assets, promotions, opinion pieces without news, and anything similar to the RECENT ARTICLES below.
 
 RECENT ARTICLES (already published):
 ${recentTitles.map((t) => `- ${t}`).join("\n") || "- none"}
@@ -231,6 +231,9 @@ interface Written {
   it: { title: string; description: string } & ArticleBody;
 }
 
+// Solo strumenti su cui il sito è competente (forex, oro/argento, petrolio, indici, dollaro, rendimenti).
+const ALLOWED_ASSETS = /^(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY)(USD|CAD|CHF|JPY|GBP|EUR|AUD|NZD)$|^(XAUUSD|XAGUSD|USOIL|UKOIL|US500|US100|US30|DE40|UK100|JP225|DXY|US10Y|US02Y|DE10Y|VIX)$/;
+
 const BIASES: Bias[] = ["bullish", "bearish", "mixed", "neutral"];
 
 function words(p: LangPack["body"], title: string, description: string) {
@@ -248,8 +251,8 @@ function clean(l: Written["en"]): LangPack | null {
     takeaways: (l.takeaways ?? []).filter(Boolean).slice(0, 5),
     sections: l.sections.filter((s) => s?.h && Array.isArray(s.p) && s.p.length).map((s) => ({ h: s.h, p: s.p.filter(Boolean) })).slice(0, 6),
     assets: l.assets
-      .filter((a) => a?.asset && a?.why)
-      .map((a) => ({ asset: String(a.asset).slice(0, 20), bias: BIASES.includes(a.bias) ? a.bias : ("mixed" as Bias), why: a.why }))
+      .filter((a) => a?.asset && a?.why && ALLOWED_ASSETS.test(String(a.asset).toUpperCase().replace(/[^A-Z0-9]/g, "")))
+      .map((a) => ({ asset: String(a.asset).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20), bias: BIASES.includes(a.bias) ? a.bias : ("mixed" as Bias), why: a.why }))
       .slice(0, 6),
     watch: (l.watch ?? []).filter(Boolean).slice(0, 5),
     scenarios: (l.scenarios ?? []).filter((x) => x?.name && x?.condition && x?.effect).slice(0, 3),
@@ -519,7 +522,9 @@ STRICT RULES:
 - Structure: intro (2-3 sentences), 3-4 takeaways, 4-5 sections each with a heading and 2 solid paragraphs. The sections must include: "What happened" (facts only), "Why it matters for markets" (transmission channels, step by step), "How it compares" (use the market snapshot: recent data vs forecast, current levels; say plainly if a comparison isn't available).
 - "scenarios": exactly 3 conditional scenarios (base case, alternative, risk case), each with a name, the condition that would trigger it ("if ...") and the likely effect on the named assets ("then ... could"). No probabilities and no price targets unless in the sources.
 - "glossary": 2-4 terms used in the article with a one-sentence plain-language meaning.
-- Asset impact list of 3-5 assets with bias and a two-sentence reason; and 3-4 "what to watch" items taken from the scheduled events in the snapshot when relevant.
+- Asset impact list of 3-5 assets with bias and a two-sentence reason. ONLY use forex pairs, gold/silver, oil, equity indices (US500, US100...), DXY or government yields: never crypto or single stocks.
+- 3-4 "what to watch" items, each a full sentence saying what to watch, when (UTC, only if it is in the snapshot) and why it matters for the story. Never write a bare event name.
+- Stay on ONE main story. If the news item is a roundup mixing unrelated assets (crypto, stocks, miners), write only about its main macro theme and ignore the rest.
 - The Italian version must be a natural, accurate translation of the English one (same structure and same assets).
 
 Return JSON ONLY with this exact shape:
