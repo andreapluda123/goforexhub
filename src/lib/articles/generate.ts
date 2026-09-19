@@ -120,6 +120,9 @@ export interface WebSource {
 
 // Budget di tempo di un'esecuzione (la funzione serverless ha un massimo di 300 s): oltre, si smette di chiamare l'AI.
 let deadline = Number.POSITIVE_INFINITY;
+export function startBudget(ms = 255000) {
+  deadline = Date.now() + ms;
+}
 
 async function geminiRaw(
   prompt: string,
@@ -562,7 +565,6 @@ export interface RunResult {
 }
 
 export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
-  deadline = Date.now() + 255000;
   const admin = createAdminClient();
   const result: RunResult = { created: [], skipped: [] };
   if (!admin && !dry) throw new Error("Supabase admin client not configured");

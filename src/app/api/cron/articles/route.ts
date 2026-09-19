@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { auditRecent, runPipeline, type RunResult } from "@/lib/articles/generate";
+import { auditRecent, runPipeline, startBudget, type RunResult } from "@/lib/articles/generate";
 import { createAdminClient } from "@/lib/supabase/public";
 
 export const maxDuration = 300;
@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ retired: (data ?? []).map((r) => r.slug) });
   }
 
+  startBudget();
   const n = Math.min(3, Math.max(1, parseInt(sp.get("n") ?? "1", 10) || 1));
   const dry = sp.get("dry") === "1";
 
