@@ -1,6 +1,6 @@
 {
   "crons": [
-    { "path": "/api/cron/articles?n=2", "schedule": "0 6 * * *" },
-    { "path": "/api/cron/articles?n=2", "schedule": "0 15 * * *" }
+    { "path": "/api/cron/articles?n=1", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/articles?n=1&ifnone=1", "schedule": "0 15 * * *" }
   ]
 }

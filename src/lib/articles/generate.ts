@@ -582,8 +582,8 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
   }
 
   // Si scelgono più storie del necessario: se una viene scartata dal controllo dei fatti, si passa alla successiva.
-  let picks = await pickStories(cands, recent, n + 2);
-  if (!picks.length) picks = cands.slice(0, n + 2).map((_, i) => i);
+  let picks = await pickStories(cands, recent, n + 4);
+  if (!picks.length) picks = cands.slice(0, n + 4).map((_, i) => i);
   const events = await marketSnapshot();
 
   for (const idx of picks) {
