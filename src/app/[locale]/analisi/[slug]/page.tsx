@@ -7,12 +7,18 @@ import { getArticleBySlug } from "@/lib/articles/store";
 import { ANALYSIS_UI, BIAS_CLASS } from "@/data/analysisUi";
 import { TOOL_SLUGS } from "@/data/toolSlugs";
 import AdSlot from "@/components/AdSlot";
+import { coursePath } from "@/data/course";
 
 export const revalidate = 300;
 type Params = Promise<{ locale: string; slug: string }>;
 
 export function generateStaticParams() {
   return [];
+}
+
+function readMin(b: { intro: string; takeaways: string[]; sections: { p: string[] }[] }) {
+  const w = [b.intro, ...b.takeaways, ...b.sections.flatMap((x) => x.p)].join(" ").split(/\s+/).length;
+  return Math.max(2, Math.round(w / 200));
 }
 
 function fmtDate(iso: string, locale: Locale) {
@@ -87,7 +93,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
       </nav>
 
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-2 text-sm text-muted">{ui.published} {fmtDate(a.created_at, locale)}</p>
+      <p className="mt-2 text-sm text-muted">{ui.published} {fmtDate(a.created_at, locale)} · {readMin(body)} min {ui.reading}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {a.assets.map((x) => (
           <span key={x} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium">{x}</span>
@@ -117,6 +123,20 @@ export default async function ArticlePage({ params }: { params: Params }) {
           </section>
         ))}
       </div>
+
+      {body.scenarios && body.scenarios.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-xl font-semibold">{ui.scenarios}</h2>
+          <div className="grid gap-3">
+            {body.scenarios.map((x) => (
+              <div key={x.name} className="card p-4">
+                <p className="font-semibold">{x.name}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted"><span className="font-medium text-foreground">{x.condition}</span> {x.effect}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-8">
         <h2 className="mb-3 text-xl font-semibold">{ui.impact}</h2>
@@ -153,6 +173,29 @@ export default async function ArticlePage({ params }: { params: Params }) {
           </a>
         </p>
       )}
+
+      {body.glossary && body.glossary.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-xl font-semibold">{ui.glossary}</h2>
+          <dl className="space-y-2 text-sm">
+            {body.glossary.map((g) => (
+              <div key={g.term} className="card p-3">
+                <dt className="font-semibold">{g.term}</dt>
+                <dd className="mt-0.5 text-muted">{g.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-semibold">{ui.learn}</h2>
+        <div className="grid gap-2">
+          <Link href={coursePath("beginner", locale, "analisi-fondamentale-e-calendario")} className="card p-3 text-sm transition hover:border-accent-2">{ui.learnFundamentals}</Link>
+          <Link href={coursePath("beginner", locale, "gestione-del-rischio-per-principianti")} className="card p-3 text-sm transition hover:border-accent-2">{ui.learnRisk}</Link>
+          <Link href={coursePath("beginner", locale)} className="card p-3 text-sm transition hover:border-accent-2">{ui.learnCourse}</Link>
+        </div>
+      </section>
 
       {body.sources && body.sources.length > 0 && (
         <section className="mt-6">

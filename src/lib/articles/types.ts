@@ -7,6 +7,8 @@ export interface ArticleBody {
   assets: { asset: string; bias: Bias; why: string }[];
   watch: string[];
   sources?: { title: string; url: string }[];
+  scenarios?: { name: string; condition: string; effect: string }[];
+  glossary?: { term: string; meaning: string }[];
   notes?: string;
   audit?: { at: string; passed: boolean; issues: string[]; stage: string };
 }

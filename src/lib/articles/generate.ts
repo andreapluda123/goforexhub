@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/public";
 import { getEconomicCalendar } from "@/lib/providers/calendar";
+import { getLiveQuotes } from "@/lib/providers/quotes";
 import type { ArticleBody, Bias } from "./types";
 
 // Il piano gratuito ha una quota giornaliera PER MODELLO (circa 20 richieste). Per non consumare quella
@@ -159,12 +160,34 @@ async function geminiRaw(
   throw lastErr;
 }
 
+// Estrae il primo oggetto JSON completo da un testo (il modello a volte aggiunge testo dopo la chiusura).
+function extractJson(text: string): string {
+  const start = text.indexOf("{");
+  if (start === -1) throw new Error("no JSON in response");
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  throw new Error("incomplete JSON (output truncated?)");
+}
+
 async function geminiJson<T>(prompt: string, maxTokens: number): Promise<T> {
   let lastErr: unknown;
   for (let i = 0; i < 2; i++) {
     try {
       const { text } = await geminiRaw(prompt, { json: true, maxTokens });
-      return JSON.parse(text.replace(/^```json\s*|\s*```$/g, "")) as T;
+      return JSON.parse(extractJson(text)) as T;
     } catch (e) {
       lastErr = e;
     }
@@ -211,11 +234,14 @@ interface Written {
 const BIASES: Bias[] = ["bullish", "bearish", "mixed", "neutral"];
 
 function words(p: LangPack["body"], title: string, description: string) {
-  const text = [title, description, p.intro, ...p.takeaways, ...p.sections.flatMap((s) => [s.h, ...s.p]), ...p.assets.map((a) => a.why), ...p.watch].join(" ");
+  const text = [title, description, p.intro, ...p.takeaways, ...p.sections.flatMap((s) => [s.h, ...s.p]), ...p.assets.map((a) => a.why), ...p.watch, ...(p.scenarios ?? []).flatMap((x) => [x.name, x.condition, x.effect]), ...(p.glossary ?? []).flatMap((g) => [g.term, g.meaning])].join(" ");
   return text.split(/\s+/).filter(Boolean).length;
 }
 
+let lastReason = "";
+
 function clean(l: Written["en"]): LangPack | null {
+  lastReason = "";
   if (!l || !l.title || !l.description || !l.intro || !Array.isArray(l.sections) || !Array.isArray(l.assets)) return null;
   const body: ArticleBody = {
     intro: l.intro,
@@ -226,30 +252,74 @@ function clean(l: Written["en"]): LangPack | null {
       .map((a) => ({ asset: String(a.asset).slice(0, 20), bias: BIASES.includes(a.bias) ? a.bias : ("mixed" as Bias), why: a.why }))
       .slice(0, 6),
     watch: (l.watch ?? []).filter(Boolean).slice(0, 5),
+    scenarios: (l.scenarios ?? []).filter((x) => x?.name && x?.condition && x?.effect).slice(0, 3),
+    glossary: (l.glossary ?? []).filter((g) => g?.term && g?.meaning).slice(0, 4),
   };
-  if (body.sections.length < 3 || body.assets.length < 2) return null;
+  if (body.sections.length < 3 || body.assets.length < 2) {
+    lastReason = `sections=${body.sections.length} assets=${body.assets.length}`;
+    return null;
+  }
   const wc = words(body, l.title, l.description);
-  if (wc < 350) return null;
+  if (wc < 600 || (body.scenarios?.length ?? 0) < 2) {
+    lastReason = `words=${wc} scenarios=${body.scenarios?.length ?? 0}`;
+    return null;
+  }
   return { title: l.title.slice(0, 160), description: l.description.slice(0, 200), body };
 }
 
-async function upcomingEvents(): Promise<string> {
+// Contesto di mercato reale da passare all'agente: quotazioni live, dati appena usciti (con previsione e precedente)
+// ed eventi ad alto impatto in arrivo. Sono le uniche cifre "di mercato" che l'articolo può citare oltre alle fonti.
+async function marketSnapshot(): Promise<string> {
+  const parts: string[] = [];
+  try {
+    const { quotes, live } = await getLiveQuotes();
+    if (live && quotes.length) {
+      parts.push("LIVE QUOTES:\n" + quotes.map((q) => `- ${q.symbol}: ${q.price} (${q.changePct >= 0 ? "+" : ""}${q.changePct}% today)`).join("\n"));
+    }
+  } catch {
+    // le quotazioni sono facoltative
+  }
   try {
     const now = new Date();
-    const to = new Date(now.getTime() + 3 * 86400000);
     const iso = (d: Date) => d.toISOString().slice(0, 10);
-    const { events } = await getEconomicCalendar({ from: iso(now), to: iso(to), tz: "UTC" });
-    const high = events.filter((e) => String(e.impact).toLowerCase() === "high").slice(0, 12);
-    return high.length ? high.map((e) => `- ${e.date} ${e.time} UTC ${e.currency}: ${e.title}`).join("\n") : "none available";
+    const { events } = await getEconomicCalendar({ from: iso(new Date(now.getTime() - 86400000)), to: iso(new Date(now.getTime() + 3 * 86400000)), tz: "UTC" });
+    const rel = (e: (typeof events)[number]) => ["high", "medium"].includes(String(e.impact).toLowerCase());
+    const released = events.filter((e) => rel(e) && e.actual).slice(-10);
+    const upcoming = events.filter((e) => String(e.impact).toLowerCase() === "high" && !e.actual).slice(0, 10);
+    if (released.length) {
+      parts.push("RECENTLY RELEASED DATA:\n" + released.map((e) => `- ${e.date} ${e.currency} ${e.title}: actual ${e.actual}, forecast ${e.forecast ?? "n/a"}, previous ${e.previous ?? "n/a"}`).join("\n"));
+    }
+    if (upcoming.length) {
+      parts.push("UPCOMING HIGH-IMPACT EVENTS (UTC):\n" + upcoming.map((e) => `- ${e.date} ${e.time} ${e.currency}: ${e.title}`).join("\n"));
+    }
   } catch {
-    return "none available";
+    // il calendario è facoltativo
   }
+  return parts.join("\n\n") || "none available";
+}
+
+const STOPWORDS = new Set("the a an of to in on for and or as at by with from is are be its it this that after amid over into new says say could may will fed us".split(" "));
+
+function keywords(t: string) {
+  return new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOPWORDS.has(w)));
+}
+
+// Somiglianza (Jaccard) tra titoli: evita di pubblicare due volte lo stesso argomento.
+function tooSimilar(title: string, others: string[], threshold = 0.5) {
+  const a = keywords(title);
+  if (!a.size) return false;
+  return others.some((o) => {
+    const b = keywords(o);
+    const inter = [...a].filter((w) => b.has(w)).length;
+    return inter / (a.size + b.size - inter) >= threshold;
+  });
 }
 
 // ---------- Ricerca online (Google Search grounding) ----------
 
 export interface Research {
   notes: string;
+  extra?: string; // snapshot di mercato (quotazioni, dati appena usciti): fonte di fatti ammessa nel controllo
   sources: WebSource[];
   searched: boolean;
 }
@@ -361,7 +431,7 @@ function unsupportedNumbers(langs: { title: string; description: string; body: A
   const year = new Date().getFullYear();
   const bad = new Set<string>();
   for (const l of langs) {
-    const text = [l.title, l.description, l.body.intro, ...l.body.takeaways, ...l.body.sections.flatMap((s) => s.p), ...l.body.assets.map((a) => a.why), ...l.body.watch].join(" ");
+    const text = [l.title, l.description, l.body.intro, ...l.body.takeaways, ...l.body.sections.flatMap((s) => s.p), ...l.body.assets.map((a) => a.why), ...l.body.watch, ...(l.body.scenarios ?? []).flatMap((x) => [x.condition, x.effect]), ...(l.body.glossary ?? []).map((g) => g.meaning)].join(" ");
     for (const t of numTokens(text)) {
       if (t === String(year) || t === String(year - 1)) continue;
       if (!factText.includes(t)) bad.add(t);
@@ -377,7 +447,7 @@ export async function reviewArticle(
   c: Candidate,
   research: Research
 ): Promise<{ approved: boolean; issues: string[] }> {
-  const facts = `${c.title} ${c.summary} ${research.notes}`;
+  const facts = `${c.title} ${c.summary} ${research.notes} ${research.extra ?? ""}`;
   const issues: string[] = [];
   const nums = unsupportedNumbers([article.en, article.it], facts);
   if (nums.length) issues.push(`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively.`);
@@ -395,6 +465,8 @@ Headline: ${c.title} (${c.source})
 Snippet: ${c.summary || "(none)"}
 Research notes:
 ${research.notes || "(none)"}
+Market snapshot:
+${research.extra || "(none)"}
 
 ARTICLE:
 ${JSON.stringify(article).slice(0, 16000)}
@@ -410,7 +482,19 @@ Return JSON only: {"approved":true|false,"issues":["short description of each pr
   return { approved: issues.length === 0, issues: issues.slice(0, 10) };
 }
 
-export async function writeArticle(c: Candidate, events: string, research: Research, issues: string[] = []) {
+export async function writeArticle(c: Candidate, events: string, research: Research, issues: string[] = [], attempt = 1): Promise<Awaited<ReturnType<typeof writeArticleOnce>>> {
+  try {
+    return await writeArticleOnce(c, events, research, issues);
+  } catch (e) {
+    // Bozza troppo corta o incompleta: un secondo tentativo con richiesta esplicita di ampliare.
+    if (attempt < 2 && e instanceof Error && e.message.startsWith("article failed validation")) {
+      return writeArticle(c, events, research, [...issues, `The previous draft was rejected as too short or incomplete (${e.message}). Expand every section to at least 180 words with concrete mechanisms and examples, keep 3 scenarios and the glossary, and reach 1,000 words per language.`], attempt + 1);
+    }
+    throw e;
+  }
+}
+
+async function writeArticleOnce(c: Candidate, events: string, research: Research, issues: string[] = []) {
   const today = new Date().toISOString().slice(0, 10);
   const prompt = `You are a senior macro and FX analyst writing for GoForexHub, a free trading site. Write an ORIGINAL analysis article inspired by the news item below, explaining how it could affect specific assets. Today is ${today}.
 
@@ -422,27 +506,32 @@ Snippet: ${c.summary || "(none)"}
 RESEARCH NOTES (verified through web search; together with the news item these are the ONLY source of facts):
 ${research.notes || "(none: rely on the news item only)"}
 ${issues.length ? `\nA fact-checking editor rejected your previous draft for these problems; fix them by removing or softening the unsupported claims:\n${issues.map((i) => `- ${i}`).join("\n")}\n` : ""}
-UPCOMING HIGH-IMPACT EVENTS (you may refer to these, and only these, as scheduled events):
+MARKET SNAPSHOT (real data; you may cite these figures and refer to these scheduled events, and only these):
 ${events}
 
 STRICT RULES:
-- Use only facts contained in the news item and research notes. NEVER invent numbers, quotes, dates, levels, prices or outcomes. If a figure is not in the source, describe it qualitatively.
+- Use only facts contained in the news item, research notes and market snapshot. NEVER invent numbers, quotes, dates, levels, prices or outcomes. If a figure is not in the source, describe it qualitatively.
 - Explain transmission mechanisms (e.g. rates -> dollar -> gold) and give conditional scenarios ("if ... then ... could"). Use cautious language ("could", "may", "would typically").
 - Do not give investment advice, do not use imperatives like "buy" or "sell", do not promise results.
 - Do not copy sentences from the source; write in your own words.
 - Name 2-5 affected assets with tickers as traders write them (EURUSD, GBPUSD, USDJPY, XAUUSD, USOIL, US500, DXY, US10Y ...) and a bias: bullish, bearish, mixed or neutral (relative to the asset itself) with a short reason.
-- Length: each language about 550-700 words in total. Structure: intro (2-3 sentences), 3 takeaways, 3-4 sections each with a heading and 1-2 paragraphs (include a section "What could happen next" with scenarios), the asset impact list, and 3 "what to watch" items.
+- Length: each language about 900-1,200 words in total. Write for an intelligent beginner-to-intermediate trader: explain every technical term the first time.
+- Structure: intro (2-3 sentences), 3-4 takeaways, 4-5 sections each with a heading and 2 solid paragraphs. The sections must include: "What happened" (facts only), "Why it matters for markets" (transmission channels, step by step), "How it compares" (use the market snapshot: recent data vs forecast, current levels; say plainly if a comparison isn't available).
+- "scenarios": exactly 3 conditional scenarios (base case, alternative, risk case), each with a name, the condition that would trigger it ("if ...") and the likely effect on the named assets ("then ... could"). No probabilities and no price targets unless in the sources.
+- "glossary": 2-4 terms used in the article with a one-sentence plain-language meaning.
+- Asset impact list of 3-5 assets with bias and a two-sentence reason; and 3-4 "what to watch" items taken from the scheduled events in the snapshot when relevant.
 - The Italian version must be a natural, accurate translation of the English one (same structure and same assets).
 
 Return JSON ONLY with this exact shape:
 {"slug_hint":"english-kebab-case-max-8-words","assets":["EURUSD","XAUUSD"],
-"en":{"title":"","description":"max 155 chars","intro":"","takeaways":["","",""],"sections":[{"h":"","p":["",""]}],"assets":[{"asset":"EURUSD","bias":"bullish|bearish|mixed|neutral","why":""}],"watch":["","",""]},
-"it":{"title":"","description":"max 155 chars","intro":"","takeaways":["","",""],"sections":[{"h":"","p":["",""]}],"assets":[{"asset":"EURUSD","bias":"bullish|bearish|mixed|neutral","why":""}],"watch":["","",""]}}`;
+"en":{"title":"","description":"max 155 chars","intro":"","takeaways":["","",""],"sections":[{"h":"","p":["",""]}],"assets":[{"asset":"EURUSD","bias":"bullish|bearish|mixed|neutral","why":""}],"scenarios":[{"name":"Base case","condition":"if ...","effect":"then ... could ..."}],"glossary":[{"term":"","meaning":""}],"watch":["","",""]},
+"it":{"title":"","description":"max 155 chars","intro":"","takeaways":["","",""],"sections":[{"h":"","p":["",""]}],"assets":[{"asset":"EURUSD","bias":"bullish|bearish|mixed|neutral","why":""}],"scenarios":[{"name":"Scenario base","condition":"se ...","effect":"allora ... potrebbe ..."}],"glossary":[{"term":"","meaning":""}],"watch":["","",""]}}`;
 
-  const w = await geminiJson<Written>(prompt, 9000);
+  const w = await geminiJson<Written>(prompt, 14000);
   const en = clean(w.en);
+  const enReason = lastReason;
   const it = clean(w.it);
-  if (!en || !it) throw new Error("article failed validation");
+  if (!en || !it) throw new Error(`article failed validation (${!en ? "en: " + enReason : "it: " + lastReason})`);
   const assets = [...new Set((w.assets?.length ? w.assets : en.body.assets.map((a) => a.asset)).map((a) => String(a).toUpperCase().replace(/[^A-Z0-9/]/g, "")))].slice(0, 6);
   const sources = research.sources.map((x) => ({ title: x.title, url: x.url }));
   en.body.sources = sources;
@@ -469,36 +558,42 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
   if (!admin && !dry) throw new Error("Supabase admin client not configured");
 
   let recent: string[] = [];
+  const recentSources: string[] = [];
   const knownUrls = new Set<string>();
   if (admin) {
-    const { data } = await admin.from("articles").select("title_en, source_url").order("created_at", { ascending: false }).limit(60);
-    for (const r of (data ?? []) as { title_en: string; source_url: string | null }[]) {
+    const { data } = await admin.from("articles").select("title_en, source_title, source_url").order("created_at", { ascending: false }).limit(60);
+    for (const r of (data ?? []) as { title_en: string; source_title: string | null; source_url: string | null }[]) {
       recent.push(r.title_en);
+      if (r.source_title) recentSources.push(r.source_title);
       if (r.source_url) knownUrls.add(r.source_url);
     }
   }
   recent = recent.slice(0, 30);
 
-  const cands = (await gatherCandidates()).filter((c) => !knownUrls.has(c.url));
+  const cands = (await gatherCandidates()).filter((c) => !knownUrls.has(c.url) && !tooSimilar(c.title, [...recentSources, ...recent], 0.5));
   if (!cands.length) {
     result.skipped.push("no fresh candidates");
     return result;
   }
 
-  let picks = await pickStories(cands, recent, n);
-  if (!picks.length) picks = cands.slice(0, n).map((_, i) => i);
-  const events = await upcomingEvents();
+  // Si scelgono più storie del necessario: se una viene scartata dal controllo dei fatti, si passa alla successiva.
+  let picks = await pickStories(cands, recent, n + 2);
+  if (!picks.length) picks = cands.slice(0, n + 2).map((_, i) => i);
+  const events = await marketSnapshot();
 
   for (const idx of picks) {
+    if (result.created.length >= n) break;
     const c = cands[idx];
     try {
       const research = await researchStory(c);
+      research.extra = events;
       let art = await writeArticle(c, events, research);
       let review = await reviewArticle(art, c, research);
       for (let fix = 0; fix < 2 && !review.approved; fix++) {
         art = await writeArticle(c, events, research, review.issues);
         review = await reviewArticle(art, c, research);
       }
+      if (tooSimilar(art.en.title, recent, 0.55)) throw new Error("duplicate topic");
       if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 200)}`);
       if (dry) {
         result.preview = { source: c, research, review_passed: true, ...art };

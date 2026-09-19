@@ -11,6 +11,13 @@ export const ANALYSIS_UI: Record<
     takeaways: string;
     impact: string;
     watch: string;
+    scenarios: string;
+    glossary: string;
+    learn: string;
+    learnFundamentals: string;
+    learnRisk: string;
+    learnCourse: string;
+    reading: string;
     source: string;
     readSource: string;
     researchSources: string;
@@ -35,6 +42,13 @@ export const ANALYSIS_UI: Record<
     takeaways: "In sintesi",
     impact: "Impatto possibile sugli asset",
     watch: "Cosa monitorare",
+    scenarios: "Scenari possibili",
+    glossary: "Termini spiegati",
+    learn: "Per capire meglio",
+    learnFundamentals: "Analisi fondamentale e calendario economico (lezione del corso)",
+    learnRisk: "Gestione del rischio: come dimensionare una posizione",
+    learnCourse: "Corso completo di forex per principianti",
+    reading: "di lettura",
     source: "Fonte della notizia",
     readSource: "Leggi la notizia originale",
     researchSources: "Fonti consultate nella ricerca",
@@ -58,6 +72,13 @@ export const ANALYSIS_UI: Record<
     takeaways: "Key takeaways",
     impact: "Possible impact on assets",
     watch: "What to watch",
+    scenarios: "Possible scenarios",
+    glossary: "Terms explained",
+    learn: "To understand more",
+    learnFundamentals: "Fundamental analysis and the economic calendar (course lesson)",
+    learnRisk: "Risk management: how to size a position",
+    learnCourse: "Complete forex beginner course",
+    reading: "read",
     source: "News source",
     readSource: "Read the original story",
     researchSources: "Sources consulted in the research",
