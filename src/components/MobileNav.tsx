@@ -4,7 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
-export default function MobileNav({ items }: { items: { href: string; label: string }[] }) {
+export default function MobileNav({
+  items,
+  footer,
+}: {
+  items: { href: string; label: string }[];
+  footer?: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -31,6 +37,7 @@ export default function MobileNav({ items }: { items: { href: string; label: str
               </Link>
             ))}
           </nav>
+          {footer && <div className="mt-3 border-t border-border pt-3">{footer}</div>}
         </div>
       )}
     </div>

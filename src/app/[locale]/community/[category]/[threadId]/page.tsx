@@ -10,18 +10,32 @@ import AdSlot from "@/components/AdSlot";
 import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+import { path } from "@/i18n/routes";
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ locale: string; category: string; threadId: string }>;
 }): Promise<Metadata> {
-  const { threadId } = await params;
+  const { locale: rawLocale, category, threadId } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const { thread } = await getThread(threadId);
   if (!thread) return {};
+  const suffix = `/${category}/${threadId}`;
   return {
     title: thread.title,
-    description: thread.body.slice(0, 160),
+    description: thread.body.replace(/\s+/g, " ").slice(0, 160),
+    alternates: {
+      canonical: path("community", locale, suffix),
+      languages: { it: path("community", "it", suffix), en: path("community", "en", suffix) },
+    },
+    openGraph: {
+      type: "article",
+      title: thread.title,
+      description: thread.body.replace(/\s+/g, " ").slice(0, 160),
+      publishedTime: thread.created_at,
+      url: path("community", locale, suffix),
+    },
   };
 }
 

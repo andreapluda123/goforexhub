@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getForumCategories } from "@/data/forumCategories";
 import NewThreadForm from "@/components/NewThreadForm";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function NewThreadPage({
   params,

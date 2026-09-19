@@ -5,6 +5,7 @@ export const dictionaries = {
       login: "Accedi",
       freeSignals: "Segnali Gratis",
       themeToggle: "Cambia tema",
+      logout: "Esci",
     },
     vote: { up: "Voto positivo", down: "Voto negativo" },
     footer: {
@@ -176,6 +177,7 @@ export const dictionaries = {
       login: "Log in",
       freeSignals: "Free Signals",
       themeToggle: "Toggle theme",
+      logout: "Log out",
     },
     vote: { up: "Upvote", down: "Downvote" },
     footer: {
