@@ -6,6 +6,7 @@ export interface ArticleBody {
   sections: { h: string; p: string[] }[];
   assets: { asset: string; bias: Bias; why: string }[];
   watch: string[];
+  sources?: { title: string; url: string }[];
 }
 
 export interface ArticleRow {

@@ -154,6 +154,21 @@ export default async function ArticlePage({ params }: { params: Params }) {
         </p>
       )}
 
+      {body.sources && body.sources.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-2 text-sm font-semibold">{ui.researchSources}</h2>
+          <ul className="space-y-1 text-sm text-muted">
+            {body.sources.map((x) => (
+              <li key={x.url}>
+                <a href={x.url} target="_blank" rel="noopener noreferrer nofollow" className="hover:text-accent-2 hover:underline">
+                  {x.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="my-8">
         <AdSlot slot="9999999999" className="min-h-[100px]" />
       </div>

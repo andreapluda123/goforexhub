@@ -13,6 +13,7 @@ export const ANALYSIS_UI: Record<
     watch: string;
     source: string;
     readSource: string;
+    researchSources: string;
     published: string;
     aiNote: string;
     disclaimer: string;
@@ -36,8 +37,9 @@ export const ANALYSIS_UI: Record<
     watch: "Cosa monitorare",
     source: "Fonte della notizia",
     readSource: "Leggi la notizia originale",
+    researchSources: "Fonti consultate nella ricerca",
     published: "Pubblicato il",
-    aiNote: "Analisi redatta con l'aiuto dell'intelligenza artificiale a partire da fonti pubbliche. Gli scenari sono ipotesi, non previsioni.",
+    aiNote: "Analisi redatta da un agente di intelligenza artificiale che ricerca fonti pubbliche online e ne verifica i fatti prima della pubblicazione. Gli scenari sono ipotesi, non previsioni.",
     disclaimer: "Contenuto informativo ed educativo, non è consulenza finanziaria né un invito a operare. Il trading comporta rischi.",
     ctaTitle: "Vuoi seguire il mercato in tempo reale?",
     ctaText: "Consulta il calendario economico, i calcolatori di rischio o la sala segnali gratuita su Telegram.",
@@ -58,8 +60,9 @@ export const ANALYSIS_UI: Record<
     watch: "What to watch",
     source: "News source",
     readSource: "Read the original story",
+    researchSources: "Sources consulted in the research",
     published: "Published",
-    aiNote: "Analysis written with the help of artificial intelligence from public sources. Scenarios are hypotheses, not forecasts.",
+    aiNote: "Analysis written by an artificial-intelligence agent that researches public sources online and fact-checks them before publication. Scenarios are hypotheses, not forecasts.",
     disclaimer: "Informational and educational content, not financial advice or an invitation to trade. Trading involves risk.",
     ctaTitle: "Want to follow the market in real time?",
     ctaText: "Check the economic calendar, the risk calculators or the free Telegram signals room.",

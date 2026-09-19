@@ -112,7 +112,15 @@ function normalize(s: string) {
 
 // ---------- Gemini ----------
 
-async function geminiJson<T>(prompt: string, maxTokens: number): Promise<T> {
+export interface WebSource {
+  title: string;
+  url: string;
+}
+
+async function geminiRaw(
+  prompt: string,
+  opts: { json?: boolean; search?: boolean; maxTokens: number }
+): Promise<{ text: string; sources: WebSource[] }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY missing");
   let lastErr: unknown;
@@ -124,24 +132,42 @@ async function geminiJson<T>(prompt: string, maxTokens: number): Promise<T> {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
+            ...(opts.search ? { tools: [{ google_search: {} }] } : {}),
             generationConfig: {
-              maxOutputTokens: maxTokens,
-              temperature: 0.4,
-              responseMimeType: "application/json",
+              maxOutputTokens: opts.maxTokens,
+              temperature: opts.search ? 0.2 : 0.4,
+              ...(opts.json ? { responseMimeType: "application/json" } : {}),
               thinkingConfig: { thinkingBudget: 0 },
             },
           }),
-          signal: AbortSignal.timeout(90000),
+          signal: AbortSignal.timeout(100000),
         });
         if (!res.ok) throw new Error(`${model} ${res.status}`);
         const data = await res.json();
-        const text: string = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-        return JSON.parse(text.replace(/^```json\s*|\s*```$/g, "")) as T;
+        const cand = data.candidates?.[0];
+        const text: string = (cand?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+        if (!text.trim()) throw new Error(`${model} empty`);
+        const chunks: { web?: { uri?: string; title?: string } }[] = cand?.groundingMetadata?.groundingChunks ?? [];
+        const sources = chunks.flatMap((c) => (c.web?.uri ? [{ title: c.web.title || "source", url: c.web.uri }] : []));
+        return { text, sources };
       } catch (e) {
-        lastErr = e; // quota esaurita, modello sovraccarico o JSON non valido: prova il modello successivo
+        lastErr = e; // quota esaurita, modello sovraccarico o risposta vuota: prova il modello successivo
       }
     }
     await new Promise((r) => setTimeout(r, 10000));
+  }
+  throw lastErr;
+}
+
+async function geminiJson<T>(prompt: string, maxTokens: number): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const { text } = await geminiRaw(prompt, { json: true, maxTokens });
+      return JSON.parse(text.replace(/^```json\s*|\s*```$/g, "")) as T;
+    } catch (e) {
+      lastErr = e;
+    }
   }
   throw lastErr;
 }
@@ -220,20 +246,143 @@ async function upcomingEvents(): Promise<string> {
   }
 }
 
-export async function writeArticle(c: Candidate, events: string) {
+// ---------- Ricerca online (Google Search grounding) ----------
+
+export interface Research {
+  notes: string;
+  sources: WebSource[];
+  searched: boolean;
+}
+
+const STOP = new Set("the a an of to in on for and or as at by with from is are be its it this that after amid over into new says say could may will".split(" "));
+
+function queryOf(title: string) {
+  const words = title.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w.toLowerCase()));
+  return words.slice(0, 7).join(" ");
+}
+
+interface Found {
+  title: string;
+  url: string;
+  domain: string;
+}
+
+// Articoli correlati da GDELT (indice gratuito di notizie mondiali, senza chiave).
+async function gdeltSearch(q: string): Promise<Found[]> {
+  const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(`${q} sourcelang:english`)}&mode=artlist&maxrecords=12&format=json&sort=hybridrel&timespan=3d`;
+  const txt = await fetchText(url);
+  const j = JSON.parse(txt) as { articles?: { title: string; url: string; domain: string }[] };
+  return (j.articles ?? []).map((a) => ({ title: decode(a.title), url: a.url, domain: a.domain }));
+}
+
+async function pageExtract(url: string): Promise<string> {
+  const html = await fetchText(url);
+  const meta = html.match(/<meta[^>]+(?:property="og:description"|name="description")[^>]+content="([^"]{40,600})"/i)?.[1] ?? "";
+  const paras = (html.match(/<p[^>]*>[\s\S]*?<\/p>/gi) ?? []).map(decode).filter((t) => t.length > 80).slice(0, 5);
+  return [decode(meta), ...paras].filter(Boolean).join(" ").slice(0, 1800);
+}
+
+// Ricerca "fatta in casa" e gratuita: articoli correlati di più testate + estratti delle pagine,
+// poi una sintesi dei soli fatti riscontrabili. (La ricerca Google integrata in Gemini richiede un piano a pagamento:
+// si può riattivare con ENABLE_GEMINI_SEARCH=1.)
+export async function researchStory(c: Candidate): Promise<Research> {
+  if (process.env.ENABLE_GEMINI_SEARCH === "1") {
+    try {
+      const r = await geminiRaw(
+        `Use Google Search to research this news story and report only verified facts (what happened, key figures with the outlet in brackets, market reaction so far, what analysts expect next). Mark anything unverified as "unverified". Concise bullet notes, max 350 words.\nSTORY: ${c.title} (${c.source})`,
+        { search: true, maxTokens: 1500 }
+      );
+      const seen = new Set<string>();
+      const sources = r.sources.filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true))).slice(0, 6);
+      if (sources.length) return { notes: r.text.trim(), sources, searched: true };
+    } catch (e) {
+      console.error("gemini search failed:", e);
+    }
+  }
+
+  try {
+    const q = queryOf(c.title);
+    const [gdelt, gnews] = await Promise.allSettled([gdeltSearch(q), rssCandidates(GNEWS(`${q} when:2d`), "Google News", true)]);
+    const found = gdelt.status === "fulfilled" ? gdelt.value : [];
+    const newsItems = gnews.status === "fulfilled" ? gnews.value.slice(0, 8) : [];
+    const headlines = [
+      ...found.map((f) => `${f.title} (${f.domain})`),
+      ...newsItems.map((g) => `${g.title} (${g.source})`),
+    ].slice(0, 16);
+
+    const uniqueDomains = new Set<string>();
+    const pick = found.filter((f) => (uniqueDomains.has(f.domain) ? false : (uniqueDomains.add(f.domain), true))).slice(0, 4);
+    const extracts = await Promise.allSettled(pick.map((f) => pageExtract(f.url)));
+    const pages = pick.flatMap((f, i) => {
+      const r = extracts[i];
+      return r.status === "fulfilled" && r.value.length > 120 ? [{ ...f, text: r.value }] : [];
+    });
+
+    if (headlines.length < 2 && pages.length === 0) return { notes: "", sources: [], searched: false };
+
+    const prompt = `You are a research assistant for a markets analysis desk. Below are the original story and material gathered from several news outlets. Write concise bullet-point research notes (English, max 350 words) containing ONLY facts stated in this material: what happened, who is involved, figures and dates, market reactions and expectations reported. Attribute figures to the outlet in brackets. Prefer facts confirmed by more than one outlet; mark single-source claims "(single source)". Do not add outside knowledge, opinions or advice.
+
+ORIGINAL STORY: ${c.title} (${c.source})
+${c.summary ? `SNIPPET: ${c.summary}\n` : ""}
+RELATED HEADLINES:
+${headlines.map((h) => `- ${h}`).join("\n") || "- none"}
+
+PAGE EXCERPTS:
+${pages.map((p) => `[${p.domain}] ${p.title}\n${p.text}`).join("\n\n") || "none"}`;
+    const { text } = await geminiRaw(prompt, { maxTokens: 1200 });
+    const sources: WebSource[] = pages.map((p) => ({ title: `${p.domain} — ${p.title}`.slice(0, 140), url: p.url }));
+    if (c.url.startsWith("http") && !c.url.includes("news.google.com")) sources.unshift({ title: `${c.source} — ${c.title}`.slice(0, 140), url: c.url });
+    for (const g of newsItems) {
+      if (sources.length >= 5) break;
+      if (!sources.some((x) => x.title.startsWith(g.source))) sources.push({ title: `${g.source} — ${g.title}`.slice(0, 140), url: g.url });
+    }
+    return { notes: text.trim(), sources: sources.slice(0, 6), searched: sources.length > 0 || headlines.length >= 2 };
+  } catch (e) {
+    console.error("research failed, falling back to snippet:", e);
+    return { notes: "", sources: [], searched: false };
+  }
+}
+
+// Secondo passaggio: un "revisore" controlla che l'articolo non contenga fatti assenti dalle note di ricerca.
+export async function reviewArticle(article: unknown, c: Candidate, research: Research): Promise<{ approved: boolean; issues: string[] }> {
+  const prompt = `You are a strict fact-checking editor. Compare the ARTICLE (English version) with the FACTS below. List every claim in the article that states a specific fact, number, date, quote or event NOT supported by the facts (generic economic reasoning and clearly hedged scenarios are fine). Also flag any investment advice, guarantees, or imperatives to buy/sell.
+
+FACTS:
+Headline: ${c.title} (${c.source})
+Snippet: ${c.summary || "(none)"}
+Research notes:
+${research.notes || "(none)"}
+
+ARTICLE:
+${JSON.stringify(article).slice(0, 12000)}
+
+Return JSON only: {"approved":true|false,"issues":["short description of each problem"]}. approved must be false if there is any unsupported specific claim or any advice.`;
+  try {
+    const r = await geminiJson<{ approved: boolean; issues?: string[] }>(prompt, 600);
+    return { approved: r.approved === true, issues: (r.issues ?? []).slice(0, 8) };
+  } catch (e) {
+    console.error("review failed:", e);
+    return { approved: false, issues: ["review unavailable"] };
+  }
+}
+
+export async function writeArticle(c: Candidate, events: string, research: Research, issues: string[] = []) {
   const today = new Date().toISOString().slice(0, 10);
   const prompt = `You are a senior macro and FX analyst writing for GoForexHub, a free trading site. Write an ORIGINAL analysis article inspired by the news item below, explaining how it could affect specific assets. Today is ${today}.
 
-NEWS ITEM (the only source of facts):
+NEWS ITEM:
 Headline: ${c.title}
 Source: ${c.source}
 Snippet: ${c.summary || "(none)"}
 
+RESEARCH NOTES (verified through web search; together with the news item these are the ONLY source of facts):
+${research.notes || "(none: rely on the news item only)"}
+${issues.length ? `\nA fact-checking editor rejected your previous draft for these problems; fix them by removing or softening the unsupported claims:\n${issues.map((i) => `- ${i}`).join("\n")}\n` : ""}
 UPCOMING HIGH-IMPACT EVENTS (you may refer to these, and only these, as scheduled events):
 ${events}
 
 STRICT RULES:
-- Use only facts contained in the headline and snippet. NEVER invent numbers, quotes, dates, levels, prices or outcomes. If a figure is not in the source, describe it qualitatively.
+- Use only facts contained in the news item and research notes. NEVER invent numbers, quotes, dates, levels, prices or outcomes. If a figure is not in the source, describe it qualitatively.
 - Explain transmission mechanisms (e.g. rates -> dollar -> gold) and give conditional scenarios ("if ... then ... could"). Use cautious language ("could", "may", "would typically").
 - Do not give investment advice, do not use imperatives like "buy" or "sell", do not promise results.
 - Do not copy sentences from the source; write in your own words.
@@ -251,6 +400,9 @@ Return JSON ONLY with this exact shape:
   const it = clean(w.it);
   if (!en || !it) throw new Error("article failed validation");
   const assets = [...new Set((w.assets?.length ? w.assets : en.body.assets.map((a) => a.asset)).map((a) => String(a).toUpperCase().replace(/[^A-Z0-9/]/g, "")))].slice(0, 6);
+  const sources = research.sources.map((x) => ({ title: x.title, url: x.url }));
+  en.body.sources = sources;
+  it.body.sources = sources;
   return { slug_hint: w.slug_hint, assets, en, it };
 }
 
@@ -295,9 +447,16 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
   for (const idx of picks) {
     const c = cands[idx];
     try {
-      const art = await writeArticle(c, events);
+      const research = await researchStory(c);
+      let art = await writeArticle(c, events, research);
+      let review = await reviewArticle(art.en, c, research);
+      if (!review.approved) {
+        art = await writeArticle(c, events, research, review.issues);
+        review = await reviewArticle(art.en, c, research);
+      }
+      if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 200)}`);
       if (dry) {
-        result.preview = { source: c, ...art };
+        result.preview = { source: c, research, review_passed: true, ...art };
         result.created.push({ slug: "(dry run)", title: art.en.title });
         continue;
       }
