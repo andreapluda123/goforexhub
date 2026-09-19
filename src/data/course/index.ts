@@ -50,17 +50,17 @@ export const COURSE_TEXT: Record<CourseId, Record<Locale, CourseText>> = {
     it: {
       title: "Corso di forex per principianti: da zero al primo trade in demo",
       description:
-        "Corso gratuito in 10 lezioni per iniziare: come funziona il forex, pip, lotti e leva, broker e ordini, analisi tecnica e fondamentale, gestione del rischio, psicologia e il tuo primo piano di trading.",
+        "Una vera formazione gratuita in 18 lezioni approfondite: come funziona il forex, pip, lotti e leva, broker e ordini, grafici, pattern e indicatori, analisi fondamentale, gestione del rischio, psicologia, diario, strategia, backtest e piano di trading. Con esempi numerici, grafici reali TradingView e quiz.",
       badge: "CORSO GRATUITO PER PRINCIPIANTI",
-      homeLink: "Corso forex per principianti: da zero al primo trade in demo (10 lezioni)",
+      homeLink: "Corso forex per principianti: 18 lezioni approfondite, dai concetti base al piano di trading",
       courseName: "Corso di forex per principianti",
     },
     en: {
       title: "Forex course for beginners: from zero to your first demo trade",
       description:
-        "A free 10-lesson course to get started: how forex works, pips, lots and leverage, brokers and orders, technical and fundamental analysis, risk management, psychology and your first trading plan.",
+        "A complete, free 18-lesson training: how forex works, pips, lots and leverage, brokers and orders, charts, patterns and indicators, fundamental analysis, risk management, psychology, journaling, strategy, backtesting and your trading plan. With worked numbers, real TradingView charts and quizzes.",
       badge: "FREE BEGINNER COURSE",
-      homeLink: "Forex beginner course: from zero to your first demo trade (10 lessons)",
+      homeLink: "Forex beginner course: 18 in-depth lessons, from the basics to a trading plan",
       courseName: "Forex course for beginners",
     },
   },
@@ -90,6 +90,7 @@ export const COURSE_UI = {
     ictHow: "I concetti ICT e SMC sono presentati come ipotesi da verificare, non come metodi garantiti: il modulo 4 ti insegna a misurare se funzionano davvero.",
     otherCourse: "Altro corso",
     lessonSuffix: "Corso di trading",
+    inThisLesson: "In questa lezione",
   },
   en: {
     lessons: "lessons",
@@ -114,6 +115,7 @@ export const COURSE_UI = {
     ictHow: "ICT and SMC concepts are presented as hypotheses to verify, not guaranteed methods: module 4 teaches you to measure whether they really work.",
     otherCourse: "Another course",
     lessonSuffix: "Trading course",
+    inThisLesson: "In this lesson",
   },
 } as const;
 
@@ -137,8 +139,10 @@ export function getLessons(course: CourseId, locale: Locale): FlatLesson[] {
   );
 }
 
+// Solo le lezioni che hanno davvero un contenuto (la lista degli slug può essere più lunga durante i lavori).
 export function lessonKeys(course: CourseId) {
-  return COURSE_META[course].lessons.map((l) => l.it);
+  const n = getModules(course, "it").reduce((c, m) => c + m.lessons.length, 0);
+  return COURSE_META[course].lessons.slice(0, n).map((l) => l.it);
 }
 
 export function courseTotalMinutes(course: CourseId, locale: Locale) {

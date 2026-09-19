@@ -36,10 +36,18 @@ const BEGINNER_LESSONS: { it: string; en: string }[] = [
   { it: "pip-lotti-e-leva", en: "pips-lots-and-leverage" },
   { it: "broker-conti-e-piattaforme", en: "brokers-accounts-and-platforms" },
   { it: "tipi-di-ordine", en: "order-types" },
+  { it: "leggere-i-grafici-e-le-candele", en: "reading-charts-and-candlesticks" },
   { it: "analisi-tecnica-di-base", en: "basic-technical-analysis" },
+  { it: "pattern-di-candele-e-di-prezzo", en: "candlestick-and-price-patterns" },
+  { it: "indicatori-tecnici", en: "technical-indicators" },
   { it: "analisi-fondamentale-e-calendario", en: "fundamental-analysis-and-calendar" },
+  { it: "correlazioni-e-sessioni-di-mercato", en: "correlations-and-market-sessions" },
   { it: "gestione-del-rischio-per-principianti", en: "risk-management-for-beginners" },
+  { it: "rischio-rendimento-e-aspettativa", en: "risk-reward-and-expectancy" },
   { it: "psicologia-del-trading", en: "trading-psychology" },
+  { it: "il-diario-di-trading", en: "the-trading-journal" },
+  { it: "costruire-una-strategia", en: "building-a-strategy" },
+  { it: "backtest-e-validazione", en: "backtesting-and-validation" },
   { it: "primo-trade-in-demo-e-piano", en: "first-demo-trade-and-plan" },
 ];
 

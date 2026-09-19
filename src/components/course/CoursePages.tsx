@@ -18,6 +18,8 @@ import {
   type CourseId,
 } from "@/data/course";
 import AdSlot from "@/components/AdSlot";
+import LessonBody from "./LessonBody";
+import { parseBody } from "@/lib/course/parse";
 
 export function lessonStaticParams(course: CourseId) {
   return LOCALES.flatMap((locale) => lessonKeys(course).map((lesson) => ({ locale, lesson })));
@@ -164,6 +166,8 @@ export function LessonView({ course, locale, lessonKey }: { course: CourseId; lo
       datePublished: COURSE_UPDATED,
       dateModified: COURSE_UPDATED,
       mainEntityOfPage: url,
+      timeRequired: `PT${lesson.minutes}M`,
+      ...(lesson.body ? { wordCount: parseBody(lesson.body).words } : {}),
       isPartOf: { "@type": "Course", name: t.courseName, url: `${siteUrl}${coursePath(course, locale)}` },
       author: { "@type": "Organization", name: "GoForexHub", url: siteUrl },
       publisher: { "@type": "Organization", name: "GoForexHub", url: siteUrl },
@@ -184,6 +188,22 @@ export function LessonView({ course, locale, lessonKey }: { course: CourseId; lo
       </p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight">{lesson.title}</h1>
       <p className="mt-3 text-lg leading-relaxed text-muted">{lesson.summary}</p>
+
+      {lesson.body && (() => {
+        const toc = parseBody(lesson.body).toc;
+        return toc.length > 2 ? (
+          <nav className="card mt-6 p-4 text-sm">
+            <p className="mb-2 font-semibold">{ui.inThisLesson}</p>
+            <ol className="list-decimal space-y-1 pl-5 text-muted">
+              {toc.map((t) => (
+                <li key={t.id}><a href={`#${t.id}`} className="hover:text-accent-2">{t.text}</a></li>
+              ))}
+            </ol>
+          </nav>
+        ) : null;
+      })()}
+
+      {lesson.body && <div className="mt-6"><LessonBody body={lesson.body} locale={locale} course={course} /></div>}
 
       <div className="mt-8 space-y-8">
         {lesson.blocks.map((b) => (
