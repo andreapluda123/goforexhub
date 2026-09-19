@@ -3,6 +3,7 @@ import { CATEGORY_SLUGS } from "@/data/forumCategories";
 import { getThreads } from "@/lib/community";
 import { LOCALES } from "@/i18n/config";
 import { path, RouteKey } from "@/i18n/routes";
+import { detectLang } from "@/lib/lang";
 
 const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
   { key: "calendario", changeFrequency: "hourly", priority: 0.9 },
@@ -42,14 +43,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let threadRoutes: MetadataRoute.Sitemap = [];
   try {
     const { threads } = await getThreads(undefined, "new");
-    threadRoutes = LOCALES.flatMap((locale) =>
-      threads.map((t) => ({
-        url: `${siteUrl}${path("community", locale, `/${t.category_slug}/${t.id}`)}`,
-        lastModified: t.last_reply_at ?? t.created_at,
-        changeFrequency: "daily" as const,
-        priority: 0.5,
-      }))
-    );
+    threadRoutes = threads.map((t) => ({
+      url: `${siteUrl}${path("community", detectLang(`${t.title} ${t.body}`), `/${t.category_slug}/${t.id}`)}`,
+      lastModified: t.last_reply_at ?? t.created_at,
+      changeFrequency: "daily" as const,
+      priority: 0.5,
+    }));
   } catch {
     // sitemap non deve mai bloccarsi se il DB non è raggiungibile
   }

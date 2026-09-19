@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path } from "@/i18n/routes";
+import { detectLang } from "@/lib/lang";
 
 export async function generateMetadata({
   params,
@@ -22,19 +23,22 @@ export async function generateMetadata({
   const { thread } = await getThread(threadId);
   if (!thread) return {};
   const suffix = `/${category}/${threadId}`;
+  const threadLang = detectLang(`${thread.title} ${thread.body}`);
+  const description = thread.body.replace(/\s+/g, " ").slice(0, 160);
+  // Il testo di un thread è in una sola lingua: si indicizza solo la versione
+  // di quella lingua, l'altra è noindex e punta alla canonica (niente duplicati).
+  const canonical = path("community", threadLang, suffix);
   return {
     title: thread.title,
-    description: thread.body.replace(/\s+/g, " ").slice(0, 160),
-    alternates: {
-      canonical: path("community", locale, suffix),
-      languages: { it: path("community", "it", suffix), en: path("community", "en", suffix) },
-    },
+    description,
+    alternates: { canonical },
+    robots: locale === threadLang ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: {
       type: "article",
       title: thread.title,
-      description: thread.body.replace(/\s+/g, " ").slice(0, 160),
+      description,
       publishedTime: thread.created_at,
-      url: path("community", locale, suffix),
+      url: canonical,
     },
   };
 }
