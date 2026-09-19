@@ -30,7 +30,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getLiveQuotes(),
     getEconomicCalendar({ from: today, to: today, tz }),
     getForexNews(),
-    getThreads(undefined, "hot"),
+    getThreads(undefined, "hot", locale),
   ]);
 
   const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "Broker Partner";

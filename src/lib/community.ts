@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ForumThread, ForumReply } from "@/types";
+import type { Locale } from "@/i18n/config";
+import { threadInLocale } from "@/lib/lang";
 import { FALLBACK_THREADS, FALLBACK_REPLIES } from "@/data/fallbackThreads";
 
 export type SortMode = "hot" | "new" | "top";
@@ -9,7 +11,18 @@ export async function isCommunityLive() {
   return supabase !== null;
 }
 
-export async function getThreads(categorySlug?: string, sort: SortMode = "hot"): Promise<{ threads: ForumThread[]; live: boolean }> {
+// Con `locale` la lista mostra solo i thread scritti in quella lingua.
+export async function getThreads(
+  categorySlug?: string,
+  sort: SortMode = "hot",
+  locale?: Locale
+): Promise<{ threads: ForumThread[]; live: boolean }> {
+  const result = await fetchThreads(categorySlug, sort);
+  if (!locale) return result;
+  return { ...result, threads: result.threads.filter((t) => threadInLocale(t, locale)) };
+}
+
+async function fetchThreads(categorySlug: string | undefined, sort: SortMode): Promise<{ threads: ForumThread[]; live: boolean }> {
   const supabase = await createClient();
 
   if (!supabase) {

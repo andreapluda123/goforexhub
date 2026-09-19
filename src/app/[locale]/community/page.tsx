@@ -37,7 +37,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ loca
   const dict = getDictionary(locale);
   const categories = getForumCategories(dict);
 
-  const { threads: allThreads, live } = await getThreads(undefined, "hot");
+  const { threads: allThreads, live } = await getThreads(undefined, "hot", locale);
 
   const counts = categories.reduce<Record<string, number>>((acc, c) => {
     acc[c.slug] = allThreads.filter((t) => t.category_slug === c.slug).length;

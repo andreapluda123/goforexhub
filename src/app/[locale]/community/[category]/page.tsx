@@ -56,7 +56,7 @@ export default async function CategoryPage({
   if (!cat) notFound();
 
   const sortMode: SortMode = (sort as SortMode) || "hot";
-  const { threads } = await getThreads(category, sortMode);
+  const { threads } = await getThreads(category, sortMode, locale);
 
   const SORTS: { key: SortMode; label: string }[] = [
     { key: "hot", label: dict.community.sortHot },
