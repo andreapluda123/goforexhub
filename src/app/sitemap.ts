@@ -5,6 +5,7 @@ import { LOCALES } from "@/i18n/config";
 import { path, RouteKey } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
 import { GUIDE_KEYS, GUIDE_SLUGS } from "@/data/guideSlugs";
+import { getLatestArticles } from "@/lib/articles/store";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
 import { COURSE_IDS, coursePath, lessonKeys } from "@/data/course";
 
@@ -12,7 +13,9 @@ const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[num
   { key: "calendario", changeFrequency: "hourly", priority: 0.9 },
   { key: "news", changeFrequency: "hourly", priority: 0.9 },
   { key: "community", changeFrequency: "hourly", priority: 0.8 },
+  { key: "analisi", changeFrequency: "daily", priority: 0.9 },
   { key: "guide", changeFrequency: "weekly", priority: 0.8 },
+  { key: "strumenti", changeFrequency: "weekly", priority: 0.8 },
   { key: "broker-partner", changeFrequency: "weekly", priority: 0.6 },
   { key: "segnali-telegram", changeFrequency: "weekly", priority: 0.6 },
   { key: "chi-siamo", changeFrequency: "monthly", priority: 0.3 },
@@ -84,5 +87,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap non deve mai bloccarsi se il DB non è raggiungibile
   }
 
-  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...courseRoutes, ...toolRoutes, ...categoryRoutes, ...threadRoutes];
+  let articleRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const articles = await getLatestArticles(500);
+    articleRoutes = articles.flatMap((a) =>
+      LOCALES.map((locale) => ({
+        url: `${siteUrl}${path("analisi", locale, `/${a.slug}`)}`,
+        lastModified: a.created_at,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      }))
+    );
+  } catch {
+    // il sitemap non deve mai bloccarsi
+  }
+
+  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...courseRoutes, ...toolRoutes, ...articleRoutes, ...categoryRoutes, ...threadRoutes];
 }

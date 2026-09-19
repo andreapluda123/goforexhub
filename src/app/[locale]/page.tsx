@@ -15,6 +15,8 @@ import { path } from "@/i18n/routes";
 import { CALENDAR_TZ, todayIn } from "@/lib/tz";
 import { GUIDES } from "@/data/guides";
 import { GUIDE_SLUGS } from "@/data/guideSlugs";
+import { getLatestArticles } from "@/lib/articles/store";
+import { ANALYSIS_UI } from "@/data/analysisUi";
 import { COURSE_IDS, COURSE_TEXT, coursePath } from "@/data/course";
 
 export const revalidate = 60;
@@ -26,11 +28,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   const tz = CALENDAR_TZ[locale];
   const today = todayIn(tz);
-  const [{ quotes }, { events }, { items: news }, { threads: hotThreads }] = await Promise.all([
+  const [{ quotes }, { events }, { items: news }, { threads: hotThreads }, latestArticles] = await Promise.all([
     getLiveQuotes(),
     getEconomicCalendar({ from: today, to: today, tz }),
     getForexNews(),
     getThreads(undefined, "hot", locale),
+    getLatestArticles(3),
   ]);
 
   const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "Broker Partner";
@@ -140,6 +143,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               ))}
             </div>
           </section>
+
+          {/* Analisi */}
+          {latestArticles.length > 0 && (
+            <section className="card p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-semibold">{ANALYSIS_UI[locale].latest}</h2>
+                <Link href={path("analisi", locale)} className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
+                  {ANALYSIS_UI[locale].all} <ArrowRight size={14} />
+                </Link>
+              </div>
+              <div className="space-y-3">
+                {latestArticles.map((a) => (
+                  <Link key={a.id} href={path("analisi", locale, `/${a.slug}`)} className="block border-b border-border/60 pb-3 last:border-0">
+                    <p className="text-sm font-medium hover:text-accent-2">{locale === "it" ? a.title_it : a.title_en}</p>
+                    <p className="mt-1 text-xs text-muted">{a.assets.join(" · ")}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Guide */}
           <section className="card p-5">

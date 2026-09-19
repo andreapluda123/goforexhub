@@ -1,7 +1,7 @@
 export const dictionaries = {
   it: {
     header: {
-      nav: { calendar: "Calendario", news: "News", community: "Community", guides: "Guide", tools: "Strumenti", broker: "Broker" },
+      nav: { calendar: "Calendario", news: "News", community: "Community", guides: "Guide", tools: "Strumenti", analysis: "Analisi", broker: "Broker" },
       login: "Accedi",
       freeSignals: "Segnali Gratis",
       themeToggle: "Cambia tema",
@@ -200,7 +200,7 @@ export const dictionaries = {
   },
   en: {
     header: {
-      nav: { calendar: "Calendar", news: "News", community: "Community", guides: "Guides", tools: "Tools", broker: "Broker" },
+      nav: { calendar: "Calendar", news: "News", community: "Community", guides: "Guides", tools: "Tools", analysis: "Analysis", broker: "Broker" },
       login: "Log in",
       freeSignals: "Free Signals",
       themeToggle: "Toggle theme",
