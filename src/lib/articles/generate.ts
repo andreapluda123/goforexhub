@@ -118,6 +118,9 @@ export interface WebSource {
   url: string;
 }
 
+// Budget di tempo di un'esecuzione (la funzione serverless ha un massimo di 300 s): oltre, si smette di chiamare l'AI.
+let deadline = Number.POSITIVE_INFINITY;
+
 async function geminiRaw(
   prompt: string,
   opts: { json?: boolean; search?: boolean; maxTokens: number }
@@ -127,6 +130,7 @@ async function geminiRaw(
   let lastErr: unknown;
   for (let round = 1; round <= 2; round++) {
     for (const model of MODELS) {
+      if (Date.now() > deadline) throw new Error("time budget exceeded");
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
           method: "POST",
@@ -141,7 +145,7 @@ async function geminiRaw(
               thinkingConfig: { thinkingBudget: 0 },
             },
           }),
-          signal: AbortSignal.timeout(100000),
+          signal: AbortSignal.timeout(Math.max(5000, Math.min(75000, deadline - Date.now()))),
         });
         if (!res.ok) throw new Error(`${model} ${res.status}`);
         const data = await res.json();
@@ -558,6 +562,7 @@ export interface RunResult {
 }
 
 export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
+  deadline = Date.now() + 255000;
   const admin = createAdminClient();
   const result: RunResult = { created: [], skipped: [] };
   if (!admin && !dry) throw new Error("Supabase admin client not configured");
@@ -588,6 +593,10 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
 
   for (const idx of picks) {
     if (result.created.length >= n) break;
+    if (deadline - Date.now() < 70000) {
+      result.skipped.push("time budget exhausted");
+      break;
+    }
     const c = cands[idx];
     try {
       const research = await researchStory(c);
@@ -645,6 +654,7 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
 // nel frattempo ci sono state smentite o novità) e li ripassa al revisore. Se non superano il controllo,
 // vengono ritirati (published = false) e restano nel database per una revisione manuale.
 export async function auditRecent(max: number): Promise<NonNullable<RunResult["audited"]>> {
+  if (deadline - Date.now() < 60000) return [];
   const admin = createAdminClient();
   if (!admin) return [];
   const from = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
