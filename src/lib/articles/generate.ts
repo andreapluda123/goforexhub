@@ -343,9 +343,52 @@ ${pages.map((p) => `[${p.domain}] ${p.title}\n${p.text}`).join("\n\n") || "none"
   }
 }
 
-// Secondo passaggio: un "revisore" controlla che l'articolo non contenga fatti assenti dalle note di ricerca.
-export async function reviewArticle(article: unknown, c: Candidate, research: Research): Promise<{ approved: boolean; issues: string[] }> {
-  const prompt = `You are a strict fact-checking editor. Compare the ARTICLE (English version) with the FACTS below. List every claim in the article that states a specific fact, number, date, quote or event NOT supported by the facts (generic economic reasoning and clearly hedged scenarios are fine). Also flag any investment advice, guarantees, or imperatives to buy/sell.
+// ---------- Controlli ----------
+
+function numTokens(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/[$€£]?\d[\d.,]*\s?(?:%|bps|bp|billion|million|trillion|bn|mn)?/gi)) {
+    const t = m[0].trim().replace(/[.,]+$/, "").toLowerCase().replace(/,/g, "");
+    const digits = t.replace(/\D/g, "");
+    if (digits.length >= 2 || /[%$€£]|bps|bp|billion|million|trillion|bn|mn/i.test(t)) out.add(t);
+  }
+  return [...out];
+}
+
+// Controllo deterministico: ogni numero citato nell'articolo deve comparire nei fatti raccolti.
+function unsupportedNumbers(langs: { title: string; description: string; body: ArticleBody }[], facts: string): string[] {
+  const factText = facts.toLowerCase().replace(/,/g, "");
+  const year = new Date().getFullYear();
+  const bad = new Set<string>();
+  for (const l of langs) {
+    const text = [l.title, l.description, l.body.intro, ...l.body.takeaways, ...l.body.sections.flatMap((s) => s.p), ...l.body.assets.map((a) => a.why), ...l.body.watch].join(" ");
+    for (const t of numTokens(text)) {
+      if (t === String(year) || t === String(year - 1)) continue;
+      if (!factText.includes(t)) bad.add(t);
+    }
+  }
+  return [...bad].slice(0, 6);
+}
+
+// Revisione: (1) numeri non presenti nei fatti, (2) un revisore AI controlla fatti, consigli, coerenza
+// tra italiano e inglese e ragionamento sugli asset.
+export async function reviewArticle(
+  article: { en: { title: string; description: string; body: ArticleBody }; it: { title: string; description: string; body: ArticleBody } },
+  c: Candidate,
+  research: Research
+): Promise<{ approved: boolean; issues: string[] }> {
+  const facts = `${c.title} ${c.summary} ${research.notes}`;
+  const issues: string[] = [];
+  const nums = unsupportedNumbers([article.en, article.it], facts);
+  if (nums.length) issues.push(`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively.`);
+
+  const prompt = `You are a strict fact-checking editor. Check the ARTICLE (English and Italian versions) against the FACTS below. Report a problem for each of these:
+1. A specific fact, number, date, quote or event that is NOT supported by the facts (generic economic reasoning and clearly hedged scenarios are fine).
+2. Investment advice, guarantees, or imperatives to buy/sell.
+3. Overstated certainty: a scenario or forecast written as if it were certain.
+4. An asset whose stated direction (bullish/bearish/mixed/neutral) contradicts the reasoning given for it, or a reasoning with a wrong economic mechanism.
+5. The Italian version differing from the English one in meaning, numbers, assets or directions.
+6. Internal contradictions or filler text with no substance.
 
 FACTS:
 Headline: ${c.title} (${c.source})
@@ -354,16 +397,17 @@ Research notes:
 ${research.notes || "(none)"}
 
 ARTICLE:
-${JSON.stringify(article).slice(0, 12000)}
+${JSON.stringify(article).slice(0, 16000)}
 
-Return JSON only: {"approved":true|false,"issues":["short description of each problem"]}. approved must be false if there is any unsupported specific claim or any advice.`;
+Return JSON only: {"approved":true|false,"issues":["short description of each problem"]}. approved must be false if any problem is found.`;
   try {
-    const r = await geminiJson<{ approved: boolean; issues?: string[] }>(prompt, 600);
-    return { approved: r.approved === true, issues: (r.issues ?? []).slice(0, 8) };
+    const r = await geminiJson<{ approved: boolean; issues?: string[] }>(prompt, 700);
+    if (r.approved !== true) issues.push(...(r.issues ?? ["rejected by reviewer"]).slice(0, 8));
   } catch (e) {
     console.error("review failed:", e);
-    return { approved: false, issues: ["review unavailable"] };
+    issues.push("review unavailable");
   }
+  return { approved: issues.length === 0, issues: issues.slice(0, 10) };
 }
 
 export async function writeArticle(c: Candidate, events: string, research: Research, issues: string[] = []) {
@@ -415,6 +459,7 @@ function slugify(s: string) {
 export interface RunResult {
   created: { slug: string; title: string }[];
   skipped: string[];
+  audited?: { slug: string; passed: boolean; issues: string[] }[];
   preview?: unknown;
 }
 
@@ -449,10 +494,10 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
     try {
       const research = await researchStory(c);
       let art = await writeArticle(c, events, research);
-      let review = await reviewArticle(art.en, c, research);
-      if (!review.approved) {
+      let review = await reviewArticle(art, c, research);
+      for (let fix = 0; fix < 2 && !review.approved; fix++) {
         art = await writeArticle(c, events, research, review.issues);
-        review = await reviewArticle(art.en, c, research);
+        review = await reviewArticle(art, c, research);
       }
       if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 200)}`);
       if (dry) {
@@ -469,8 +514,8 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
           title_en: art.en.title,
           description_it: art.it.description,
           description_en: art.en.description,
-          body_it: art.it.body,
-          body_en: art.en.body,
+          body_it: { ...art.it.body, notes: research.notes.slice(0, 3500), audit: { at: new Date().toISOString(), passed: true, issues: [], stage: "publish" } },
+          body_en: { ...art.en.body, notes: research.notes.slice(0, 3500), audit: { at: new Date().toISOString(), passed: true, issues: [], stage: "publish" } },
           assets: art.assets,
           source_name: c.source,
           source_title: c.title,
@@ -492,4 +537,60 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
     await new Promise((r) => setTimeout(r, 3000));
   }
   return result;
+}
+
+// ---------- Ricontrollo degli articoli già pubblicati ----------
+
+// Rilegge gli articoli di 6-72 ore fa mai ricontrollati: rifà la ricerca sulla stessa storia (per vedere se
+// nel frattempo ci sono state smentite o novità) e li ripassa al revisore. Se non superano il controllo,
+// vengono ritirati (published = false) e restano nel database per una revisione manuale.
+export async function auditRecent(max: number): Promise<NonNullable<RunResult["audited"]>> {
+  const admin = createAdminClient();
+  if (!admin) return [];
+  const from = new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+  const to = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
+  const { data } = await admin
+    .from("articles")
+    .select("id, slug, title_it, title_en, description_it, description_en, body_it, body_en, source_name, source_title, source_url, created_at")
+    .eq("published", true)
+    .gte("created_at", from)
+    .lte("created_at", to)
+    .order("created_at", { ascending: true })
+    .limit(30);
+
+  type Row = {
+    id: string; slug: string; title_it: string; title_en: string; description_it: string; description_en: string;
+    body_it: ArticleBody & { notes?: string; audit?: { stage?: string } };
+    body_en: ArticleBody & { notes?: string; audit?: { stage?: string } };
+    source_name: string | null; source_title: string | null; source_url: string | null; created_at: string;
+  };
+  const todo = ((data ?? []) as Row[]).filter((r) => r.body_en.audit?.stage !== "recheck").slice(0, max);
+  const out: NonNullable<RunResult["audited"]> = [];
+
+  for (const r of todo) {
+    const cand: Candidate = { title: r.source_title || r.title_en, summary: "", url: r.source_url || "", source: r.source_name || "", publishedAt: Date.parse(r.created_at) };
+    try {
+      const fresh = await researchStory(cand);
+      const research: Research = {
+        notes: `${r.body_en.notes ?? ""}\n\nFRESH RESEARCH (after publication; check for corrections or contradicting developments):\n${fresh.notes}`.trim(),
+        sources: fresh.sources,
+        searched: fresh.searched,
+      };
+      const review = await reviewArticle(
+        { en: { title: r.title_en, description: r.description_en, body: r.body_en }, it: { title: r.title_it, description: r.description_it, body: r.body_it } },
+        cand,
+        research
+      );
+      const audit = { at: new Date().toISOString(), passed: review.approved, issues: review.issues, stage: "recheck" };
+      await admin
+        .from("articles")
+        .update({ published: review.approved, body_en: { ...r.body_en, audit }, body_it: { ...r.body_it, audit } })
+        .eq("id", r.id);
+      out.push({ slug: r.slug, passed: review.approved, issues: review.issues });
+    } catch (e) {
+      out.push({ slug: r.slug, passed: true, issues: [`audit skipped: ${e instanceof Error ? e.message : "error"}`] });
+    }
+    await new Promise((res) => setTimeout(res, 3000));
+  }
+  return out;
 }
