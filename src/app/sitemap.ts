@@ -4,11 +4,13 @@ import { getThreads } from "@/lib/community";
 import { LOCALES } from "@/i18n/config";
 import { path, RouteKey } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
+import { GUIDE_KEYS, GUIDE_SLUGS } from "@/data/guideSlugs";
 
 const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
   { key: "calendario", changeFrequency: "hourly", priority: 0.9 },
   { key: "news", changeFrequency: "hourly", priority: 0.9 },
   { key: "community", changeFrequency: "hourly", priority: 0.8 },
+  { key: "guide", changeFrequency: "weekly", priority: 0.8 },
   { key: "broker-partner", changeFrequency: "weekly", priority: 0.6 },
   { key: "segnali-telegram", changeFrequency: "weekly", priority: 0.6 },
   { key: "chi-siamo", changeFrequency: "monthly", priority: 0.3 },
@@ -40,6 +42,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
+  const guideRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
+    GUIDE_KEYS.map((key) => ({
+      url: `${siteUrl}${path("guide", locale, `/${GUIDE_SLUGS[key][locale]}`)}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    }))
+  );
+
   let threadRoutes: MetadataRoute.Sitemap = [];
   try {
     const { threads } = await getThreads(undefined, "new");
@@ -53,5 +63,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap non deve mai bloccarsi se il DB non è raggiungibile
   }
 
-  return [...homeRoutes, ...staticRoutes, ...categoryRoutes, ...threadRoutes];
+  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...categoryRoutes, ...threadRoutes];
 }

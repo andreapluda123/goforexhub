@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { LOCALES, Locale } from "@/i18n/config";
 import { path, findRouteKeyBySlug } from "@/i18n/routes";
+import { GUIDE_SLUGS, findGuideKeyBySlug } from "@/data/guideSlugs";
 
 export default function LocaleSwitcher({ currentLocale }: { currentLocale: Locale }) {
   const pathname = usePathname();
@@ -17,7 +18,12 @@ export default function LocaleSwitcher({ currentLocale }: { currentLocale: Local
     const routeKey = findRouteKeyBySlug(firstSegment);
     if (!routeKey) return `/${locale}`;
 
-    const suffix = restSegments.length ? `/${restSegments.join("/")}` : "";
+    let rest = restSegments;
+    if (routeKey === "guide" && restSegments[0]) {
+      const gk = findGuideKeyBySlug(restSegments[0]);
+      if (gk) rest = [GUIDE_SLUGS[gk][locale], ...restSegments.slice(1)];
+    }
+    const suffix = rest.length ? `/${rest.join("/")}` : "";
     return path(routeKey, locale, suffix);
   }
 

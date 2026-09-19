@@ -1,5 +1,6 @@
 import { CalendarEvent, ImpactLevel } from "@/types";
 import { FALLBACK_CALENDAR } from "@/data/fallback";
+import { dayInTz, timeInTz } from "@/lib/tz";
 
 // Feed pubblico ufficiale di ForexFactory (usato dal loro stesso widget embeddabile).
 // Gratuito per sempre, nessuna registrazione o API key richiesta. Copre l'intera
@@ -38,27 +39,32 @@ async function fetchFeed(url: string): Promise<FfEvent[]> {
 export async function getEconomicCalendar(params: {
   from: string;
   to: string;
+  tz?: string;
 }): Promise<{ events: CalendarEvent[]; live: boolean }> {
   try {
     const all = await fetchFeed(THIS_WEEK_FEED);
 
+    const tz = params.tz ?? "UTC";
+
     const events: CalendarEvent[] = all
-      .filter((e) => {
-        const day = e.date.slice(0, 10);
-        return day >= params.from && day <= params.to;
+      .map((e, idx) => {
+        const ts = Date.parse(e.date);
+        return {
+          id: `${e.date}-${e.country}-${idx}`,
+          ts,
+          date: dayInTz(ts, tz),
+          time: timeInTz(ts, tz),
+          currency: e.country,
+          title: e.title,
+          impact: mapImpact(e.impact),
+          actual: e.actual || null,
+          forecast: e.forecast || null,
+          previous: e.previous || null,
+        };
       })
-      .map((e, idx) => ({
-        id: `${e.date}-${e.country}-${idx}`,
-        date: e.date.slice(0, 10),
-        time: e.date.slice(11, 16),
-        currency: e.country,
-        title: e.title,
-        impact: mapImpact(e.impact),
-        actual: e.actual || null,
-        forecast: e.forecast || null,
-        previous: e.previous || null,
-      }))
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      .filter((e) => e.date >= params.from && e.date <= params.to)
+      .sort((a, b) => a.ts - b.ts)
+      .map(({ ts, ...rest }) => { void ts; return rest; });
 
     return { events, live: true };
   } catch (err) {

@@ -12,6 +12,9 @@ import AuthorName from "@/components/AuthorName";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path } from "@/i18n/routes";
+import { CALENDAR_TZ, todayIn } from "@/lib/tz";
+import { GUIDES } from "@/data/guides";
+import { GUIDE_SLUGS } from "@/data/guideSlugs";
 
 export const revalidate = 60;
 
@@ -20,10 +23,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const tz = CALENDAR_TZ[locale];
+  const today = todayIn(tz);
   const [{ quotes }, { events }, { items: news }, { threads: hotThreads }] = await Promise.all([
     getLiveQuotes(),
-    getEconomicCalendar({ from: today, to: today }),
+    getEconomicCalendar({ from: today, to: today, tz }),
     getForexNews(),
     getThreads(undefined, "hot"),
   ]);
@@ -132,6 +136,27 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <p className="text-sm font-medium hover:text-accent-2">{n.headline}</p>
                   <p className="mt-1 text-xs text-muted">{n.source}</p>
                 </a>
+              ))}
+            </div>
+          </section>
+
+          {/* Guide */}
+          <section className="card p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-semibold">{dict.guides.homeTitle}</h2>
+              <Link href={path("guide", locale)} className="flex items-center gap-1 text-sm text-accent-2 hover:underline">
+                {dict.header.nav.guides} <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(["what-is-forex", "pips-lots-leverage", "economic-calendar", "position-size"] as const).map((k) => (
+                <Link
+                  key={k}
+                  href={path("guide", locale, `/${GUIDE_SLUGS[k][locale]}`)}
+                  className="rounded-lg border border-border p-3 text-sm transition hover:border-accent-2"
+                >
+                  {GUIDES[k].title[locale]}
+                </Link>
               ))}
             </div>
           </section>

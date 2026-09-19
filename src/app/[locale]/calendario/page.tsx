@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path, alternates } from "@/i18n/routes";
+import { CALENDAR_TZ, todayIn } from "@/lib/tz";
 
 export async function generateMetadata({
   params,
@@ -60,8 +61,9 @@ export default async function CalendarioPage({
   const dict = getDictionary(locale);
 
   const sp = await searchParams;
-  const date = sp.date || new Date().toISOString().slice(0, 10);
-  const { events, live } = await getEconomicCalendar({ from: date, to: date });
+  const tz = CALENDAR_TZ[locale];
+  const date = sp.date || todayIn(tz);
+  const { events, live } = await getEconomicCalendar({ from: date, to: date, tz });
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -85,6 +87,7 @@ export default async function CalendarioPage({
       <div className="mb-6">
         <h1 className="text-2xl font-bold">{dict.calendar.title}</h1>
         <p className="mt-1 text-sm text-muted">{live ? dict.calendar.liveNote : dict.calendar.fallbackNote}</p>
+        <p className="mt-1 text-xs text-muted">{dict.calendar.timezoneNote}</p>
       </div>
 
       <div className="mb-4 flex items-center justify-between card px-4 py-3">

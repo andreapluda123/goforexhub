@@ -1,7 +1,7 @@
 export const dictionaries = {
   it: {
     header: {
-      nav: { calendar: "Calendario", news: "News", community: "Community", broker: "Broker" },
+      nav: { calendar: "Calendario", news: "News", community: "Community", guides: "Guide", broker: "Broker" },
       login: "Accedi",
       freeSignals: "Segnali Gratis",
       themeToggle: "Cambia tema",
@@ -55,6 +55,7 @@ export const dictionaries = {
       forecast: "P:",
       previous: "Pr:",
       empty: "Nessun evento in programma per questo giorno.",
+      timezoneNote: "Orari in ora italiana (Europa/Roma).",
     },
     news: {
       title: "News Forex",
@@ -149,6 +150,32 @@ export const dictionaries = {
       linkError:
         "Il link di accesso non è valido o è scaduto. Richiedine uno nuovo e aprilo nello stesso browser in cui lo hai richiesto.",
     },
+    guides: {
+      title: "Guide al trading forex",
+      subtitle: "Guide chiare e senza promesse per capire il forex, dal calendario economico al calcolo del rischio.",
+      read: "Leggi la guida",
+      related: "Guide correlate",
+      updated: "Aggiornato il",
+      breadcrumb: "Guide",
+      ctaTitle: "Vuoi confrontarti con altri trader?",
+      ctaText: "Entra nella community per condividere idee e domande, oppure nella sala segnali gratuita su Telegram.",
+      ctaCommunity: "Vai alla Community",
+      ctaTelegram: "Sala Segnali Telegram",
+      disclaimer: "Contenuto educativo, non è consulenza finanziaria. Il trading comporta rischi.",
+      homeTitle: "Guide per iniziare",
+      calc: {
+        title: "Calcolatore di size",
+        balance: "Capitale del conto",
+        risk: "Rischio per operazione (%)",
+        stop: "Stop loss (pip)",
+        pipValue: "Valore di 1 pip per lotto standard",
+        lots: "Size consigliata",
+        lotsUnit: "lotti",
+        microLots: "micro lotti",
+        riskAmount: "Rischio in denaro",
+        invalid: "Inserisci valori maggiori di zero.",
+      },
+    },
     aboutUs: {
       title: "Chi Siamo",
       p1: "GoForexHub nasce per dare ai traders di tutto il mondo un punto di riferimento moderno per i mercati forex: calendario economico in tempo reale, news aggiornate e una community internazionale dove analisi e trade idea si condividono davvero, senza il rumore di fondo dei forum datati.",
@@ -173,7 +200,7 @@ export const dictionaries = {
   },
   en: {
     header: {
-      nav: { calendar: "Calendar", news: "News", community: "Community", broker: "Broker" },
+      nav: { calendar: "Calendar", news: "News", community: "Community", guides: "Guides", broker: "Broker" },
       login: "Log in",
       freeSignals: "Free Signals",
       themeToggle: "Toggle theme",
@@ -227,6 +254,7 @@ export const dictionaries = {
       forecast: "F:",
       previous: "P:",
       empty: "No events scheduled for this day.",
+      timezoneNote: "Times shown in UTC.",
     },
     news: {
       title: "Forex News",
@@ -319,6 +347,32 @@ export const dictionaries = {
       codeSubmitting: "Verifying...",
       linkError:
         "The login link is invalid or has expired. Request a new one and open it in the same browser you requested it from.",
+    },
+    guides: {
+      title: "Forex trading guides",
+      subtitle: "Clear guides with no promises to understand forex, from the economic calendar to risk calculation.",
+      read: "Read the guide",
+      related: "Related guides",
+      updated: "Updated on",
+      breadcrumb: "Guides",
+      ctaTitle: "Want to compare notes with other traders?",
+      ctaText: "Join the community to share ideas and questions, or the free signal room on Telegram.",
+      ctaCommunity: "Go to the Community",
+      ctaTelegram: "Telegram Signal Room",
+      disclaimer: "Educational content, not financial advice. Trading involves risk.",
+      homeTitle: "Guides to get started",
+      calc: {
+        title: "Position size calculator",
+        balance: "Account balance",
+        risk: "Risk per trade (%)",
+        stop: "Stop loss (pips)",
+        pipValue: "Value of 1 pip per standard lot",
+        lots: "Suggested size",
+        lotsUnit: "lots",
+        microLots: "micro lots",
+        riskAmount: "Amount at risk",
+        invalid: "Enter values greater than zero.",
+      },
     },
     aboutUs: {
       title: "About Us",

@@ -15,6 +15,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
     { href: path("calendario", locale), label: dict.header.nav.calendar },
     { href: path("news", locale), label: dict.header.nav.news },
     { href: path("community", locale), label: dict.header.nav.community },
+    { href: path("guide", locale), label: dict.header.nav.guides },
     { href: path("broker-partner", locale), label: dict.header.nav.broker },
   ];
 

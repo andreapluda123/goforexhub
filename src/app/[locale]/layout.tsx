@@ -56,6 +56,12 @@ export async function generateMetadata({
       description: descriptions[locale],
     },
     robots: { index: true, follow: true },
+    verification: {
+      google: process.env.NEXT_PUBLIC_GSC_VERIFICATION || undefined,
+      other: process.env.NEXT_PUBLIC_BING_VERIFICATION
+        ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_VERIFICATION }
+        : undefined,
+    },
   };
 }
 
