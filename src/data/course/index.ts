@@ -1,16 +1,8 @@
 import type { CourseModule, Lesson } from "./types";
 import type { Locale } from "@/i18n/config";
 import { path } from "@/i18n/routes";
-import { module1 } from "./module1";
-import { module2 } from "./module2";
-import { module3 } from "./module3";
-import { module4 } from "./module4";
-import { module5 } from "./module5";
-import { module1 as en1 } from "./en/module1";
-import { module2 as en2 } from "./en/module2";
-import { module3 as en3 } from "./en/module3";
-import { module4 as en4 } from "./en/module4";
-import { module5 as en5 } from "./en/module5";
+import { modules as advancedIt } from "./advanced/it";
+import { modules as advancedEn } from "./advanced/en";
 import { modules as beginnerIt } from "./beginner/it";
 import { modules as beginnerEn } from "./beginner/en";
 import { COURSE_META, COURSE_IDS, lessonSlug, type CourseId } from "./slugs";
@@ -32,7 +24,7 @@ export const COURSE_TEXT: Record<CourseId, Record<Locale, CourseText>> = {
     it: {
       title: "Corso completo di trading: struttura di mercato, ICT, SMC e trading algoritmico",
       description:
-        "Corso gratuito in 23 lezioni: dalla struttura di mercato a liquidità, order block e fair value gap, dal modello operativo al backtest, fino al trading algoritmico in Python. Con esercizi e una lezione critica sulle prove reali di ICT e SMC.",
+        "Una formazione avanzata gratuita in 23 lezioni approfondite: struttura di mercato, liquidità, order block, fair value gap, killzone e Power of 3, un modello operativo con regole sì/no, gestione, backtest con statistiche e margini di errore, una lezione critica sulle prove reali di ICT/SMC e trading algoritmico in Python con codice completo.",
       badge: "CORSO AVANZATO GRATUITO",
       homeLink: "Corso avanzato: struttura di mercato, ICT, SMC e trading algoritmico (23 lezioni)",
       courseName: "Corso completo di trading",
@@ -40,7 +32,7 @@ export const COURSE_TEXT: Record<CourseId, Record<Locale, CourseText>> = {
     en: {
       title: "Complete trading course: market structure, ICT, SMC and algorithmic trading",
       description:
-        "A free 23-lesson course: from market structure to liquidity, order blocks and fair value gaps, from a trading model to backtesting, all the way to algorithmic trading in Python. With exercises and a critical lesson on the real evidence behind ICT and SMC.",
+        "A free, in-depth 23-lesson advanced training: market structure, liquidity, order blocks, fair value gaps, killzones and Power of 3, a trading model with yes/no rules, management, backtesting with statistics and error margins, a critical lesson on the real evidence behind ICT/SMC, and algorithmic trading in Python with complete code.",
       badge: "FREE ADVANCED COURSE",
       homeLink: "Advanced course: market structure, ICT, SMC and algorithmic trading (23 lessons)",
       courseName: "Complete trading course",
@@ -120,7 +112,7 @@ export const COURSE_UI = {
 } as const;
 
 const MODULES_BY_COURSE: Record<CourseId, Record<Locale, CourseModule[]>> = {
-  ict: { it: [module1, module2, module3, module4, module5], en: [en1, en2, en3, en4, en5] },
+  ict: { it: advancedIt, en: advancedEn },
   beginner: { it: beginnerIt, en: beginnerEn },
 };
 
