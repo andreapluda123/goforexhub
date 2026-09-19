@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DEFAULT_LOCALE, isLocale, Locale } from "@/i18n/config";
 import { ALIAS_TO_REAL, REAL_TO_ALIAS } from "@/i18n/routes";
-import { COURSE_SLUGS, EN_TO_IT_LESSON, IT_TO_EN_LESSON } from "@/data/course/slugs";
+import { COURSE_META, courseIdFromSlug, lessonKeyFromSlug, lessonSlug } from "@/data/course/slugs";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -34,24 +34,23 @@ export function middleware(request: NextRequest) {
   const segments = rest.split("/").filter(Boolean);
   const [firstSegment, ...restSegments] = segments;
 
-  // Corso: gli URL inglesi (/en/guides/trading-course-.../lesson-en) vengono riscritti sulla
-  // route interna italiana; gli slug "sbagliati" per la lingua vengono reindirizzati al canonico.
+  // Corsi: gli URL inglesi (/en/guides/<course>/<lesson-en>) vengono riscritti sulla route interna
+  // italiana; gli slug "sbagliati" per la lingua vengono reindirizzati al canonico.
   if ((firstSegment === "guide" || firstSegment === "guides") && restSegments[0]) {
     const [courseSeg, lessonSeg] = restSegments;
-    const isCourse = courseSeg === COURSE_SLUGS.it || courseSeg === COURSE_SLUGS.en;
-    if (isCourse) {
-      const lessonKey = lessonSeg ? (EN_TO_IT_LESSON[lessonSeg] ?? lessonSeg) : null;
+    const course = courseIdFromSlug(courseSeg);
+    if (course) {
+      const lessonKey = lessonSeg ? lessonKeyFromSlug(course, lessonSeg) : null;
       const base = locale === "en" ? "/en/guides/" : "/it/guide/";
-      const wantedCourse = COURSE_SLUGS[locale];
-      const wantedLesson = lessonKey ? (locale === "en" ? (IT_TO_EN_LESSON[lessonKey] ?? lessonKey) : lessonKey) : null;
-      const canonical = `${base}${wantedCourse}${wantedLesson ? `/${wantedLesson}` : ""}`;
+      const wantedLesson = lessonKey ? lessonSlug(course, lessonKey, locale) : null;
+      const canonical = `${base}${COURSE_META[course].slugs[locale]}${wantedLesson ? `/${wantedLesson}` : ""}`;
       if (pathname !== canonical) {
         const url = request.nextUrl.clone();
         url.pathname = canonical;
         return NextResponse.redirect(url, 308);
       }
       const url = request.nextUrl.clone();
-      url.pathname = `/${locale}/guide/${COURSE_SLUGS.it}${lessonKey ? `/${lessonKey}` : ""}`;
+      url.pathname = `/${locale}/guide/${COURSE_META[course].slugs.it}${lessonKey ? `/${lessonKey}` : ""}`;
       return NextResponse.rewrite(url);
     }
   }

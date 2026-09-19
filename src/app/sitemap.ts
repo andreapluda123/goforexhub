@@ -6,7 +6,7 @@ import { path, RouteKey } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
 import { GUIDE_KEYS, GUIDE_SLUGS } from "@/data/guideSlugs";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
-import { coursePath, LESSON_KEYS } from "@/data/course";
+import { COURSE_IDS, coursePath, lessonKeys } from "@/data/course";
 
 const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
   { key: "calendario", changeFrequency: "hourly", priority: 0.9 },
@@ -60,14 +60,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
-  const courseRoutes: MetadataRoute.Sitemap = (["it", "en"] as const).flatMap((loc) => [
-    { url: `${siteUrl}${coursePath(loc)}`, changeFrequency: "monthly" as const, priority: 0.9 },
-    ...LESSON_KEYS.map((key) => ({
-      url: `${siteUrl}${coursePath(loc, key)}`,
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
-    })),
-  ]);
+  const courseRoutes: MetadataRoute.Sitemap = COURSE_IDS.flatMap((course) =>
+    (["it", "en"] as const).flatMap((loc) => [
+      { url: `${siteUrl}${coursePath(course, loc)}`, changeFrequency: "monthly" as const, priority: 0.9 },
+      ...lessonKeys(course).map((key) => ({
+        url: `${siteUrl}${coursePath(course, loc, key)}`,
+        changeFrequency: "monthly" as const,
+        priority: 0.8,
+      })),
+    ])
+  );
 
   let threadRoutes: MetadataRoute.Sitemap = [];
   try {

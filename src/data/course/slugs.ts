@@ -1,8 +1,9 @@
-// Slug delle lezioni, nello stesso ordine in entrambe le lingue.
+// Slug dei corsi e delle lezioni, nello stesso ordine in entrambe le lingue.
 // Le route interne usano gli slug italiani; gli URL inglesi vengono riscritti dal middleware.
-export const COURSE_SLUGS = { it: "corso-trading-ict-smc-algo", en: "trading-course-ict-smc-algo" } as const;
+export type CourseId = "beginner" | "ict";
+export const COURSE_IDS: CourseId[] = ["beginner", "ict"];
 
-export const LESSON_SLUGS: { it: string; en: string }[] = [
+const ICT_LESSONS: { it: string; en: string }[] = [
   { it: "struttura-di-mercato", en: "market-structure" },
   { it: "bos-e-choch", en: "bos-and-choch" },
   { it: "analisi-multi-timeframe", en: "multi-timeframe-analysis" },
@@ -28,5 +29,34 @@ export const LESSON_SLUGS: { it: string; en: string }[] = [
   { it: "esecuzione-e-rischio-degli-algoritmi", en: "execution-and-algo-risk" },
 ];
 
-export const EN_TO_IT_LESSON: Record<string, string> = Object.fromEntries(LESSON_SLUGS.map((l) => [l.en, l.it]));
-export const IT_TO_EN_LESSON: Record<string, string> = Object.fromEntries(LESSON_SLUGS.map((l) => [l.it, l.en]));
+
+const BEGINNER_LESSONS: { it: string; en: string }[] = [
+  { it: "come-funziona-il-forex", en: "how-forex-works" },
+  { it: "coppie-di-valute-e-quotazioni", en: "currency-pairs-and-quotes" },
+  { it: "pip-lotti-e-leva", en: "pips-lots-and-leverage" },
+  { it: "broker-conti-e-piattaforme", en: "brokers-accounts-and-platforms" },
+  { it: "tipi-di-ordine", en: "order-types" },
+  { it: "analisi-tecnica-di-base", en: "basic-technical-analysis" },
+  { it: "analisi-fondamentale-e-calendario", en: "fundamental-analysis-and-calendar" },
+  { it: "gestione-del-rischio-per-principianti", en: "risk-management-for-beginners" },
+  { it: "psicologia-del-trading", en: "trading-psychology" },
+  { it: "primo-trade-in-demo-e-piano", en: "first-demo-trade-and-plan" },
+];
+
+export const COURSE_META: Record<CourseId, { slugs: { it: string; en: string }; lessons: { it: string; en: string }[] }> = {
+  ict: { slugs: { it: "corso-trading-ict-smc-algo", en: "trading-course-ict-smc-algo" }, lessons: ICT_LESSONS },
+  beginner: { slugs: { it: "corso-forex-principianti", en: "forex-beginner-course" }, lessons: BEGINNER_LESSONS },
+};
+
+export function courseIdFromSlug(slug: string): CourseId | undefined {
+  return COURSE_IDS.find((id) => COURSE_META[id].slugs.it === slug || COURSE_META[id].slugs.en === slug);
+}
+
+// Slug di una lezione (in qualsiasi lingua) -> chiave stabile (slug italiano).
+export function lessonKeyFromSlug(course: CourseId, slug: string): string {
+  return COURSE_META[course].lessons.find((l) => l.it === slug || l.en === slug)?.it ?? slug;
+}
+
+export function lessonSlug(course: CourseId, key: string, locale: "it" | "en"): string {
+  return COURSE_META[course].lessons.find((l) => l.it === key)?.[locale] ?? key;
+}
