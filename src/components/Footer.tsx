@@ -19,6 +19,7 @@ export default function Footer({ locale, dict }: { locale: Locale; dict: Diction
               <li><Link href={path("news", locale)} className="hover:text-foreground">{dict.header.nav.news}</Link></li>
               <li><Link href={path("community", locale)} className="hover:text-foreground">{dict.header.nav.community}</Link></li>
               <li><Link href={path("guide", locale)} className="hover:text-foreground">{dict.header.nav.guides}</Link></li>
+              <li><Link href={path("strumenti", locale)} className="hover:text-foreground">{dict.header.nav.tools}</Link></li>
               <li><Link href={path("broker-partner", locale)} className="hover:text-foreground">{dict.header.nav.broker}</Link></li>
             </ul>
           </div>

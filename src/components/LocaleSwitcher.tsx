@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LOCALES, Locale } from "@/i18n/config";
 import { path, findRouteKeyBySlug } from "@/i18n/routes";
 import { GUIDE_SLUGS, findGuideKeyBySlug } from "@/data/guideSlugs";
+import { TOOL_SLUGS, findToolKeyBySlug } from "@/data/toolSlugs";
 import { COURSE_SLUGS, EN_TO_IT_LESSON, IT_TO_EN_LESSON } from "@/data/course/slugs";
 
 export default function LocaleSwitcher({ currentLocale }: { currentLocale: Locale }) {
@@ -24,6 +25,10 @@ export default function LocaleSwitcher({ currentLocale }: { currentLocale: Local
       const lessonKey = restSegments[1] ? (EN_TO_IT_LESSON[restSegments[1]] ?? restSegments[1]) : null;
       const lessonSlug = lessonKey ? (locale === "it" ? lessonKey : (IT_TO_EN_LESSON[lessonKey] ?? lessonKey)) : null;
       return path("guide", locale, `/${COURSE_SLUGS[locale]}${lessonSlug ? `/${lessonSlug}` : ""}`);
+    }
+    if (routeKey === "strumenti" && restSegments[0]) {
+      const tk = findToolKeyBySlug(restSegments[0]);
+      if (tk) rest = [TOOL_SLUGS[tk][locale], ...restSegments.slice(1)];
     }
     if (routeKey === "guide" && restSegments[0]) {
       const gk = findGuideKeyBySlug(restSegments[0]);
