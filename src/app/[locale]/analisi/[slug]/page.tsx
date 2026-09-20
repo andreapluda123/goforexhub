@@ -8,6 +8,7 @@ import { ANALYSIS_UI, BIAS_CLASS } from "@/data/analysisUi";
 import { TOOL_SLUGS } from "@/data/toolSlugs";
 import AdSlot from "@/components/AdSlot";
 import { coursePath } from "@/data/course";
+import { makeAutoLinker } from "@/lib/articles/autolink";
 
 export const revalidate = 300;
 type Params = Promise<{ locale: string; slug: string }>;
@@ -56,6 +57,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
   const url = `${siteUrl}${path("analisi", locale, `/${slug}`)}`;
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || "#";
+  const link = makeAutoLinker(locale);
 
   const jsonLd = [
     {
@@ -100,7 +102,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
         ))}
       </div>
 
-      <p className="mt-5 text-lg leading-relaxed">{body.intro}</p>
+      <p className="mt-5 text-lg leading-relaxed">{link(body.intro)}</p>
 
       {body.takeaways.length > 0 && (
         <section className="card mt-6 p-5">
@@ -118,7 +120,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
           <section key={s.h}>
             <h2 className="mb-3 text-xl font-semibold">{s.h}</h2>
             {s.p.map((para) => (
-              <p key={para} className="mb-3 leading-relaxed text-muted">{para}</p>
+              <p key={para} className="mb-3 leading-relaxed text-muted">{link(para)}</p>
             ))}
           </section>
         ))}
@@ -131,7 +133,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
             {body.scenarios.map((x) => (
               <div key={x.name} className="card p-4">
                 <p className="font-semibold">{x.name}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted"><span className="font-medium text-foreground">{x.condition}</span> {x.effect}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted"><span className="font-medium text-foreground">{x.condition}</span> {link(x.effect)}</p>
               </div>
             ))}
           </div>
@@ -147,7 +149,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
                 <span className="font-semibold">{x.asset}</span>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${BIAS_CLASS[x.bias]}`}>{ui.bias[x.bias]}</span>
               </div>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{x.why}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{link(x.why)}</p>
             </div>
           ))}
         </div>
@@ -158,7 +160,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
           <h2 className="mb-3 text-xl font-semibold">{ui.watch}</h2>
           <ul className="list-disc space-y-1.5 pl-5 leading-relaxed text-muted">
             {body.watch.map((w) => (
-              <li key={w}>{w}</li>
+              <li key={w}>{link(w)}</li>
             ))}
           </ul>
         </section>
