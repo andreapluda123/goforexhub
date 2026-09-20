@@ -25,10 +25,10 @@ export default async function LoginPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const { locale: rawLocale } = await params;
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
 
@@ -41,7 +41,7 @@ export default async function LoginPage({
           {dict.login.linkError}
         </p>
       )}
-      <LoginForm locale={locale} dict={dict} />
+      <LoginForm locale={locale} dict={dict} next={next ?? ""} />
     </div>
   );
 }

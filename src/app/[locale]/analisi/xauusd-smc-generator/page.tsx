@@ -36,6 +36,7 @@ export default async function SmcPage({ params }: { params: Params }) {
   const botUrl = process.env.NEXT_PUBLIC_CASHPRINT_BOT_URL || "";
   const lotCalcHref = path("strumenti", locale, `/${TOOL_SLUGS["position-size"][locale]}`);
   const faq = SMC_FAQ[locale];
+  const loginHref = `${path("login", locale)}?next=${encodeURIComponent(path("analisi", locale, `/${SMC_SLUG}`))}`;
 
   const jsonLd = [
     {
@@ -79,6 +80,7 @@ export default async function SmcPage({ params }: { params: Params }) {
           copyUrl={copyUrl}
           botUrl={botUrl}
           lotCalcHref={lotCalcHref}
+          loginHref={loginHref}
         />
       </div>
 

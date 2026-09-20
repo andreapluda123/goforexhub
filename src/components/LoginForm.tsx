@@ -7,7 +7,7 @@ import { Dictionary } from "@/i18n/dictionaries";
 
 type ActionResult = { error?: string; success?: string } | undefined;
 
-export default function LoginForm({ locale, dict }: { locale: string; dict: Dictionary }) {
+export default function LoginForm({ locale, dict, next = "" }: { locale: string; dict: Dictionary; next?: string }) {
   const [email, setEmail] = useState("");
 
   const [sendState, sendAction, sending] = useActionState<ActionResult, FormData>(
@@ -25,6 +25,7 @@ export default function LoginForm({ locale, dict }: { locale: string; dict: Dict
     <div className="space-y-4">
       <form action={sendAction} className="card space-y-4 p-5">
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="next" value={next} />
         <div>
           <label className="mb-1 block text-sm font-medium">{dict.login.emailLabel}</label>
           <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
@@ -55,6 +56,7 @@ export default function LoginForm({ locale, dict }: { locale: string; dict: Dict
       {codeStep && (
         <form action={verifyAction} className="card space-y-4 p-5">
           <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="next" value={next} />
           <input type="hidden" name="email" value={email} />
           <p className="text-sm text-accent">{dict.login.codeSentHint}</p>
           <div>

@@ -42,6 +42,12 @@ function localeFromForm(formData: FormData): Locale {
   return isLocale(raw) ? raw : DEFAULT_LOCALE;
 }
 
+// Percorso di ritorno dopo l'accesso: solo percorsi interni del sito.
+function nextFromForm(formData: FormData, locale: Locale): string {
+  const raw = String(formData.get("next") ?? "");
+  return raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("://") ? raw : `/${locale}/community`;
+}
+
 export async function sendMagicLink(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const locale = localeFromForm(formData);
@@ -58,7 +64,7 @@ export async function sendMagicLink(formData: FormData) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${siteUrl}/auth/callback?next=/${locale}/community` },
+    options: { emailRedirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent(nextFromForm(formData, locale))}` },
   });
 
   if (error) {
@@ -80,7 +86,7 @@ export async function verifyCode(formData: FormData) {
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) return { error: t.codeInvalid };
 
-  redirect(`/${locale}/community`);
+  redirect(nextFromForm(formData, locale));
 }
 
 export async function signOut() {

@@ -1,49 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { analyze } from "@/lib/smc/engine";
 import { describe } from "@/lib/smc/describe";
 import { getXauH1, marketClosed } from "@/lib/smc/data";
 import { isLocale } from "@/i18n/config";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/public";
+import { isVerified } from "@/lib/verified";
 
 export const dynamic = "force-dynamic";
 
 const MAX_USES = 2;
-const COOKIE = "smc_uses";
 const NO_STORE = { "Cache-Control": "no-store" };
-
-function sign(n: number) {
-  const secret = process.env.CRON_SECRET || "dev-secret";
-  return createHmac("sha256", secret).update(`smc:${n}`).digest("hex").slice(0, 24);
-}
-
-// Il contatore vive in un cookie firmato (non falsificabile a mano, ma azzerabile cancellando i cookie).
-function readUses(req: NextRequest): number {
-  const raw = req.cookies.get(COOKIE)?.value;
-  if (!raw) return 0;
-  const [n, sig] = raw.split(".");
-  const num = parseInt(n, 10);
-  if (!Number.isInteger(num) || num < 0 || !sig) return 0;
-  const expected = sign(num);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return MAX_USES; // cookie manomesso
-  return num;
-}
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const rawLocale = sp.get("locale") ?? "";
   const locale = isLocale(rawLocale) ? rawLocale : "it";
-  const used = readUses(req);
-  const status = { remaining: Math.max(0, MAX_USES - used), max: MAX_USES };
+
+  // Serve l'accesso: il contatore è salvato sul profilo dell'utente (app_metadata, scrivibile solo dal server),
+  // quindi vale su qualsiasi dispositivo. Il founder (VERIFIED_USER_IDS) ha analisi illimitate.
+  const supabase = await createClient();
+  const { data } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
+  const user = data?.user ?? null;
+  if (!user) return NextResponse.json({ loginRequired: true, remaining: 0, max: MAX_USES }, { headers: NO_STORE });
+
+  const unlimited = isVerified(user.id);
+  const used = Number((user.app_metadata as { smc_uses?: number } | undefined)?.smc_uses ?? 0) || 0;
+  const status = unlimited ? { remaining: null, max: null, unlimited: true } : { remaining: Math.max(0, MAX_USES - used), max: MAX_USES };
 
   if (sp.get("status") === "1") return NextResponse.json(status, { headers: NO_STORE });
-  if (used >= MAX_USES) return NextResponse.json({ ...status, exhausted: true }, { headers: NO_STORE });
+  if (!unlimited && used >= MAX_USES) return NextResponse.json({ ...status, exhausted: true }, { headers: NO_STORE });
+
   const testMode = process.env.SMC_TEST === "1"; // solo per prove in locale
   if (!testMode && marketClosed()) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
 
   let candles = await getXauH1();
   if (candles && testMode && process.env.SMC_ASOF) {
     const asof = Date.parse(process.env.SMC_ASOF);
-    candles = candles.filter((c) => c.t <= asof); // solo per prove in locale: simula un istante passato
+    candles = candles.filter((c) => c.t <= asof);
   }
   if (!candles) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
   const last = candles[candles.length - 1];
@@ -51,14 +45,20 @@ export async function GET(req: NextRequest) {
 
   const result = analyze(candles);
   if ("error" in result) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
-  // Volatilità anomala (festività, dati piatti): l'analisi non sarebbe significativa e non consuma un uso.
+  // Volatilità anomala (festività, dati piatti): non significativa, non consuma un uso.
   if (result.atr < 2) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
 
-  const next = used + 1;
-  const res = NextResponse.json(
-    { remaining: MAX_USES - next, max: MAX_USES, result, text: describe(result, locale), generatedAt: new Date().toISOString() },
+  let remaining: number | null = null;
+  if (!unlimited) {
+    const admin = createAdminClient();
+    if (!admin) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
+    const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...(user.app_metadata ?? {}), smc_uses: used + 1 } });
+    if (error) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE }); // se non si riesce a contare, non si eroga
+    remaining = MAX_USES - (used + 1);
+  }
+
+  return NextResponse.json(
+    { remaining, max: unlimited ? null : MAX_USES, unlimited, result, text: describe(result, locale), generatedAt: new Date().toISOString() },
     { headers: NO_STORE }
   );
-  res.cookies.set(COOKIE, `${next}.${sign(next)}`, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
-  return res;
 }

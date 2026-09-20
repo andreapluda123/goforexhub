@@ -20,11 +20,14 @@ interface Props {
   copyUrl: string;
   botUrl: string;
   lotCalcHref: string;
+  loginHref: string;
 }
 
 const KEY = "smc_results_v1";
 
-export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, copyUrl, botUrl, lotCalcHref }: Props) {
+export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, copyUrl, botUrl, lotCalcHref, loginHref }: Props) {
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const [unlimited, setUnlimited] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [max, setMax] = useState(2);
   const [items, setItems] = useState<Payload[]>([]);
@@ -43,10 +46,12 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, cop
     fetch(`/api/smc-signal?status=1&locale=${locale}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
-        setRemaining(j.remaining);
+        setLoggedIn(!j.loginRequired);
+        setUnlimited(Boolean(j.unlimited));
+        setRemaining(typeof j.remaining === "number" ? j.remaining : null);
         setMax(j.max ?? 2);
       })
-      .catch(() => setRemaining(2));
+      .catch(() => setLoggedIn(false));
   }, [locale]);
 
   async function generate() {
@@ -55,6 +60,10 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, cop
     try {
       const res = await fetch(`/api/smc-signal?locale=${locale}`, { cache: "no-store" });
       const j = await res.json();
+      if (j.loginRequired) {
+        setLoggedIn(false);
+        return;
+      }
       if (typeof j.remaining === "number") setRemaining(j.remaining);
       if (j.closed) setNotice(ui.closed);
       else if (j.unavailable) setNotice(ui.unavailable);
@@ -74,32 +83,50 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, cop
     }
   }
 
-  const exhausted = remaining === 0;
+  const exhausted = loggedIn === true && !unlimited && remaining === 0;
 
   return (
     <div className="space-y-6">
-      <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <p className="text-sm text-muted">{ui.left}</p>
-          <p className="text-2xl font-bold">
-            {remaining ?? "…"} <span className="text-base font-normal text-muted">{ui.of} {max}</span>
-          </p>
+      {loggedIn === false && (
+        <section className="card border-accent/60 bg-accent/5 p-6">
+          <h2 className="text-xl font-semibold">{ui.loginTitle}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{ui.loginText}</p>
+          <Link href={loginHref} className="mt-4 inline-block rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-black hover:opacity-90">
+            {ui.loginCta}
+          </Link>
+        </section>
+      )}
+
+      {loggedIn === true && (
+        <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <p className="text-sm text-muted">{ui.left}</p>
+            <p className="text-2xl font-bold">
+              {unlimited ? (
+                <>∞ <span className="text-base font-normal text-muted">{ui.unlimited}</span></>
+              ) : (
+                <>
+                  {remaining ?? "…"} <span className="text-base font-normal text-muted">{ui.of} {max}</span>
+                </>
+              )}
+            </p>
+          </div>
+          {!exhausted && (
+            <button
+              type="button"
+              onClick={generate}
+              disabled={busy}
+              className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60"
+            >
+              {busy ? ui.generating : ui.generate}
+            </button>
+          )}
         </div>
-        {!exhausted && (
-          <button
-            type="button"
-            onClick={generate}
-            disabled={busy || remaining === null}
-            className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60"
-          >
-            {busy ? ui.generating : ui.generate}
-          </button>
-        )}
-      </div>
+      )}
 
       {notice && <p className="card border-amber-500/50 bg-amber-500/5 p-4 text-sm">{notice}</p>}
 
-      {items.map((it, idx) => (
+      {loggedIn === true && items.map((it, idx) => (
         <Result key={it.generatedAt} p={it} ui={ui} checkLabels={checkLabels} lotCalcHref={lotCalcHref} locale={locale} first={idx === 0} />
       ))}
 
