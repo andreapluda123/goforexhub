@@ -6,6 +6,7 @@ import { path, RouteKey } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
 import { GUIDE_KEYS, GUIDE_SLUGS } from "@/data/guideSlugs";
 import { getLatestArticles } from "@/lib/articles/store";
+import { SMC_SLUG } from "@/data/smcUi";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
 import { COURSE_IDS, coursePath, lessonKeys } from "@/data/course";
 
@@ -87,6 +88,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap non deve mai bloccarsi se il DB non è raggiungibile
   }
 
+  const smcRoutes: MetadataRoute.Sitemap = LOCALES.map((locale) => ({
+    url: `${siteUrl}${path("analisi", locale, `/${SMC_SLUG}`)}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.9,
+  }));
+
   let articleRoutes: MetadataRoute.Sitemap = [];
   try {
     const articles = await getLatestArticles(500);
@@ -102,5 +109,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // il sitemap non deve mai bloccarsi
   }
 
-  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...courseRoutes, ...toolRoutes, ...articleRoutes, ...categoryRoutes, ...threadRoutes];
+  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...courseRoutes, ...toolRoutes, ...articleRoutes, ...smcRoutes, ...categoryRoutes, ...threadRoutes];
 }

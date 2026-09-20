@@ -22,7 +22,7 @@ export async function getLiveQuotes(): Promise<{ quotes: Quote[]; live: boolean 
   try {
     const symbols = PAIRS.join(",");
     const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbols)}&apikey=${apiKey}`;
-    const res = await fetch(url, { next: { revalidate: 30 } });
+    const res = await fetch(url, { next: { revalidate: 120 } });
 
     if (!res.ok) throw new Error(`TwelveData error: ${res.status}`);
 

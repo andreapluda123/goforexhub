@@ -4,6 +4,7 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path, alternates } from "@/i18n/routes";
 import { getLatestArticles } from "@/lib/articles/store";
 import { ANALYSIS_UI } from "@/data/analysisUi";
+import { SMC_SLUG, SMC_UI } from "@/data/smcUi";
 
 export const revalidate = 300;
 
@@ -27,6 +28,15 @@ export default async function AnalysisHub({ params }: { params: Promise<{ locale
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-bold">{ui.title}</h1>
       <p className="mt-1 text-sm text-muted">{ui.subtitle}</p>
+
+      <Link
+        href={path("analisi", locale, `/${SMC_SLUG}`)}
+        className="card mt-6 block border-accent/50 bg-accent/5 p-5 transition hover:border-accent-2"
+      >
+        <p className="mb-1 text-xs font-semibold text-accent">{locale === "it" ? "STRUMENTO GRATUITO · 2 ANALISI" : "FREE TOOL · 2 ANALYSES"}</p>
+        <h2 className="text-lg font-semibold">{SMC_UI[locale].h1}</h2>
+        <p className="mt-1 text-sm text-muted">{SMC_UI[locale].description}</p>
+      </Link>
 
       {articles.length === 0 ? (
         <p className="card mt-6 p-5 text-sm text-muted">{ui.empty}</p>
