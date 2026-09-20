@@ -31,6 +31,8 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
               <UserMenu
                 variant="mobile"
                 loginHref={path("login", locale)}
+                progressHref={path("progressi", locale)}
+                progressLabel={locale === "it" ? "Progressi" : "Progress"}
                 loginLabel={dict.header.login}
                 logoutLabel={dict.header.logout}
               />
@@ -57,6 +59,8 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
           <ThemeToggle label={dict.header.themeToggle} />
           <UserMenu
             loginHref={path("login", locale)}
+            progressHref={path("progressi", locale)}
+            progressLabel={locale === "it" ? "Progressi" : "Progress"}
             loginLabel={dict.header.login}
             logoutLabel={dict.header.logout}
           />

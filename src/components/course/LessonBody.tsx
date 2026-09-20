@@ -6,6 +6,7 @@ import { TOOL_SLUGS, type ToolKey } from "@/data/toolSlugs";
 import { GUIDE_SLUGS, type GuideKey } from "@/data/guideSlugs";
 import { coursePath, type CourseId } from "@/data/course";
 import Quiz from "./Quiz";
+import { PROGRESS_UI } from "@/data/progressUi";
 import TradingViewWidget from "./TradingViewWidget";
 
 const CALLOUT = {
@@ -116,13 +117,24 @@ export function lessonToc(body: string) {
   return parseBody(body).toc;
 }
 
-export default function LessonBody({ body, locale, course }: { body: string; locale: Locale; course: CourseId }) {
+export default function LessonBody({ body, locale, course, lessonKey }: { body: string; locale: Locale; course: CourseId; lessonKey: string }) {
   const parsed = parseBody(body);
   return (
     <>
       {parsed.nodes.map((n, i) => <Block key={i} n={n} locale={locale} course={course} />)}
       {parsed.quiz.length > 0 && (
-        <Quiz items={parsed.quiz} title={QUIZ_UI[locale].title} correctLabel={QUIZ_UI[locale].ok} wrongLabel={QUIZ_UI[locale].ko} resetLabel={QUIZ_UI[locale].reset} />
+        <Quiz
+          items={parsed.quiz}
+          title={QUIZ_UI[locale].title}
+          correctLabel={QUIZ_UI[locale].ok}
+          wrongLabel={QUIZ_UI[locale].ko}
+          resetLabel={QUIZ_UI[locale].reset}
+          course={course}
+          lessonKey={lessonKey}
+          locale={locale}
+          loginHref={`${path("login", locale)}?next=${encodeURIComponent(coursePath(course, locale, lessonKey))}`}
+          msg={{ saved: PROGRESS_UI[locale].quizSaved, fail: PROGRESS_UI[locale].quizFail, login: PROGRESS_UI[locale].quizLogin, error: PROGRESS_UI[locale].quizError, cert: PROGRESS_UI[locale].quizCert }}
+        />
       )}
     </>
   );

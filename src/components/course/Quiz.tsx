@@ -1,10 +1,54 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { QuizItem } from "@/lib/course/parse";
+import { useProgress } from "./ProgressProvider";
 
-export default function Quiz({ items, title, correctLabel, wrongLabel, resetLabel }: { items: QuizItem[]; title: string; correctLabel: string; wrongLabel: string; resetLabel: string }) {
+interface QuizProps {
+  items: QuizItem[];
+  title: string;
+  correctLabel: string;
+  wrongLabel: string;
+  resetLabel: string;
+  course: string;
+  lessonKey: string;
+  locale: "it" | "en";
+  loginHref: string;
+  msg: { saved: string; fail: string; login: string; error: string; cert: string };
+}
+
+export default function Quiz({ items, title, correctLabel, wrongLabel, resetLabel, course, lessonKey, locale, loginHref, msg }: QuizProps) {
+  const { loading, loggedIn, markDone } = useProgress();
+  const [status, setStatus] = useState<{ kind: "saved" | "fail" | "error" | "cert"; text: string } | null>(null);
   const [picked, setPicked] = useState<Record<number, number>>({});
+
+  // Invia le risposte al server: è lui a correggere e a decidere se la lezione è completata.
+  async function submit(all: Record<number, number>) {
+    if (!loggedIn) return;
+    try {
+      const res = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ course, lesson: lessonKey, locale, answers: items.map((_, i) => all[i]) }),
+      });
+      const j = await res.json();
+      if (!res.ok) return setStatus({ kind: "error", text: msg.error });
+      if (j.passed) {
+        markDone(course, lessonKey, j.score, j.total);
+        setStatus(j.certificate ? { kind: "cert", text: msg.cert } : { kind: "saved", text: msg.saved });
+      } else setStatus({ kind: "fail", text: msg.fail });
+    } catch {
+      setStatus({ kind: "error", text: msg.error });
+    }
+  }
+
+  function choose(i: number, k: number) {
+    const next = { ...picked, [i]: k };
+    setPicked(next);
+    if (Object.keys(next).length === items.length) void submit(next);
+  }
+
   const score = items.filter((it, i) => picked[i] === it.answer).length;
   const done = Object.keys(picked).length === items.length;
 
@@ -33,7 +77,7 @@ export default function Quiz({ items, title, correctLabel, wrongLabel, resetLabe
                       key={o}
                       type="button"
                       disabled={chosen}
-                      onClick={() => setPicked((p) => ({ ...p, [i]: k }))}
+                      onClick={() => choose(i, k)}
                       className={`rounded-lg border px-3 py-2 text-left text-sm transition ${cls}`}
                     >
                       {o}
@@ -53,8 +97,17 @@ export default function Quiz({ items, title, correctLabel, wrongLabel, resetLabe
       {done && (
         <div className="mt-5 flex items-center justify-between rounded-lg bg-surface-2 p-3 text-sm">
           <span className="font-semibold">{score} / {items.length}</span>
-          <button type="button" onClick={() => setPicked({})} className="text-accent-2 hover:underline">{resetLabel}</button>
+          <button type="button" onClick={() => { setPicked({}); setStatus(null); }} className="text-accent-2 hover:underline">{resetLabel}</button>
         </div>
+      )}
+      {done && status && (
+        <p className={`mt-3 text-sm font-medium ${status.kind === "fail" || status.kind === "error" ? "text-amber-500" : "text-emerald-500"}`}>{status.text}</p>
+      )}
+      {done && !loading && !loggedIn && (
+        <p className="mt-3 text-sm text-muted">
+          {msg.login}{" "}
+          <Link href={loginHref} className="text-accent-2 underline">→</Link>
+        </p>
       )}
     </section>
   );

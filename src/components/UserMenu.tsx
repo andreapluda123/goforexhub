@@ -9,11 +9,15 @@ type MeUser = { username: string; verified: boolean } | null;
 
 export default function UserMenu({
   loginHref,
+  progressHref,
+  progressLabel,
   loginLabel,
   logoutLabel,
   variant = "header",
 }: {
   loginHref: string;
+  progressHref?: string;
+  progressLabel?: string;
   loginLabel: string;
   logoutLabel: string;
   variant?: "header" | "mobile";
@@ -56,6 +60,11 @@ export default function UserMenu({
         @{user.username}
         {user.verified && <BadgeCheck size={14} className="fill-accent-2 text-background" aria-label="Verified" />}
       </span>
+      {progressHref && (
+        <Link href={progressHref} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-muted transition hover:text-foreground">
+          {progressLabel}
+        </Link>
+      )}
       <form action={signOut}>
         <button
           type="submit"

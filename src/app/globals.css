@@ -91,3 +91,12 @@ body {
 .live-dot {
   animation: pulse-dot 1.6s ease-in-out infinite;
 }
+
+/* Stampa (attestato): nasconde intestazione, piè di pagina, assistente e pulsanti */
+@media print {
+  header, footer, .no-print, .fixed { display: none !important; }
+  body { background: #fff !important; }
+}
+
+/* Contenitori degli spazi pubblicitari manuali, vuoti quando gli annunci sono automatici */
+.my-8:empty { margin: 0; }

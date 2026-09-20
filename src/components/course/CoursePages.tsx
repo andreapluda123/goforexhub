@@ -19,6 +19,9 @@ import {
 } from "@/data/course";
 import AdSlot from "@/components/AdSlot";
 import LessonBody from "./LessonBody";
+import ProgressProvider from "./ProgressProvider";
+import { CourseProgressBar, LessonBadge, LessonCheck } from "./LessonCheck";
+import { PROGRESS_UI } from "@/data/progressUi";
 import { parseBody } from "@/lib/course/parse";
 
 export function lessonStaticParams(course: CourseId) {
@@ -75,7 +78,12 @@ export function CourseLanding({ course, locale }: { course: CourseId; locale: Lo
     dateModified: COURSE_UPDATED,
   };
 
+  const pu = PROGRESS_UI[locale];
+  const certHref = `${path("progressi", locale)}/certificate/${course}`;
+  const loginHref = `${path("login", locale)}?next=${encodeURIComponent(coursePath(course, locale))}`;
+
   return (
+    <ProgressProvider>
     <article className="mx-auto max-w-3xl px-4 py-8">
       {ld(jsonLd, 0)}
       <nav className="mb-4 text-sm text-muted">
@@ -94,6 +102,8 @@ export function CourseLanding({ course, locale }: { course: CourseId; locale: Lo
         <p className="mt-1">{ui.how}{course === "ict" ? ` ${ui.ictHow}` : ""}</p>
       </div>
 
+      <CourseProgressBar course={course} total={lessons.length} labels={pu} certHref={certHref} loginHref={loginHref} />
+
       <div className="mt-8 space-y-8">
         {modules.map((m, mi) => (
           <section key={m.title}>
@@ -108,7 +118,7 @@ export function CourseLanding({ course, locale }: { course: CourseId; locale: Lo
                     <Link href={coursePath(course, locale, key)} className="card flex items-start gap-3 p-4 transition hover:border-accent-2">
                       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{n}</span>
                       <span>
-                        <span className="block font-medium">{l.title}</span>
+                        <span className="block font-medium">{l.title}<LessonCheck course={course} lesson={key} label={pu.badgeDone} /></span>
                         <span className="mt-0.5 block text-sm text-muted">{l.summary} · {l.minutes} {ui.min}</span>
                       </span>
                     </Link>
@@ -131,6 +141,7 @@ export function CourseLanding({ course, locale }: { course: CourseId; locale: Lo
         </div>
       </section>
     </article>
+    </ProgressProvider>
   );
 }
 
@@ -175,6 +186,7 @@ export function LessonView({ course, locale, lessonKey }: { course: CourseId; lo
   ];
 
   return (
+    <ProgressProvider>
     <article className="mx-auto max-w-3xl px-4 py-8">
       {jsonLd.map(ld)}
 
@@ -187,6 +199,7 @@ export function LessonView({ course, locale, lessonKey }: { course: CourseId; lo
         {mod.title} · {ui.lesson} {index + 1} {ui.of} {total} · {lesson.minutes} {ui.min}
       </p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight">{lesson.title}</h1>
+      <div className="mt-2"><LessonBadge course={course} lesson={lessonKey} label={PROGRESS_UI[locale].badgeDone} /></div>
       <p className="mt-3 text-lg leading-relaxed text-muted">{lesson.summary}</p>
 
       {lesson.body && (() => {
@@ -203,7 +216,7 @@ export function LessonView({ course, locale, lessonKey }: { course: CourseId; lo
         ) : null;
       })()}
 
-      {lesson.body && <div className="mt-6"><LessonBody body={lesson.body} locale={locale} course={course} /></div>}
+      {lesson.body && <div className="mt-6"><LessonBody body={lesson.body} locale={locale} course={course} lessonKey={lessonKey} /></div>}
 
       <div className="mt-8 space-y-8">
         {lesson.blocks.map((b) => (
@@ -259,5 +272,6 @@ export function LessonView({ course, locale, lessonKey }: { course: CourseId; lo
 
       <p className="mt-8 text-xs text-muted">{ui.disclaimer}{course === "ict" ? ` ${ui.ictNote}` : ""}</p>
     </article>
+    </ProgressProvider>
   );
 }
