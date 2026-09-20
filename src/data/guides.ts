@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n/config";
-import type { GuideKey } from "./guideSlugs";
+import type { GuideKey, PlainGuideKey } from "./guideSlugs";
 
 export type Block = { h: string; p?: string[]; ul?: string[] };
 
@@ -13,7 +13,7 @@ export interface Guide {
 
 export const GUIDES_UPDATED = "2026-09-19";
 
-export const GUIDES: Record<Exclude<GuideKey, "glossary">, Guide> = {
+export const GUIDES: Record<PlainGuideKey, Guide> = {
   "what-is-forex": {
     title: {
       it: "Cos'è il forex e come funziona: guida per principianti",

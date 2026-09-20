@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { LOCALES, Locale } from "@/i18n/config";
 import { path, findRouteKeyBySlug } from "@/i18n/routes";
-import { GUIDE_SLUGS, findGuideKeyBySlug } from "@/data/guideSlugs";
+import { GUIDE_SLUGS, findGuideKeyBySlug, isHubKey } from "@/data/guideSlugs";
+import { ITEM_SLUGS } from "@/data/guideSections/itemSlugs";
 import { TOOL_SLUGS, findToolKeyBySlug } from "@/data/toolSlugs";
 import { COURSE_META, courseIdFromSlug, lessonKeyFromSlug, lessonSlug } from "@/data/course/slugs";
 
@@ -32,7 +33,13 @@ export default function LocaleSwitcher({ currentLocale }: { currentLocale: Local
     }
     if (routeKey === "guide" && restSegments[0]) {
       const gk = findGuideKeyBySlug(restSegments[0]);
-      if (gk) rest = [GUIDE_SLUGS[gk][locale], ...restSegments.slice(1)];
+      if (gk) {
+        rest = [GUIDE_SLUGS[gk][locale], ...restSegments.slice(1)];
+        if (isHubKey(gk) && restSegments[1]) {
+          const row = ITEM_SLUGS[gk].find((r) => r[1] === restSegments[1] || r[2] === restSegments[1]);
+          if (row) rest = [GUIDE_SLUGS[gk][locale], locale === "it" ? row[1] : row[2]];
+        }
+      }
     }
     const suffix = rest.length ? `/${rest.join("/")}` : "";
     return path(routeKey, locale, suffix);

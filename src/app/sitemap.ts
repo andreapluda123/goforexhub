@@ -4,7 +4,8 @@ import { getThreads } from "@/lib/community";
 import { LOCALES } from "@/i18n/config";
 import { path, RouteKey } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
-import { GUIDE_KEYS, GUIDE_SLUGS } from "@/data/guideSlugs";
+import { GUIDE_KEYS, GUIDE_SLUGS, HUB_KEYS } from "@/data/guideSlugs";
+import { entryPath, publishedEntries } from "@/data/guideSections";
 import { getLatestArticles } from "@/lib/articles/store";
 import { SMC_SLUG } from "@/data/smcUi";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
@@ -54,6 +55,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.8,
     }))
+  );
+
+  const entryRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
+    HUB_KEYS.flatMap((kind) =>
+      publishedEntries(kind).map((e) => ({
+        url: `${siteUrl}${entryPath(kind, e, locale)}`,
+        changeFrequency: "monthly" as const,
+        priority: kind === "glossary" ? 0.6 : 0.7,
+      }))
+    )
   );
 
   const toolRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
@@ -109,5 +120,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // il sitemap non deve mai bloccarsi
   }
 
-  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...courseRoutes, ...toolRoutes, ...articleRoutes, ...smcRoutes, ...categoryRoutes, ...threadRoutes];
+  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...entryRoutes, ...courseRoutes, ...toolRoutes, ...articleRoutes, ...smcRoutes, ...categoryRoutes, ...threadRoutes];
 }

@@ -4,9 +4,10 @@ import { BookOpen } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path, alternates } from "@/i18n/routes";
-import { GUIDE_KEYS, GUIDE_SLUGS, GuideKey } from "@/data/guideSlugs";
+import { GUIDE_KEYS, GUIDE_SLUGS, HUB_KEYS, PlainGuideKey, isHubKey } from "@/data/guideSlugs";
 import { GUIDES } from "@/data/guides";
-import { GLOSSARY_TITLE, GLOSSARY_DESC } from "@/data/glossary";
+import { HUB_TEXT } from "@/data/guideSections/ui";
+import { entriesOf } from "@/data/guideSections";
 import { COURSE_IDS, COURSE_TEXT, COURSE_UI, coursePath, lessonKeys } from "@/data/course";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -20,24 +21,32 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
-export function titleOf(key: GuideKey, locale: Locale) {
-  return key === "glossary" ? GLOSSARY_TITLE[locale] : GUIDES[key].title[locale];
+const SECTION_LABELS = {
+  it: { courses: "Corsi gratuiti", reference: "Consultazione", guides: "Guide pratiche", entries: "voci" },
+  en: { courses: "Free courses", reference: "Reference", guides: "Practical guides", entries: "entries" },
+} as const;
+
+function titleOf(key: PlainGuideKey, locale: Locale) {
+  return GUIDES[key].title[locale];
 }
-export function descOf(key: GuideKey, locale: Locale) {
-  return key === "glossary" ? GLOSSARY_DESC[locale] : GUIDES[key].description[locale];
+function descOf(key: PlainGuideKey, locale: Locale) {
+  return GUIDES[key].description[locale];
 }
 
 export default async function GuidesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
+  const labels = SECTION_LABELS[locale];
+  const plain = GUIDE_KEYS.filter((k): k is PlainGuideKey => !isHubKey(k));
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-bold">{dict.guides.title}</h1>
       <p className="mt-1 text-sm text-muted">{dict.guides.subtitle}</p>
 
-      <div className="mt-6 grid gap-3">
+      <h2 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-muted">{labels.courses}</h2>
+      <div className="grid gap-3">
         {COURSE_IDS.map((course) => (
           <Link
             key={course}
@@ -53,8 +62,26 @@ export default async function GuidesPage({ params }: { params: Promise<{ locale:
         ))}
       </div>
 
-      <div className="mt-6 grid gap-3">
-        {GUIDE_KEYS.map((key) => (
+      <h2 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-muted">{labels.reference}</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {HUB_KEYS.map((key) => (
+          <Link
+            key={key}
+            href={path("guide", locale, `/${GUIDE_SLUGS[key][locale]}`)}
+            className="card block p-5 transition hover:border-accent-2"
+          >
+            <p className="mb-1 text-xs font-semibold text-accent-2">
+              {entriesOf(key).length} {labels.entries.toUpperCase()}
+            </p>
+            <h3 className="font-semibold leading-snug">{HUB_TEXT[key][locale].title}</h3>
+            <p className="mt-1 line-clamp-3 text-sm text-muted">{HUB_TEXT[key][locale].desc}</p>
+          </Link>
+        ))}
+      </div>
+
+      <h2 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-muted">{labels.guides}</h2>
+      <div className="grid gap-3">
+        {plain.map((key) => (
           <Link
             key={key}
             href={path("guide", locale, `/${GUIDE_SLUGS[key][locale]}`)}
@@ -62,7 +89,7 @@ export default async function GuidesPage({ params }: { params: Promise<{ locale:
           >
             <BookOpen size={20} className="mt-0.5 shrink-0 text-accent-2" />
             <div>
-              <h2 className="font-semibold">{titleOf(key, locale)}</h2>
+              <h3 className="font-semibold">{titleOf(key, locale)}</h3>
               <p className="mt-1 text-sm text-muted">{descOf(key, locale)}</p>
             </div>
           </Link>
