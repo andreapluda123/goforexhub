@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import AIAssistant from "@/components/AIAssistant";
+import LiveVisitors from "@/components/LiveVisitors";
 import HtmlLangSetter from "@/components/HtmlLangSetter";
 import { LOCALES, Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -84,6 +85,7 @@ export default async function LocaleLayout({
       <main className="flex-1">{children}</main>
       <Footer locale={locale} dict={dict} />
       <AIAssistant locale={locale} dict={dict} />
+      <LiveVisitors label={locale === "it" ? "online ora" : "online now"} />
     </>
   );
 }
