@@ -134,20 +134,16 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, cop
         <section className="card border-accent/60 bg-accent/5 p-6">
           <h2 className="text-xl font-semibold">{ui.exhaustedTitle}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">{ui.exhaustedText}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-black hover:opacity-90">
-              {ui.telegramCta}
+          <div className="mt-4">
+            <a
+              href={botUrl || telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="inline-block rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-black hover:opacity-90"
+            >
+              {ui.botCta}
             </a>
-            {copyUrl && (
-              <a href={copyUrl} target="_blank" rel="noopener noreferrer sponsored" className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:border-accent-2">
-                {ui.copyCta}
-              </a>
-            )}
-            {botUrl && (
-              <a href={botUrl} target="_blank" rel="noopener noreferrer sponsored" className="rounded-lg border border-border px-5 py-3 text-sm font-semibold hover:border-accent-2">
-                {ui.botCta}
-              </a>
-            )}
+            <p className="mt-3 text-sm leading-relaxed text-muted">{ui.vipNote}</p>
           </div>
           <p className="mt-3 text-xs text-muted">{ui.disclaimer3}</p>
         </section>
