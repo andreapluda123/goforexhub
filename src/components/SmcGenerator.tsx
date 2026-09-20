@@ -17,7 +17,6 @@ interface Props {
   ui: Record<string, string>;
   checkLabels: Record<string, string>;
   telegramUrl: string;
-  copyUrl: string;
   botUrl: string;
   lotCalcHref: string;
   loginHref: string;
@@ -25,7 +24,7 @@ interface Props {
 
 const KEY = "smc_results_v1";
 
-export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, copyUrl, botUrl, lotCalcHref, loginHref }: Props) {
+export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, botUrl, lotCalcHref, loginHref }: Props) {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [unlimited, setUnlimited] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);

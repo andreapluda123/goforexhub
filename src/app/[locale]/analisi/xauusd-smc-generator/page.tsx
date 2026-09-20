@@ -32,7 +32,6 @@ export default async function SmcPage({ params }: { params: Params }) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
   const url = `${siteUrl}${path("analisi", locale, `/${SMC_SLUG}`)}`;
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || "#";
-  const copyUrl = process.env.NEXT_PUBLIC_COPYTRADING_URL || "";
   const botUrl = process.env.NEXT_PUBLIC_CASHPRINT_BOT_URL || "";
   const lotCalcHref = path("strumenti", locale, `/${TOOL_SLUGS["position-size"][locale]}`);
   const faq = SMC_FAQ[locale];
@@ -77,7 +76,6 @@ export default async function SmcPage({ params }: { params: Params }) {
           ui={ui}
           checkLabels={checkLabels(locale)}
           telegramUrl={telegramUrl}
-          copyUrl={copyUrl}
           botUrl={botUrl}
           lotCalcHref={lotCalcHref}
           loginHref={loginHref}
