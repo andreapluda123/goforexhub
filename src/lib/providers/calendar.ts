@@ -1,6 +1,7 @@
 import { CalendarEvent, ImpactLevel } from "@/types";
 import { FALLBACK_CALENDAR } from "@/data/fallback";
 import { dayInTz, timeInTz } from "@/lib/tz";
+import { enrichWithFredActuals } from "./fredActuals";
 
 // Feed pubblico ufficiale di ForexFactory (usato dal loro stesso widget embeddabile).
 // Gratuito per sempre, nessuna registrazione o API key richiesta. Copre l'intera
@@ -46,7 +47,7 @@ export async function getEconomicCalendar(params: {
 
     const tz = params.tz ?? "UTC";
 
-    const events: CalendarEvent[] = all
+    const withTs = all
       .map((e, idx) => {
         const ts = Date.parse(e.date);
         return {
@@ -63,8 +64,14 @@ export async function getEconomicCalendar(params: {
         };
       })
       .filter((e) => e.date >= params.from && e.date <= params.to)
-      .sort((a, b) => a.ts - b.ts)
-      .map(({ ts, ...rest }) => { void ts; return rest; });
+      .sort((a, b) => a.ts - b.ts);
+
+    // Il feed ForexFactory non ha mai un valore attuale: lo aggiungiamo dove possibile per un
+    // piccolo gruppo di indicatori USA tramite FRED (vedi fredActuals.ts). Nessun effetto se
+    // FRED_API_KEY non è configurata.
+    await enrichWithFredActuals(withTs);
+
+    const events: CalendarEvent[] = withTs.map(({ ts, ...rest }) => { void ts; return rest; });
 
     return { events, live: true };
   } catch (err) {
