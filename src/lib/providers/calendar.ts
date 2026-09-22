@@ -3,6 +3,8 @@ import { FALLBACK_CALENDAR } from "@/data/fallback";
 import { dayInTz, timeInTz } from "@/lib/tz";
 import { enrichWithFredActuals } from "./fredActuals";
 import { enrichWithEurostatActuals } from "./eurostatActuals";
+import { enrichWithBocActuals } from "./bocActuals";
+import { enrichWithAbsActuals } from "./absActuals";
 
 // Feed pubblico ufficiale di ForexFactory (usato dal loro stesso widget embeddabile).
 // Gratuito per sempre, nessuna registrazione o API key richiesta. Copre l'intera
@@ -68,9 +70,15 @@ export async function getEconomicCalendar(params: {
       .sort((a, b) => a.ts - b.ts);
 
     // Il feed ForexFactory non ha mai un valore attuale: lo aggiungiamo dove possibile per un
-    // gruppo di indicatori mappati con certezza (USA via FRED, Eurozona via Eurostat — nessuna
-    // chiave richiesta per Eurostat). Nessun effetto per gli eventi non mappati.
-    await Promise.all([enrichWithFredActuals(withTs), enrichWithEurostatActuals(withTs)]);
+    // gruppo di indicatori mappati con certezza (USA via FRED, Eurozona via Eurostat, Canada via
+    // Bank of Canada, Australia via ABS — nessuna chiave richiesta tranne FRED). Nessun effetto
+    // per gli eventi non mappati.
+    await Promise.all([
+      enrichWithFredActuals(withTs),
+      enrichWithEurostatActuals(withTs),
+      enrichWithBocActuals(withTs),
+      enrichWithAbsActuals(withTs),
+    ]);
 
     const events: CalendarEvent[] = withTs.map(({ ts, ...rest }) => { void ts; return rest; });
 
