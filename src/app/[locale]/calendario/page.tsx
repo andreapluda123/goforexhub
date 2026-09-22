@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getEconomicCalendar } from "@/lib/providers/calendar";
+import { calendarSignal } from "@/lib/calendarSignal";
 import ImpactBadge from "@/components/ImpactBadge";
 import AdSlot from "@/components/AdSlot";
 import type { Metadata } from "next";
@@ -40,6 +41,13 @@ function shiftDate(dateStr: string, days: number) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+// Colore del dato "attuale" rispetto alle attese, come su ForexFactory.
+const SIGNAL_CLASS: Record<"good" | "bad" | "flat", string> = {
+  good: "text-accent",
+  bad: "text-danger",
+  flat: "text-warning",
+};
 
 function formatDate(dateStr: string, locale: Locale) {
   return new Date(dateStr).toLocaleDateString(locale === "en" ? "en-US" : "it-IT", {
@@ -100,30 +108,40 @@ export default async function CalendarioPage({
         </Link>
       </div>
 
-      <div className="mb-4 flex gap-3 text-xs text-muted">
+      <div className="mb-4 flex flex-wrap gap-3 text-xs text-muted">
         <span className="flex items-center gap-1"><ImpactBadge impact="high" dict={dict} /> {dict.calendar.legendHigh}</span>
         <span className="flex items-center gap-1"><ImpactBadge impact="medium" dict={dict} /> {dict.calendar.legendMedium}</span>
         <span className="flex items-center gap-1"><ImpactBadge impact="low" dict={dict} /> {dict.calendar.legendLow}</span>
+      </div>
+      <div className="mb-4 flex flex-wrap gap-3 text-xs text-muted">
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" /> {dict.calendar.legendBeat}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-danger" /> {dict.calendar.legendMiss}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warning" /> {dict.calendar.legendInLine}</span>
       </div>
 
       <div className="card divide-y divide-border">
         {events.length === 0 && (
           <p className="p-6 text-center text-sm text-muted">{dict.calendar.empty}</p>
         )}
-        {events.map((e) => (
-          <div
-            key={e.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-sm md:grid md:grid-cols-[60px_50px_70px_1fr_repeat(3,80px)]"
-          >
-            <span className="w-12 shrink-0 text-muted md:w-auto">{e.time}</span>
-            <span className="w-10 shrink-0 font-mono text-xs font-semibold md:w-auto">{e.currency}</span>
-            <ImpactBadge impact={e.impact} dict={dict} />
-            <span className="min-w-[140px] flex-1 md:min-w-0">{e.title}</span>
-            <span className="text-xs text-muted md:text-right">{dict.calendar.actual} {e.actual ?? "—"}</span>
-            <span className="text-xs text-muted md:text-right">{dict.calendar.forecast} {e.forecast ?? "—"}</span>
-            <span className="text-xs text-muted md:text-right">{dict.calendar.previous} {e.previous ?? "—"}</span>
-          </div>
-        ))}
+        {events.map((e) => {
+          const signal = calendarSignal(e.title, e.actual, e.forecast, e.previous);
+          return (
+            <div
+              key={e.id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-sm md:grid md:grid-cols-[60px_50px_70px_1fr_repeat(3,80px)]"
+            >
+              <span className="w-12 shrink-0 text-muted md:w-auto">{e.time}</span>
+              <span className="w-10 shrink-0 font-mono text-xs font-semibold md:w-auto">{e.currency}</span>
+              <ImpactBadge impact={e.impact} dict={dict} />
+              <span className="min-w-[140px] flex-1 md:min-w-0">{e.title}</span>
+              <span className={`text-xs md:text-right ${signal ? `${SIGNAL_CLASS[signal]} font-bold` : "text-muted"}`}>
+                {dict.calendar.actual} {e.actual ?? "—"}
+              </span>
+              <span className="text-xs text-muted md:text-right">{dict.calendar.forecast} {e.forecast ?? "—"}</span>
+              <span className="text-xs text-muted md:text-right">{dict.calendar.previous} {e.previous ?? "—"}</span>
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-8">
