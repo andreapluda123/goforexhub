@@ -51,6 +51,12 @@ export const SMC_UI: Record<Locale, Record<string, string>> = {
     learnCourse: "Corso avanzato SMC/ICT",
     dirLong: "Acquisto",
     dirShort: "Vendita",
+    statusPending: "Pronta, in attesa del prezzo",
+    statusOpen: "In corso, ingresso raggiunto",
+    statusWon: "Conclusa: obiettivo raggiunto",
+    statusLost: "Conclusa: stop raggiunto",
+    statusExpired: "Scaduta: il prezzo non è mai arrivato all'ingresso",
+    statusUnknown: "Stato non disponibile",
   },
   en: {
     title: "SMC analysis generator for XAUUSD (H1) with a 1:2 trade",
@@ -100,6 +106,12 @@ export const SMC_UI: Record<Locale, Record<string, string>> = {
     learnCourse: "Advanced SMC/ICT course",
     dirLong: "Buy",
     dirShort: "Sell",
+    statusPending: "Ready, waiting for price",
+    statusOpen: "In progress, entry reached",
+    statusWon: "Completed: target reached",
+    statusLost: "Completed: stop reached",
+    statusExpired: "Expired: price never reached the entry",
+    statusUnknown: "Status unavailable",
   },
 };
 

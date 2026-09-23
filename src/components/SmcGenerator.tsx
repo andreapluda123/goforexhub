@@ -3,8 +3,68 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { SmcResult } from "@/lib/smc/engine";
+import type { PlanState } from "@/lib/smc/planStatus";
 import type { Described } from "@/lib/smc/describe";
 import SmcChart from "./SmcChart";
+
+// Semaforo dello stato di un'analisi già generata: verde = ancora valida/positiva, giallo = in
+// corso, rosso = conclusa in perdita, grigio = scaduta senza che il prezzo sia arrivato.
+type Status = PlanState | "unknown";
+const STATUS_DOT: Record<Status, string> = {
+  pending: "bg-accent",
+  open: "bg-warning",
+  won: "bg-accent",
+  lost: "bg-danger",
+  expired: "bg-muted",
+  unknown: "bg-muted",
+};
+const STATUS_LABEL_KEY: Record<Status, string> = {
+  pending: "statusPending",
+  open: "statusOpen",
+  won: "statusWon",
+  lost: "statusLost",
+  expired: "statusExpired",
+  unknown: "statusUnknown",
+};
+
+function StatusBadge({ r, ui }: { r: SmcResult; ui: Record<string, string> }) {
+  const [status, setStatus] = useState<Status>("unknown");
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = () => {
+      const qs = new URLSearchParams({
+        dir: r.dir,
+        type: r.plan.type,
+        entry: String(r.plan.entry),
+        sl: String(r.plan.sl),
+        tp: String(r.plan.tp),
+        since: r.atH,
+      });
+      fetch(`/api/smc-signal/status?${qs.toString()}`, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((j) => {
+          if (!cancelled && typeof j.status === "string" && j.status in STATUS_DOT) setStatus(j.status as Status);
+        })
+        .catch(() => {
+          // il pallino resta grigio: non è un dato critico
+        });
+    };
+    check();
+    const id = setInterval(check, 3 * 60 * 1000); // aggiorna da sola ogni 3 minuti a pagina aperta
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [r.dir, r.plan.type, r.plan.entry, r.plan.sl, r.plan.tp, r.atH]);
+
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-muted">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[status]}`} />
+      {ui[STATUS_LABEL_KEY[status]]}
+    </span>
+  );
+}
 
 interface Payload {
   result: SmcResult;
@@ -159,9 +219,12 @@ function Result({ p, ui, checkLabels, lotCalcHref, locale, first }: { p: Payload
     <section className="card space-y-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{first ? t.title : `${ui.previous}: ${t.title}`}</h2>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${long ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500"}`}>
-          {long ? ui.dirLong : ui.dirShort}
-        </span>
+        <div className="flex items-center gap-3">
+          <StatusBadge r={r} ui={ui} />
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${long ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500"}`}>
+            {long ? ui.dirLong : ui.dirShort}
+          </span>
+        </div>
       </div>
 
       <div>
