@@ -119,29 +119,63 @@ export default async function CalendarioPage({
         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warning" /> {dict.calendar.legendInLine}</span>
       </div>
 
-      <div className="card divide-y divide-border">
+      <div className="card overflow-hidden">
+        {/* Intestazione colonne: solo da tablet in su, così ogni valore si legge senza dover ripetere l'etichetta a ogni riga (come su ForexFactory). */}
+        <div className="hidden grid-cols-[64px_56px_96px_1fr_96px_96px_96px] gap-x-3 border-b border-border bg-surface-2 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted md:grid">
+          <span>{dict.calendar.colTime}</span>
+          <span>{dict.calendar.colCurrency}</span>
+          <span>{dict.calendar.colImpact}</span>
+          <span>{dict.calendar.colEvent}</span>
+          <span className="text-right">{dict.calendar.colActual}</span>
+          <span className="text-right">{dict.calendar.colForecast}</span>
+          <span className="text-right">{dict.calendar.colPrevious}</span>
+        </div>
+
         {events.length === 0 && (
           <p className="p-6 text-center text-sm text-muted">{dict.calendar.empty}</p>
         )}
-        {events.map((e) => {
-          const signal = calendarSignal(e.title, e.actual, e.forecast, e.previous);
-          return (
-            <div
-              key={e.id}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-sm md:grid md:grid-cols-[60px_50px_70px_1fr_repeat(3,80px)]"
-            >
-              <span className="w-12 shrink-0 text-muted md:w-auto">{e.time}</span>
-              <span className="w-10 shrink-0 font-mono text-xs font-semibold md:w-auto">{e.currency}</span>
-              <ImpactBadge impact={e.impact} dict={dict} />
-              <span className="min-w-[140px] flex-1 md:min-w-0">{e.title}</span>
-              <span className={`text-xs md:text-right ${signal ? `${SIGNAL_CLASS[signal]} font-bold` : "text-muted"}`}>
-                {dict.calendar.actual} {e.actual ?? "—"}
-              </span>
-              <span className="text-xs text-muted md:text-right">{dict.calendar.forecast} {e.forecast ?? "—"}</span>
-              <span className="text-xs text-muted md:text-right">{dict.calendar.previous} {e.previous ?? "—"}</span>
-            </div>
-          );
-        })}
+
+        <div className="divide-y divide-border">
+          {events.map((e) => {
+            const signal = calendarSignal(e.title, e.actual, e.forecast, e.previous);
+            const actualClass = signal ? `${SIGNAL_CLASS[signal]} font-bold` : "text-muted";
+            return (
+              <div key={e.id}>
+                {/* Riga da tablet in su: colonne allineate all'intestazione sopra, senza etichette ripetute. */}
+                <div className="hidden grid-cols-[64px_56px_96px_1fr_96px_96px_96px] items-center gap-x-3 px-4 py-3 text-sm md:grid">
+                  <span className="text-muted">{e.time}</span>
+                  <span className="font-mono text-xs font-semibold">{e.currency}</span>
+                  <ImpactBadge impact={e.impact} dict={dict} />
+                  <span className="min-w-0 truncate">{e.title}</span>
+                  <span className={`text-right text-sm ${actualClass}`}>{e.actual ?? "—"}</span>
+                  <span className="text-right text-sm text-muted">{e.forecast ?? "—"}</span>
+                  <span className="text-right text-sm text-muted">{e.previous ?? "—"}</span>
+                </div>
+
+                {/* Card mobile: stessa informazione, in due righe invece che in colonne troppo strette. */}
+                <div className="flex flex-col gap-1.5 px-4 py-3 text-sm md:hidden">
+                  <div className="flex items-center gap-2">
+                    <span className="w-12 shrink-0 text-muted">{e.time}</span>
+                    <span className="w-10 shrink-0 font-mono text-xs font-semibold">{e.currency}</span>
+                    <ImpactBadge impact={e.impact} dict={dict} />
+                    <span className="min-w-0 flex-1">{e.title}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 pl-[88px] text-xs">
+                    <span className={actualClass}>
+                      {dict.calendar.actual} <span className="font-bold">{e.actual ?? "—"}</span>
+                    </span>
+                    <span className="text-muted">
+                      {dict.calendar.forecast} {e.forecast ?? "—"}
+                    </span>
+                    <span className="text-muted">
+                      {dict.calendar.previous} {e.previous ?? "—"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mt-8">
