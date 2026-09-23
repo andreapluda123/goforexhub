@@ -67,7 +67,7 @@ export async function enrichWithBisActuals(events: EnrichableEvent[]): Promise<v
         const start = isoDate(e.ts);
         const end = isoDate(e.ts + 3 * 86400000);
         const url = `${BASE}/D.${mapping.refArea}/all?format=csv&startPeriod=${start}&endPeriod=${end}`;
-        const res = await fetch(url, { next: { revalidate: 10800 } });
+        const res = await fetch(url, { next: { revalidate: 10800 }, signal: AbortSignal.timeout(8000) });
         if (!res.ok) return;
         const text = await res.text();
         const lines = text.trim().split("\n");

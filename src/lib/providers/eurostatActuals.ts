@@ -47,7 +47,7 @@ async function fetchEurostatSeries(dataset: string, params: Record<string, strin
   for (const geo of GEO_CANDIDATES) {
     const qs = new URLSearchParams({ format: "JSON", geo, lastTimePeriod: "6", ...params });
     try {
-      const res = await fetch(`${BASE}/${dataset}?${qs.toString()}`, { next: { revalidate: 10800 } }); // 3 ore
+      const res = await fetch(`${BASE}/${dataset}?${qs.toString()}`, { next: { revalidate: 10800 }, signal: AbortSignal.timeout(8000) }); // 3 ore
       if (!res.ok) continue;
       const j = (await res.json()) as {
         updated?: string;

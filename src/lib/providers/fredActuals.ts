@@ -64,7 +64,7 @@ interface FredObservation {
 
 async function fetchLatestObservation(seriesId: string, units: FredUnits, apiKey: string): Promise<FredObservation | null> {
   const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${seriesId}&units=${units}&sort_order=desc&limit=1&file_type=json&api_key=${apiKey}`;
-  const res = await fetch(url, { next: { revalidate: 10800 } }); // 3 ore: i dati macro non cambiano più spesso
+  const res = await fetch(url, { next: { revalidate: 10800 }, signal: AbortSignal.timeout(8000) }); // 3 ore: i dati macro non cambiano più spesso
   if (!res.ok) return null;
   const j = (await res.json()) as { observations?: FredObservation[] };
   const obs = j.observations?.[0];
