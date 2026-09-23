@@ -44,7 +44,12 @@ export async function GET(req: NextRequest) {
   if (!testMode && Date.now() - last.t > 4 * 3600 * 1000) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE }); // dati non aggiornati: non si consuma l'analisi
 
   const result = analyze(candles);
-  if ("error" in result) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
+  if ("error" in result) {
+    // L'ultima idea valida era già scattata (vinta, persa o ancora in corso) nelle ore precedenti:
+    // non è un errore, semplicemente non c'è ancora un ingresso fresco da proporre.
+    if (result.error === "no fresh setup") return NextResponse.json({ ...status, noSetup: true }, { headers: NO_STORE });
+    return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
+  }
   // Volatilità anomala (festività, dati piatti): non significativa, non consuma un uso.
   if (result.atr < 2) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
 

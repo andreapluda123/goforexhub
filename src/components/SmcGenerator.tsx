@@ -65,6 +65,7 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
       }
       if (typeof j.remaining === "number") setRemaining(j.remaining);
       if (j.closed) setNotice(ui.closed);
+      else if (j.noSetup) setNotice(ui.noSetup);
       else if (j.unavailable) setNotice(ui.unavailable);
       else if (j.result) {
         const next = [{ result: j.result, text: j.text, generatedAt: j.generatedAt }, ...items].slice(0, 2);

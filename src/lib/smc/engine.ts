@@ -71,6 +71,27 @@ function findSwings(cs: Candle[], n: number): { highs: Swing[]; lows: Swing[] } 
 
 const fmtUtc = (t: number) => new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
+// Tipo di ingresso e prezzo per una zona: "market" se il prezzo è già dentro, "limit" se bisogna
+// aspettare che ci arrivi.
+function planEntryType(zoneLo: number, zoneHi: number, price: number, biasDir: 1 | -1) {
+  const zmid = (zoneLo + zoneHi) / 2;
+  const inside = price >= zoneLo && price <= zoneHi;
+  const type: "limit" | "market" = inside ? "market" : "limit";
+  const entry = inside ? price : biasDir === 1 ? Math.min(zmid, price) : Math.max(zmid, price);
+  return { zmid, type, entry };
+}
+
+// Un ingresso "limit" già toccato nelle ultime `lookback` candele è un'idea già scattata (vinta,
+// persa o ancora in corso): non va riproposta come se fosse ancora da aspettare.
+function recentlyTouched(cs: Candle[], N: number, biasDir: 1 | -1, entry: number, lookback = 24): boolean {
+  const from = Math.max(0, N - 1 - lookback);
+  for (let j = from; j <= N - 1; j++) {
+    if (biasDir === 1 && cs[j].l <= entry) return true;
+    if (biasDir === -1 && cs[j].h >= entry) return true;
+  }
+  return false;
+}
+
 // ---------- struttura (BOS / CHoCH) ----------
 
 function structure(cs: Candle[], n: number) {
@@ -247,11 +268,25 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
   }
   usable.sort((a, b) => b.score - a.score || Math.abs(price - (a.zone.lo + a.zone.hi) / 2) - Math.abs(price - (b.zone.lo + b.zone.hi) / 2));
 
-  let zone: Zone;
-  if (usable.length) {
-    zone = usable[0].zone;
-  } else {
-    // nessuna area pulita e vicina: zona OTE (62-79%) dell'ultimo impulso interno
+  // Scelta della zona: si scorre l'elenco (già ordinato per punteggio) e si salta ogni zona il cui
+  // ingresso limit è già stato toccato nelle ultime ore (idea già scattata, non più da aspettare) —
+  // così un'analisi già vinta o persa durante la notte non viene riproposta come se fosse nuova.
+  let zone: Zone | null = null;
+  let zmid = 0;
+  let type: "limit" | "market" = "limit";
+  let entry = 0;
+  for (const cand of usable) {
+    const p = planEntryType(cand.zone.lo, cand.zone.hi, price, biasDir);
+    if (p.type === "limit" && recentlyTouched(cs, N, biasDir, p.entry)) continue;
+    zone = cand.zone;
+    zmid = p.zmid;
+    type = p.type;
+    entry = p.entry;
+    break;
+  }
+
+  if (!zone) {
+    // nessuna area pulita e vicina rimasta fresca: zona OTE (62-79%) dell'ultimo impulso interno
     const inner = findSwings(cs, 2);
     let a0: number;
     let b0: number;
@@ -270,14 +305,20 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
     }
     const p1 = biasDir === 1 ? b0 - 0.79 * (b0 - a0) : a0 + 0.62 * (b0 - a0);
     const p2 = biasDir === 1 ? b0 - 0.62 * (b0 - a0) : a0 + 0.79 * (b0 - a0);
-    zone = { lo: Math.min(p1, p2), hi: Math.max(p1, p2), kind: "OTE" };
+    const oteZone: Zone = { lo: Math.min(p1, p2), hi: Math.max(p1, p2), kind: "OTE" };
+    const p = planEntryType(oteZone.lo, oteZone.hi, price, biasDir);
+    if (!(p.type === "limit" && recentlyTouched(cs, N, biasDir, p.entry))) {
+      zone = oteZone;
+      zmid = p.zmid;
+      type = p.type;
+      entry = p.entry;
+    }
   }
 
+  // Anche la zona di riserva è già scattata di recente: non c'è un'idea fresca da proporre ora.
+  if (!zone) return { error: "no fresh setup" };
+
   // piano di trade 1:2
-  const mid = (zone.lo + zone.hi) / 2;
-  const inside = price >= zone.lo && price <= zone.hi;
-  const type: "limit" | "market" = inside ? "market" : "limit";
-  const entry = inside ? price : biasDir === 1 ? Math.min(mid, price) : Math.max(mid, price);
   const swLow = sweep && sweep.side === "sell-side" && biasDir === 1 ? Math.min(...cs.slice(N - 24).map((c) => c.l)) : null;
   const swHigh = sweep && sweep.side === "buy-side" && biasDir === -1 ? Math.max(...cs.slice(N - 24).map((c) => c.h)) : null;
   let sl: number;
@@ -301,7 +342,7 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
   // qualità: sei controlli oggettivi
   const evtAligned = ext.last && ((biasDir === 1 && ext.last.dir === "up") || (biasDir === -1 && ext.last.dir === "down")) && N - 1 - ext.lastEventIdx <= 60;
   const sweepAligned = sweep && ((biasDir === 1 && sweep.side === "sell-side") || (biasDir === -1 && sweep.side === "buy-side"));
-  const properZone = biasDir === 1 ? mid < eq : mid > eq;
+  const properZone = biasDir === 1 ? zmid < eq : zmid > eq;
   const tpInLiquidity = target ? (biasDir === 1 ? target.level >= tp - 0.5 * atr : target.level <= tp + 0.5 * atr) : false;
   const checks = [
     { key: "trend", ok: trend !== "range" },
