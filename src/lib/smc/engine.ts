@@ -71,23 +71,47 @@ function findSwings(cs: Candle[], n: number): { highs: Swing[]; lows: Swing[] } 
 
 const fmtUtc = (t: number) => new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
-// Tipo di ingresso e prezzo per una zona: "market" se il prezzo è già dentro, "limit" se bisogna
-// aspettare che ci arrivi.
-function planEntryType(zoneLo: number, zoneHi: number, price: number, biasDir: 1 | -1) {
+// Piano completo per una zona: tipo di ingresso ("market" se il prezzo è già dentro, "limit" se
+// bisogna aspettare che ci arrivi), stop (bordo zona, esteso fino allo sweep se recente e vicino,
+// minimo 0,8 ATR) e obiettivo 1:2.
+function computePlan(zoneLo: number, zoneHi: number, price: number, biasDir: 1 | -1, atr: number, swLow: number | null, swHigh: number | null) {
   const zmid = (zoneLo + zoneHi) / 2;
   const inside = price >= zoneLo && price <= zoneHi;
   const type: "limit" | "market" = inside ? "market" : "limit";
   const entry = inside ? price : biasDir === 1 ? Math.min(zmid, price) : Math.max(zmid, price);
-  return { zmid, type, entry };
+  let sl: number;
+  if (biasDir === 1) {
+    sl = Math.min(zoneLo, swLow !== null && swLow < zoneLo && zoneLo - swLow < 2.5 * atr ? swLow : zoneLo) - 0.25 * atr;
+    if (entry - sl < 0.8 * atr) sl = entry - 0.8 * atr;
+  } else {
+    sl = Math.max(zoneHi, swHigh !== null && swHigh > zoneHi && swHigh - zoneHi < 2.5 * atr ? swHigh : zoneHi) + 0.25 * atr;
+    if (sl - entry < 0.8 * atr) sl = entry + 0.8 * atr;
+  }
+  const risk = Math.abs(entry - sl);
+  const tp = biasDir === 1 ? entry + 2 * risk : entry - 2 * risk;
+  return { zmid, type, entry, sl, tp, risk };
 }
 
-// Un ingresso "limit" già toccato nelle ultime `lookback` candele è un'idea già scattata (vinta,
-// persa o ancora in corso): non va riproposta come se fosse ancora da aspettare.
-function recentlyTouched(cs: Candle[], N: number, biasDir: 1 | -1, entry: number, lookback = 24): boolean {
-  const from = Math.max(0, N - 1 - lookback);
-  for (let j = from; j <= N - 1; j++) {
-    if (biasDir === 1 && cs[j].l <= entry) return true;
-    if (biasDir === -1 && cs[j].h >= entry) return true;
+// Un ingresso "limit" è un'idea già CONCLUSA (non semplicemente rivisitata) solo se, da quando la
+// zona esiste (non prima: altrimenti si confonderebbe un movimento di prezzo precedente e scollegato
+// con questa idea), il prezzo l'ha toccato e poi ha raggiunto lo stop o l'obiettivo: in tal caso non
+// va riproposta come se fosse ancora da aspettare. Un semplice tocco senza risoluzione (il prezzo
+// rientra dalla zona senza colpire né l'uno né l'altro) è un normale retest e la zona resta valida —
+// altrimenti, su un mercato che ritesta più volte lo stesso livello, non si troverebbe mai un'idea
+// "fresca" per giorni. `fromIdx` è il primo indice utile: il più recente tra "24 candele fa" e
+// "quando la zona si è formata".
+function alreadyResolved(cs: Candle[], N: number, biasDir: 1 | -1, entry: number, sl: number, tp: number, fromIdx: number): boolean {
+  let touched = false;
+  for (let j = fromIdx; j <= N - 1; j++) {
+    if (!touched && ((biasDir === 1 && cs[j].l <= entry) || (biasDir === -1 && cs[j].h >= entry))) touched = true;
+    if (!touched) continue;
+    if (biasDir === 1) {
+      if (cs[j].l <= sl) return true;
+      if (cs[j].h >= tp) return true;
+    } else {
+      if (cs[j].h >= sl) return true;
+      if (cs[j].l <= tp) return true;
+    }
   }
   return false;
 }
@@ -268,20 +292,22 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
   }
   usable.sort((a, b) => b.score - a.score || Math.abs(price - (a.zone.lo + a.zone.hi) / 2) - Math.abs(price - (b.zone.lo + b.zone.hi) / 2));
 
+  // estensione dello stop in caso di sweep recente: non dipende dalla zona, va calcolata prima
+  const swLow = sweep && sweep.side === "sell-side" && biasDir === 1 ? Math.min(...cs.slice(N - 24).map((c) => c.l)) : null;
+  const swHigh = sweep && sweep.side === "buy-side" && biasDir === -1 ? Math.max(...cs.slice(N - 24).map((c) => c.h)) : null;
+
   // Scelta della zona: si scorre l'elenco (già ordinato per punteggio) e si salta ogni zona il cui
-  // ingresso limit è già stato toccato nelle ultime ore (idea già scattata, non più da aspettare) —
-  // così un'analisi già vinta o persa durante la notte non viene riproposta come se fosse nuova.
+  // piano si è già CONCLUSO nelle ultime ore (obiettivo o stop raggiunti dopo l'ingresso) — così
+  // un'analisi già vinta o persa durante la notte non viene riproposta come se fosse nuova. Un
+  // semplice retest della zona, senza risoluzione, non la esclude.
   let zone: Zone | null = null;
-  let zmid = 0;
-  let type: "limit" | "market" = "limit";
-  let entry = 0;
+  let plan: ReturnType<typeof computePlan> | null = null;
   for (const cand of usable) {
-    const p = planEntryType(cand.zone.lo, cand.zone.hi, price, biasDir);
-    if (p.type === "limit" && recentlyTouched(cs, N, biasDir, p.entry)) continue;
+    const p = computePlan(cand.zone.lo, cand.zone.hi, price, biasDir, atr, swLow, swHigh);
+    const fromIdx = Math.max(N - 25, cand.idx + 1); // non prima di 24 candele fa, e non prima che la zona esistesse
+    if (p.type === "limit" && alreadyResolved(cs, N, biasDir, p.entry, p.sl, p.tp, fromIdx)) continue;
     zone = cand.zone;
-    zmid = p.zmid;
-    type = p.type;
-    entry = p.entry;
+    plan = p;
     break;
   }
 
@@ -290,47 +316,37 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
     const inner = findSwings(cs, 2);
     let a0: number;
     let b0: number;
+    let oteAnchorIdx: number;
     if (biasDir === 1) {
       const l = inner.lows[inner.lows.length - 1];
       a0 = l ? l.p : Math.min(...cs.slice(-24).map((c) => c.l));
       b0 = Math.max(...cs.slice(l ? l.i : N - 24).map((c) => c.h));
+      oteAnchorIdx = l ? l.i : N - 24;
     } else {
       const h = inner.highs[inner.highs.length - 1];
       b0 = h ? h.p : Math.max(...cs.slice(-24).map((c) => c.h));
       a0 = Math.min(...cs.slice(h ? h.i : N - 24).map((c) => c.l));
+      oteAnchorIdx = h ? h.i : N - 24;
     }
     if (b0 - a0 < 1.2 * atr) {
       a0 = Math.min(...cs.slice(-24).map((c) => c.l));
       b0 = Math.max(...cs.slice(-24).map((c) => c.h));
+      oteAnchorIdx = N - 24;
     }
     const p1 = biasDir === 1 ? b0 - 0.79 * (b0 - a0) : a0 + 0.62 * (b0 - a0);
     const p2 = biasDir === 1 ? b0 - 0.62 * (b0 - a0) : a0 + 0.79 * (b0 - a0);
     const oteZone: Zone = { lo: Math.min(p1, p2), hi: Math.max(p1, p2), kind: "OTE" };
-    const p = planEntryType(oteZone.lo, oteZone.hi, price, biasDir);
-    if (!(p.type === "limit" && recentlyTouched(cs, N, biasDir, p.entry))) {
+    const p = computePlan(oteZone.lo, oteZone.hi, price, biasDir, atr, swLow, swHigh);
+    const fromIdx = Math.max(N - 25, oteAnchorIdx + 1);
+    if (!(p.type === "limit" && alreadyResolved(cs, N, biasDir, p.entry, p.sl, p.tp, fromIdx))) {
       zone = oteZone;
-      zmid = p.zmid;
-      type = p.type;
-      entry = p.entry;
+      plan = p;
     }
   }
 
-  // Anche la zona di riserva è già scattata di recente: non c'è un'idea fresca da proporre ora.
-  if (!zone) return { error: "no fresh setup" };
-
-  // piano di trade 1:2
-  const swLow = sweep && sweep.side === "sell-side" && biasDir === 1 ? Math.min(...cs.slice(N - 24).map((c) => c.l)) : null;
-  const swHigh = sweep && sweep.side === "buy-side" && biasDir === -1 ? Math.max(...cs.slice(N - 24).map((c) => c.h)) : null;
-  let sl: number;
-  if (biasDir === 1) {
-    sl = Math.min(zone.lo, swLow !== null && swLow < zone.lo && zone.lo - swLow < 2.5 * atr ? swLow : zone.lo) - 0.25 * atr;
-    if (entry - sl < 0.8 * atr) sl = entry - 0.8 * atr;
-  } else {
-    sl = Math.max(zone.hi, swHigh !== null && swHigh > zone.hi && swHigh - zone.hi < 2.5 * atr ? swHigh : zone.hi) + 0.25 * atr;
-    if (sl - entry < 0.8 * atr) sl = entry + 0.8 * atr;
-  }
-  const risk = Math.abs(entry - sl);
-  const tp = biasDir === 1 ? entry + 2 * risk : entry - 2 * risk;
+  // Anche la zona di riserva ha già raggiunto obiettivo o stop: non c'è un'idea fresca da proporre ora.
+  if (!zone || !plan) return { error: "no fresh setup" };
+  const { zmid, type, entry, sl, tp, risk } = plan;
 
   // obiettivo di liquidità più vicino oltre l'ingresso, per contestualizzare il TP
   const targets = [
