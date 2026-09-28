@@ -15,13 +15,77 @@ const SOURCES: Record<string, string> = {
   "confluence-trend-signals": CONFLUENCE_TREND_SIGNALS_PINE,
 };
 
-const UI: Record<Locale, { title: string; steps: string[]; copy: string; copied: string; download: string; invalidTitle: string; invalidBody: string; backToProduct: string }> = {
+type Step = { title: string; detail?: string };
+
+const UI: Record<
+  Locale,
+  {
+    title: string;
+    installHeading: string;
+    steps: Step[];
+    note: string;
+    alertsHeading: string;
+    alertsSteps: Step[];
+    copy: string;
+    copied: string;
+    download: string;
+    invalidTitle: string;
+    invalidBody: string;
+    backToProduct: string;
+  }
+> = {
   it: {
     title: "Pagamento riuscito — ecco il tuo indicatore",
+    installHeading: "Come installarlo su TradingView (guida completa, anche se parti da zero)",
     steps: [
-      "Copia il codice qui sotto (o scaricalo come file .pine).",
-      "Su TradingView apri Pine Editor > Nuovo script vuoto.",
-      "Incolla il codice, salva, poi \"Aggiungi al grafico\".",
+      {
+        title: "Se non hai un account TradingView, creane uno gratuito",
+        detail: "Vai su tradingview.com, clicca \"Registrati\" in alto a destra e crea un account gratuito (basta un'email). Non serve nessun piano a pagamento.",
+      },
+      {
+        title: "Apri un grafico",
+        detail: "Una volta dentro, in alto a sinistra c'è la barra di ricerca del simbolo: scrivi lo strumento che vuoi analizzare (es. XAUUSD per l'oro, EURUSD, ecc.) e apri il grafico.",
+      },
+      {
+        title: "Apri il Pine Editor",
+        detail: "In basso nella pagina del grafico c'è una barra di schede (Pine Editor, Strategy Tester, Alert...). Clicca su \"Pine Editor\". Se non la vedi, clicca sulla piccola freccia o sui tre puntini per aprire il pannello in basso.",
+      },
+      {
+        title: "Cancella il codice di esempio",
+        detail: "Il Pine Editor si apre con un piccolo script di esempio già scritto. Clicca dentro l'editor, seleziona tutto (Ctrl+A su Windows, Cmd+A su Mac) e cancella (Canc/Backspace).",
+      },
+      {
+        title: "Copia e incolla il codice",
+        detail: "Clicca \"Copia codice\" qui sotto, poi incollalo nel Pine Editor (Ctrl+V o Cmd+V) al posto del codice che hai appena cancellato.",
+      },
+      {
+        title: "Salva",
+        detail: "Clicca l'icona a forma di dischetto in alto a destra dell'editor (\"Salva\"). Puoi lasciare il nome proposto o rinominarlo, ad esempio \"Confluence Trend Signals\".",
+      },
+      {
+        title: "Aggiungi al grafico",
+        detail: "Clicca il bottone verde \"Aggiungi al grafico\" (o \"Add to chart\") in alto a destra dell'editor. L'indicatore appare subito sul grafico, con la linea Supertrend, le etichette BUY/SELL e la dashboard in alto a destra.",
+      },
+      {
+        title: "Personalizza i parametri (facoltativo)",
+        detail: "Sul grafico, vicino al nome \"CTS\" in alto a sinistra, clicca sull'icona a forma di ingranaggio per aprire le impostazioni: puoi cambiare sensibilità, filtri, stop e take profit.",
+      },
+    ],
+    note: "Il Pine Editor è disponibile solo da browser desktop o dall'app desktop di TradingView (Windows/Mac), non dall'app per smartphone. Una volta aggiunto, l'indicatore resta sul grafico anche se poi lo controlli da mobile.",
+    alertsHeading: "Bonus: ricevere una notifica quando arriva un segnale",
+    alertsSteps: [
+      {
+        title: "Apri il pannello avvisi",
+        detail: "Clic destro in un punto qualsiasi del grafico e scegli \"Aggiungi avviso\" (o l'icona a forma di sveglia nella barra laterale destra).",
+      },
+      {
+        title: "Scegli la condizione",
+        detail: "Nel menu \"Condizione\" seleziona \"Confluence Trend Signals (CTS)\", poi scegli \"CTS Bullish Signal\" o \"CTS Bearish Signal\" secondo cosa vuoi monitorare.",
+      },
+      {
+        title: "Scegli come vuoi essere avvisato",
+        detail: "Puoi ricevere una notifica pop-up, email, o su app mobile (se hai attivato le notifiche push di TradingView), poi clicca \"Crea\".",
+      },
     ],
     copy: "Copia codice",
     copied: "Copiato!",
@@ -32,10 +96,56 @@ const UI: Record<Locale, { title: string; steps: string[]; copy: string; copied:
   },
   en: {
     title: "Payment successful — here's your indicator",
+    installHeading: "How to install it on TradingView (full guide, even if you're starting from zero)",
     steps: [
-      "Copy the code below (or download it as a .pine file).",
-      "In TradingView open Pine Editor > New blank script.",
-      "Paste the code, save, then \"Add to chart\".",
+      {
+        title: "If you don't have a TradingView account, create a free one",
+        detail: "Go to tradingview.com, click \"Sign up\" in the top right and create a free account (just an email is enough). No paid plan needed.",
+      },
+      {
+        title: "Open a chart",
+        detail: "Once logged in, use the symbol search box in the top left: type the instrument you want (e.g. XAUUSD for gold, EURUSD, etc.) and open its chart.",
+      },
+      {
+        title: "Open the Pine Editor",
+        detail: "At the bottom of the chart page there's a row of tabs (Pine Editor, Strategy Tester, Alerts...). Click \"Pine Editor\". If you don't see it, click the small arrow or the three-dot menu to open the bottom panel.",
+      },
+      {
+        title: "Delete the sample code",
+        detail: "The Pine Editor opens with a small example script already written. Click inside the editor, select all (Ctrl+A on Windows, Cmd+A on Mac) and delete it.",
+      },
+      {
+        title: "Copy and paste the code",
+        detail: "Click \"Copy code\" below, then paste it into the Pine Editor (Ctrl+V or Cmd+V) where the deleted code was.",
+      },
+      {
+        title: "Save",
+        detail: "Click the floppy-disk icon in the top right of the editor (\"Save\"). You can keep the suggested name or rename it, e.g. \"Confluence Trend Signals\".",
+      },
+      {
+        title: "Add to chart",
+        detail: "Click the green \"Add to chart\" button in the top right of the editor. The indicator appears immediately on the chart, with the Supertrend line, BUY/SELL labels and the status dashboard in the top right.",
+      },
+      {
+        title: "Customize the settings (optional)",
+        detail: "On the chart, next to the \"CTS\" name in the top left, click the gear icon to open the settings: you can change sensitivity, filters, stop and take profit.",
+      },
+    ],
+    note: "The Pine Editor is only available from a desktop browser or the TradingView desktop app (Windows/Mac), not from the phone app. Once added, the indicator stays on the chart even when you later check it from mobile.",
+    alertsHeading: "Bonus: get notified when a signal appears",
+    alertsSteps: [
+      {
+        title: "Open the alert panel",
+        detail: "Right-click anywhere on the chart and choose \"Add alert\" (or the alarm-clock icon in the right sidebar).",
+      },
+      {
+        title: "Choose the condition",
+        detail: "In the \"Condition\" dropdown select \"Confluence Trend Signals (CTS)\", then choose \"CTS Bullish Signal\" or \"CTS Bearish Signal\" depending on what you want to monitor.",
+      },
+      {
+        title: "Choose how you want to be notified",
+        detail: "You can get a pop-up, email, or mobile push notification (if TradingView push notifications are enabled), then click \"Create\".",
+      },
     ],
     copy: "Copy code",
     copied: "Copied!",
@@ -83,9 +193,13 @@ export default async function ProductSuccessPage({ params, searchParams }: { par
       <h1 className="text-2xl font-bold">{ui.title}</h1>
       <p className="mt-1 text-sm text-muted">{c.shortTitle}</p>
 
-      <ol className="mt-6 list-decimal space-y-1 pl-5 text-sm">
+      <h2 className="mt-8 text-lg font-semibold">{ui.installHeading}</h2>
+      <ol className="mt-4 list-decimal space-y-4 pl-5 text-sm">
         {ui.steps.map((s) => (
-          <li key={s}>{s}</li>
+          <li key={s.title}>
+            <p className="font-medium">{s.title}</p>
+            {s.detail && <p className="mt-0.5 text-muted">{s.detail}</p>}
+          </li>
         ))}
       </ol>
 
@@ -99,6 +213,18 @@ export default async function ProductSuccessPage({ params, searchParams }: { par
       >
         {ui.download}
       </a>
+
+      <p className="mt-6 rounded-lg border border-border bg-black/5 p-3 text-xs text-muted dark:bg-white/5">{ui.note}</p>
+
+      <h2 className="mt-10 text-lg font-semibold">{ui.alertsHeading}</h2>
+      <ol className="mt-4 list-decimal space-y-4 pl-5 text-sm">
+        {ui.alertsSteps.map((s) => (
+          <li key={s.title}>
+            <p className="font-medium">{s.title}</p>
+            {s.detail && <p className="mt-0.5 text-muted">{s.detail}</p>}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
