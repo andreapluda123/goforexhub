@@ -555,7 +555,11 @@ Return JSON ONLY with this exact shape:
 "en":{"title":"","description":"max 155 chars","intro":"","takeaways":["","",""],"sections":[{"h":"","p":["",""]}],"assets":[{"asset":"EURUSD","bias":"bullish|bearish|mixed|neutral","why":""}],"scenarios":[{"name":"Base case","condition":"if ...","effect":"then ... could ..."}],"glossary":[{"term":"","meaning":""}],"watch":["","",""]},
 "it":{"title":"","description":"max 155 chars","intro":"","takeaways":["","",""],"sections":[{"h":"","p":["",""]}],"assets":[{"asset":"EURUSD","bias":"bullish|bearish|mixed|neutral","why":""}],"scenarios":[{"name":"Scenario base","condition":"se ...","effect":"allora ... potrebbe ..."}],"glossary":[{"term":"","meaning":""}],"watch":["","",""]}}`;
 
-  const w = await geminiJson<Written>(prompt, 14000);
+  // Genera EN + IT completi (900-1.200 parole ciascuno più struttura JSON) in una sola risposta:
+  // 14.000 token si sono rivelati insufficienti, con il testo italiano (che arriva per secondo nel
+  // JSON) troncato a metà frase — da qui articoli scartati dal fact-check per "incompleto" invece
+  // che per un vero problema di contenuto.
+  const w = await geminiJson<Written>(prompt, 24000);
   const en = clean(w.en);
   const enReason = lastReason;
   const it = clean(w.it);
