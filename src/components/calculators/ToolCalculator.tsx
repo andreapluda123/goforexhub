@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ToolKey } from "@/data/toolSlugs";
 
 type L = Record<string, string>;
@@ -53,47 +53,115 @@ function Row({ k, v, big }: { k: string; v: string; big?: boolean }) {
   );
 }
 
+// I 10 strumenti coperti dal sito (stessi della sezione Guida > Coppie e strumenti).
+const INSTRUMENTS: { key: string; label: string; contractUnits: number }[] = [
+  { key: "EURUSD", label: "EUR/USD", contractUnits: 100000 },
+  { key: "GBPUSD", label: "GBP/USD", contractUnits: 100000 },
+  { key: "AUDUSD", label: "AUD/USD", contractUnits: 100000 },
+  { key: "NZDUSD", label: "NZD/USD", contractUnits: 100000 },
+  { key: "USDJPY", label: "USD/JPY", contractUnits: 100000 },
+  { key: "USDCHF", label: "USD/CHF", contractUnits: 100000 },
+  { key: "USDCAD", label: "USD/CAD", contractUnits: 100000 },
+  { key: "EURGBP", label: "EUR/GBP", contractUnits: 100000 },
+  { key: "GBPJPY", label: "GBP/JPY", contractUnits: 100000 },
+  { key: "XAUUSD", label: "XAU/USD (oro)", contractUnits: 100 },
+];
+
+// Cambi di riserva, usati solo se le quotazioni live non sono ancora arrivate o falliscono: stessi
+// valori del ticker della home (src/data/fallback.ts), aggiornati manualmente ogni tanto.
+const FALLBACK_RATES: Record<string, number> = {
+  "EUR/USD": 1.0842,
+  "GBP/USD": 1.2717,
+  "USD/JPY": 157.99,
+  "USD/CHF": 0.8245,
+  "USD/CAD": 1.3997,
+  "AUD/USD": 0.6512,
+  "XAU/USD": 2376.58,
+};
+
+// Valore di 1 pip (0,0001, o 0,01 per yen e oro) per un lotto standard, in dollari — calcolato dal
+// cambio live, senza bisogno di inserirlo a mano. Per l'oro si assume la convenzione più comune tra
+// i broker: contratto da 100 once, pip = 0,01 (quindi 1 pip = 1 $ per lotto); il tuo broker potrebbe
+// usare una convenzione diversa, controlla le sue specifiche prima di operare.
+function pipValuePerLot(instrument: string, rates: Record<string, number>): number {
+  switch (instrument) {
+    case "EURUSD": case "GBPUSD": case "AUDUSD": case "NZDUSD": return 10;
+    case "USDJPY": case "GBPJPY": return rates["USD/JPY"] > 0 ? 1000 / rates["USD/JPY"] : 0;
+    case "USDCHF": return rates["USD/CHF"] > 0 ? 10 / rates["USD/CHF"] : 0;
+    case "USDCAD": return rates["USD/CAD"] > 0 ? 10 / rates["USD/CAD"] : 0;
+    case "EURGBP": return 10 * (rates["GBP/USD"] || 0);
+    case "XAUUSD": return 1;
+    default: return 0;
+  }
+}
+
 function PositionSize({ l }: { l: L }) {
   const [balance, setBalance] = useState("5000");
   const [risk, setRisk] = useState("1");
+  const [instrument, setInstrument] = useState("EURUSD");
   const [stop, setStop] = useState("25");
-  const [preset, setPreset] = useState("10");
-  const [pipValue, setPipValue] = useState("10");
-  const b = parseFloat(balance), r = parseFloat(risk), s = parseFloat(stop), p = parseFloat(pipValue);
-  const ok = b > 0 && r > 0 && s > 0 && p > 0;
+  const [target, setTarget] = useState("");
+  const [rates, setRates] = useState<Record<string, number>>(FALLBACK_RATES);
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/quotes", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((j: { quotes?: { symbol: string; price: number }[]; live?: boolean }) => {
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        for (const q of j.quotes ?? []) if (q.symbol && q.price > 0) map[q.symbol] = q.price;
+        if (Object.keys(map).length) {
+          setRates((prev) => ({ ...prev, ...map }));
+          setLive(Boolean(j.live));
+        }
+      })
+      .catch(() => {
+        // restano i cambi di riserva: il calcolatore funziona comunque
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const info = INSTRUMENTS.find((i) => i.key === instrument) ?? INSTRUMENTS[0];
+  const b = parseFloat(balance), r = parseFloat(risk), s = parseFloat(stop), tg = parseFloat(target);
+  const pipVal = pipValuePerLot(instrument, rates);
+  const ok = b > 0 && r > 0 && s > 0 && pipVal > 0;
   const amount = ok ? (b * r) / 100 : 0;
-  const lots = ok ? amount / (s * p) : 0;
+  const lots = ok ? amount / (s * pipVal) : 0;
+  const hasTarget = ok && tg > 0;
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={l.balance} value={balance} set={setBalance} />
         <Field label={l.risk} value={risk} set={setRisk} />
+        <Select label={l.instrument} value={instrument} set={setInstrument} options={INSTRUMENTS.map((i) => ({ v: i.key, t: i.label }))} />
         <Field label={l.stop} value={stop} set={setStop} />
-        <Select
-          label={l.preset}
-          value={preset}
-          set={(v) => { setPreset(v); if (v !== "custom") setPipValue(v); }}
-          options={[
-            { v: "10", t: l.p10 },
-            { v: "6.7", t: l.p67 },
-            { v: "11", t: l.p11 },
-            { v: "7.3", t: l.p73 },
-            { v: "custom", t: l.custom },
-          ]}
-        />
-        <Field label={l.pipValue} value={pipValue} set={(v) => { setPipValue(v); setPreset("custom"); }} />
+        <Field label={l.target} value={target} set={setTarget} />
       </div>
       <Result>
         {ok ? (
           <>
             <Row k={l.lots} v={`${fmt(lots)} ${l.lotsUnit}`} big />
-            <Row k={l.units} v={fmt(lots * 100000, 0)} />
+            <Row k={l.units} v={fmt(lots * info.contractUnits, instrument === "XAUUSD" ? 2 : 0)} />
             <Row k={l.riskAmount} v={fmt(amount)} />
+            <Row k={l.pipValueAuto} v={fmt(pipVal)} />
+            {hasTarget && (
+              <>
+                <Row k={l.potentialGain} v={fmt(lots * tg * pipVal)} />
+                <Row k={l.ratio} v={`1 : ${fmt(tg / s)}`} />
+              </>
+            )}
           </>
         ) : (
           <p className="text-muted">{l.invalid}</p>
         )}
       </Result>
+      <p className="text-xs text-muted">{live ? l.liveNote : l.fallbackNote}</p>
+      {instrument === "XAUUSD" && <p className="text-xs text-muted">{l.xauNote}</p>}
     </div>
   );
 }
