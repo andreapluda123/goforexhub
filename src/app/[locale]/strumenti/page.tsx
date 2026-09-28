@@ -1,10 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Calculator } from "lucide-react";
+import { Calculator, LineChart } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path, alternates } from "@/i18n/routes";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
 import { TOOLS, TOOLS_UI } from "@/data/tools";
+import { PRODUCT_KEYS, PRODUCT_SLUGS, PRODUCTS, PRODUCT_PRICE_CENTS } from "@/data/products";
+
+const INDICATORS_HEADING: Record<Locale, string> = {
+  it: "Indicatori TradingView (a pagamento)",
+  en: "TradingView indicators (paid)",
+};
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -34,6 +40,28 @@ export default async function ToolsHub({ params }: { params: Promise<{ locale: s
             </div>
           </Link>
         ))}
+      </div>
+
+      <h2 className="mt-10 text-lg font-semibold">{INDICATORS_HEADING[locale]}</h2>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {PRODUCT_KEYS.map((key) => {
+          const c = PRODUCTS[key][locale];
+          const price = (PRODUCT_PRICE_CENTS[key] / 100).toFixed(0);
+          return (
+            <Link
+              key={key}
+              href={path("indicatori", locale, `/${PRODUCT_SLUGS[key][locale]}`)}
+              className="card flex items-start gap-3 p-5 transition hover:border-accent-2"
+            >
+              <LineChart size={20} className="mt-0.5 shrink-0 text-accent-2" />
+              <div>
+                <h3 className="font-semibold">{c.shortTitle}</h3>
+                <p className="mt-1 text-sm text-muted">{c.description}</p>
+                <p className="mt-2 text-sm font-semibold text-accent-2">{price} €</p>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

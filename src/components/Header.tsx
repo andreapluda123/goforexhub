@@ -18,7 +18,6 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
     { href: path("analisi", locale), label: dict.header.nav.analysis },
     { href: path("guide", locale), label: dict.header.nav.guides },
     { href: path("strumenti", locale), label: dict.header.nav.tools },
-    { href: path("indicatori", locale), label: dict.header.nav.indicators },
     { href: path("broker-partner", locale), label: dict.header.nav.broker },
   ];
 
