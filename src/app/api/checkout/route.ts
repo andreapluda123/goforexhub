@@ -19,6 +19,11 @@ export async function POST(req: NextRequest) {
   const locale = isLocale(localeParam) ? localeParam : DEFAULT_LOCALE;
   if (!key) return NextResponse.json({ error: "Prodotto sconosciuto" }, { status: 400 });
 
+  // Il checkbox lato pagina impedisce già l'invio senza consenso (attributo HTML "required"),
+  // questo è solo il controllo lato server: senza consenso esplicito all'esecuzione immediata
+  // non si può escludere il diritto di recesso di 14 giorni sui contenuti digitali (art. 59 Codice del Consumo).
+  if (form.get("refundConsent") !== "1") return NextResponse.json({ error: "Consenso richiesto" }, { status: 400 });
+
   const copy = PRODUCTS[key][locale];
   const slug = PRODUCT_SLUGS[key][locale];
   // L'origine della richiesta (non NEXT_PUBLIC_SITE_URL, sempre produzione) cosi' il redirect
@@ -41,7 +46,8 @@ export async function POST(req: NextRequest) {
     ],
     success_url: `${productUrl}/successo?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: productUrl,
-    metadata: { product: key },
+    // refundConsent registrato come prova del consenso espresso richiesto dall'art. 59 Codice del Consumo.
+    metadata: { product: key, locale, refundConsent: "1" },
   });
 
   if (!session.url) return NextResponse.json({ error: "Impossibile creare il checkout" }, { status: 502 });

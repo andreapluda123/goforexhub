@@ -20,6 +20,25 @@ type ProductCopy = {
   faq: { q: string; a: string }[];
 };
 
+// Testo del consenso richiesto PRIMA dell'acquisto per escludere legalmente il diritto di recesso
+// di 14 giorni sui contenuti digitali (art. 59, comma 1, lett. o) Codice del Consumo): il cliente deve
+// acconsentire espressamente all'esecuzione immediata e dichiarare di essere consapevole di perdere così
+// il recesso. Un semplice testo "non rimborsabile" in pagina non basta: serve un consenso attivo (checkbox).
+export const REFUND_CONSENT: Record<Locale, { checkbox: string; note: string }> = {
+  it: {
+    checkbox:
+      "Richiedo espressamente l'esecuzione immediata del servizio e sono consapevole che, trattandosi di contenuto digitale, perderò così il diritto di recesso di 14 giorni (art. 59, comma 1, lett. o del Codice del Consumo).",
+    note:
+      "Il prodotto è un contenuto digitale a consegna immediata: una volta ricevuto il codice, non è previsto il diritto di recesso di 14 giorni, in base all'art. 59 del Codice del Consumo, perché acconsenti espressamente all'esecuzione immediata (vedi la casella sopra). Resta comunque valida la garanzia legale di conformità per eventuali difetti reali del prodotto rispetto a quanto descritto.",
+  },
+  en: {
+    checkbox:
+      "I expressly request immediate performance of the service and I understand that, since this is digital content, I will thereby lose the 14-day right of withdrawal (Italian Consumer Code, Art. 59(1)(o)).",
+    note:
+      "This product is digital content delivered immediately: once you receive the code, the 14-day right of withdrawal under the Italian Consumer Code (Art. 59) does not apply, because you expressly consent to immediate performance (see the checkbox above). The statutory legal warranty for genuine defects against the description still applies.",
+  },
+};
+
 // Prezzo in centesimi, unica fonte di verità (usato sia nel checkout Stripe sia nella pagina prodotto).
 export const PRODUCT_PRICE_CENTS: Record<ProductKey, number> = {
   "confluence-trend-signals": 5000,
@@ -65,6 +84,10 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
           q: "È un segnale garantito?",
           a: "No. È uno strumento di analisi tecnica basato su regole oggettive, non una promessa di profitto. Il trading comporta rischi.",
         },
+        {
+          q: "Posso chiedere un rimborso?",
+          a: "No: essendo un contenuto digitale a consegna immediata, acconsentendo all'acquisto rinunci espressamente al diritto di recesso di 14 giorni (art. 59, comma 1, lett. o del Codice del Consumo). Resta valida la garanzia legale di conformità se il prodotto risultasse effettivamente difettoso rispetto a quanto descritto in questa pagina.",
+        },
       ],
     },
     en: {
@@ -103,6 +126,10 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         {
           q: "Is it a guaranteed signal?",
           a: "No. It's a technical-analysis tool based on objective rules, not a promise of profit. Trading involves risk.",
+        },
+        {
+          q: "Can I get a refund?",
+          a: "No: since this is digital content delivered immediately, by consenting at purchase you expressly waive the 14-day right of withdrawal (Italian Consumer Code, Art. 59(1)(o)). The statutory legal warranty still applies if the product turns out to be genuinely defective compared to what's described on this page.",
         },
       ],
     },

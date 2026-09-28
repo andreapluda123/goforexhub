@@ -5,15 +5,11 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { findProductKeyBySlug, PRODUCTS } from "@/data/products";
 import { verifyPurchase } from "@/lib/products/verifyPurchase";
-import { CONFLUENCE_TREND_SIGNALS_PINE } from "@/lib/products/confluenceTrendSignals";
+import { PRODUCT_SOURCES } from "@/lib/products/sources";
 import CopyCodeBlock from "@/components/CopyCodeBlock";
 
 type Params = Promise<{ locale: string; product: string }>;
 type Search = Promise<{ session_id?: string }>;
-
-const SOURCES: Record<string, string> = {
-  "confluence-trend-signals": CONFLUENCE_TREND_SIGNALS_PINE,
-};
 
 type Step = { title: string; detail?: string };
 
@@ -185,7 +181,7 @@ export default async function ProductSuccessPage({ params, searchParams }: { par
     );
   }
 
-  const code = SOURCES[key];
+  const code = PRODUCT_SOURCES[key];
   const downloadUrl = `/api/products/${product}/download?session_id=${encodeURIComponent(sessionId!)}`;
 
   return (

@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { Locale, LOCALES, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
-import { PRODUCT_KEYS, PRODUCT_SLUGS, PRODUCTS, PRODUCT_PRICE_CENTS, findProductKeyBySlug } from "@/data/products";
+import { PRODUCT_KEYS, PRODUCT_SLUGS, PRODUCTS, PRODUCT_PRICE_CENTS, REFUND_CONSENT, findProductKeyBySlug } from "@/data/products";
 
 type Params = Promise<{ locale: string; product: string }>;
 
@@ -44,6 +44,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   const c = PRODUCTS[key][locale];
   const ui = UI[locale];
+  const consent = REFUND_CONSENT[locale];
   const price = (PRODUCT_PRICE_CENTS[key] / 100).toFixed(0);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
   const url = `${siteUrl}${path("indicatori", locale, `/${correct}`)}`;
@@ -101,12 +102,17 @@ export default async function ProductPage({ params }: { params: Params }) {
           <input type="hidden" name="product" value={correct} />
           <input type="hidden" name="locale" value={locale} />
           <div className="mb-3 text-3xl font-bold">{price} €</div>
+          <label className="mb-4 flex items-start gap-2 text-sm">
+            <input type="checkbox" name="refundConsent" value="1" required className="mt-0.5 shrink-0" />
+            <span>{consent.checkbox}</span>
+          </label>
           <button
             type="submit"
             className="rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-black transition hover:opacity-90"
           >
             {ui.buy}
           </button>
+          <p className="mt-4 text-xs text-muted">{consent.note}</p>
         </form>
       </div>
 

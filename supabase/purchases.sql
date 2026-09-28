@@ -13,6 +13,9 @@ create table if not exists public.purchases (
   email text,
   amount_cents integer not null,
   currency text not null,
+  -- Prova che il cliente ha acconsentito espressamente all'esecuzione immediata prima di pagare,
+  -- richiesto per escludere il diritto di recesso di 14 giorni sui contenuti digitali (art. 59 Codice del Consumo).
+  refund_consent boolean not null default false,
   created_at timestamptz not null default now()
 );
 

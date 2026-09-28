@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findProductKeyBySlug } from "@/data/products";
 import { verifyPurchase } from "@/lib/products/verifyPurchase";
-import { CONFLUENCE_TREND_SIGNALS_PINE } from "@/lib/products/confluenceTrendSignals";
+import { PRODUCT_SOURCES } from "@/lib/products/sources";
 
 export const dynamic = "force-dynamic";
-
-const SOURCES: Record<string, string> = {
-  "confluence-trend-signals": CONFLUENCE_TREND_SIGNALS_PINE,
-};
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ product: string }> }) {
   const { product: slug } = await params;
@@ -18,7 +14,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prod
   const ok = await verifyPurchase(sessionId, key);
   if (!ok) return NextResponse.json({ error: "Acquisto non verificato" }, { status: 403 });
 
-  return new NextResponse(SOURCES[key], {
+  return new NextResponse(PRODUCT_SOURCES[key], {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Disposition": `attachment; filename="${key}.pine"`,
