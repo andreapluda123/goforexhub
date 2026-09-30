@@ -25,6 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <ThemeInitScript />
+        {/* Il consenso (Google Consent Mode) va impostato PRIMA che qualsiasi script Google
+            (AdSense incluso) parta, altrimenti la prima richiesta pubblicitaria/analytics
+            partirebbe senza sapere se l'utente ha acconsentito. */}
+        {gaId && <GoogleAnalytics id={gaId} />}
         {adsenseId && (
           <Script
             async
@@ -34,10 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         )}
       </head>
-      <body className="min-h-full flex flex-col">
-        {children}
-        {gaId && <GoogleAnalytics id={gaId} />}
-      </body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }

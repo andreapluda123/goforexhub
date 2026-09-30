@@ -15,10 +15,19 @@ export default function GoogleAnalytics({ id }: { id: string }) {
         {`
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
+          window.gtag = gtag;
           gtag('consent','default',{
             ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',
             region:[${EEA}],wait_for_update:500
           });
+          // Se il visitatore ha già scelto in una visita precedente (banner cookie), riapplica
+          // subito quella scelta: il default sopra riparte "negato" ad ogni caricamento pagina.
+          try {
+            var saved = localStorage.getItem('gfh_cookie_consent');
+            if (saved === 'granted' || saved === 'denied') {
+              gtag('consent','update',{ad_storage:saved,analytics_storage:saved,ad_user_data:saved,ad_personalization:saved});
+            }
+          } catch (e) {}
           gtag('js', new Date());
           gtag('config','${id}');
         `}
