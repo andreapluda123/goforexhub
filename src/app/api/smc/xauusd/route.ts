@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 // Endpoint dati per uso esterno (bot, EA, automazioni), protetto da una chiave fissa
-// (SMC_API_KEY) invece del login: niente sessione utente, niente limite di 2 usi gratuiti.
-//   Authorization: Bearer <SMC_API_KEY>
+// (GOFOREXHUB_API_KEY) invece del login: niente sessione utente, niente limite di 2 usi gratuiti.
+//   Authorization: Bearer <GOFOREXHUB_API_KEY>
 export async function GET(req: NextRequest) {
-  const secret = process.env.SMC_API_KEY;
+  const secret = process.env.GOFOREXHUB_API_KEY;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
