@@ -2,7 +2,8 @@
   "crons": [
     { "path": "/api/cron/articles?n=1", "schedule": "0 6 * * *" },
     { "path": "/api/cron/articles?n=1&ifnone=1", "schedule": "0 15 * * *" },
-    { "path": "/api/cron/smc-telegram", "schedule": "0 7 * * *" }
+    { "path": "/api/cron/smc-telegram", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/media-cleanup", "schedule": "30 8 * * *" }
   ],
   "redirects": [
     {
