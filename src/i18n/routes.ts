@@ -15,6 +15,8 @@ export const ROUTE_KEYS = [
   "segnali-telegram",
   "chi-siamo",
   "disclaimer",
+  "privacy",
+  "termini",
   "login",
 ] as const;
 export type RouteKey = (typeof ROUTE_KEYS)[number];
@@ -33,6 +35,8 @@ export const SLUGS: Record<RouteKey, Record<Locale, string>> = {
   "segnali-telegram": { it: "segnali-telegram", en: "telegram-signals" },
   "chi-siamo": { it: "chi-siamo", en: "about" },
   disclaimer: { it: "disclaimer", en: "disclaimer" },
+  privacy: { it: "privacy", en: "privacy-policy" },
+  termini: { it: "termini-e-condizioni", en: "terms" },
   login: { it: "login", en: "login" },
 };
 

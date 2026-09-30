@@ -24,6 +24,8 @@ const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[num
   { key: "segnali-telegram", changeFrequency: "weekly", priority: 0.6 },
   { key: "chi-siamo", changeFrequency: "monthly", priority: 0.3 },
   { key: "disclaimer", changeFrequency: "monthly", priority: 0.2 },
+  { key: "privacy", changeFrequency: "monthly", priority: 0.2 },
+  { key: "termini", changeFrequency: "monthly", priority: 0.2 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

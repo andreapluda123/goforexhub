@@ -30,6 +30,8 @@ export default function Footer({ locale, dict }: { locale: Locale; dict: Diction
               <li><Link href={path("segnali-telegram", locale)} className="hover:text-foreground">{dict.footer.signalsRoom}</Link></li>
               <li><Link href={path("chi-siamo", locale)} className="hover:text-foreground">{dict.footer.aboutUs}</Link></li>
               <li><Link href={path("disclaimer", locale)} className="hover:text-foreground">{dict.footer.disclaimerLink}</Link></li>
+              <li><Link href={path("privacy", locale)} className="hover:text-foreground">{dict.footer.privacyLink}</Link></li>
+              <li><Link href={path("termini", locale)} className="hover:text-foreground">{dict.footer.termsLink}</Link></li>
             </ul>
           </div>
           <div>
