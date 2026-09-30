@@ -3,27 +3,27 @@ import type { SmcResult } from "./engine";
 
 const f = (n: number) => n.toFixed(2);
 
-const CHECK_LABELS: Record<Locale, Record<string, string>> = {
-  it: {
-    trend: "Struttura H1 chiara (massimi/minimi coerenti)",
-    event: "Ultima rottura di struttura nella direzione del trade",
-    sweep: "Presa di liquidità recente a favore del trade",
-    confluence: "Area con confluenza (FVG + order block)",
-    zone: "Ingresso in discount (acquisti) o premium (vendite)",
-    target: "Il target 1:2 coincide con un'area di liquidità",
-  },
-  en: {
-    trend: "Clear H1 structure (consistent highs/lows)",
-    event: "Latest break of structure in the trade direction",
-    sweep: "Recent liquidity sweep in favour of the trade",
-    confluence: "Area with confluence (FVG + order block)",
-    zone: "Entry in discount (buys) or premium (sells)",
-    target: "The 1:2 target lines up with a liquidity area",
-  },
-};
+const checkLabelsFor = (locale: Locale, tf: string): Record<Locale, Record<string, string>>["it"] =>
+  locale === "it"
+    ? {
+        trend: `Struttura ${tf} chiara (massimi/minimi coerenti)`,
+        event: "Ultima rottura di struttura nella direzione del trade",
+        sweep: "Presa di liquidità recente a favore del trade",
+        confluence: "Area con confluenza (FVG + order block)",
+        zone: "Ingresso in discount (acquisti) o premium (vendite)",
+        target: "Il target 1:2 coincide con un'area di liquidità",
+      }
+    : {
+        trend: `Clear ${tf} structure (consistent highs/lows)`,
+        event: "Latest break of structure in the trade direction",
+        sweep: "Recent liquidity sweep in favour of the trade",
+        confluence: "Area with confluence (FVG + order block)",
+        zone: "Entry in discount (buys) or premium (sells)",
+        target: "The 1:2 target lines up with a liquidity area",
+      };
 
-export function checkLabels(locale: Locale) {
-  return CHECK_LABELS[locale];
+export function checkLabels(locale: Locale, timeframe: string = "H1") {
+  return checkLabelsFor(locale, timeframe);
 }
 
 export interface Described {
@@ -35,7 +35,7 @@ export interface Described {
   invalidation: string;
 }
 
-export function describe(r: SmcResult, locale: Locale): Described {
+export function describe(r: SmcResult, locale: Locale, timeframe: string = "H1"): Described {
   const it = locale === "it";
   const long = r.dir === "long";
   const s = r.structure;
@@ -70,7 +70,7 @@ export function describe(r: SmcResult, locale: Locale): Described {
 
   const steps = [
     {
-      h: it ? "1. Struttura sull'H1" : "1. H1 structure",
+      h: it ? `1. Struttura sull'${timeframe}` : `1. ${timeframe} structure`,
       p: it ? `La struttura è ${trendTxt}. ${evt}${prot}` : `Structure is ${trendTxt}. ${evt}${prot}`,
     },
     {
@@ -116,7 +116,7 @@ export function describe(r: SmcResult, locale: Locale): Described {
     : `Idea cancelled if price closes beyond ${f(pl.invalidation)} before you're filled, or if the order isn't filled by ${pl.validUntil}.`;
 
   return {
-    title: it ? `XAUUSD H1: scenario ${long ? "rialzista" : "ribassista"}` : `XAUUSD H1: ${long ? "bullish" : "bearish"} scenario`,
+    title: it ? `XAUUSD ${timeframe}: scenario ${long ? "rialzista" : "ribassista"}` : `XAUUSD ${timeframe}: ${long ? "bullish" : "bearish"} scenario`,
     quality: it ? { high: "Alta", medium: "Media", low: "Bassa" }[r.quality] : { high: "High", medium: "Medium", low: "Low" }[r.quality],
     steps,
     plan,
