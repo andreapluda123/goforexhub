@@ -478,7 +478,12 @@ export async function reviewArticle(
   // Scorciatoia: se il controllo deterministico sui numeri fallisce già, non serve spendere una
   // chiamata AI (lenta, con eventuali retry tra modelli) solo per scoprire lo stesso problema.
   // Libera tempo nel budget per piu' tentativi di riscrittura o piu' storie candidate.
-  if (nums.length) return { approved: false, issues: [`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively.`] };
+  if (nums.length) {
+    // DEBUG temporaneo (da rimuovere): mostra anche la whitelist estratta dai fatti, per capire
+    // se il problema e' un numero davvero inventato o solo riformattato rispetto alla fonte.
+    const whitelist = numTokens(facts).slice(0, 40).join(", ");
+    return { approved: false, issues: [`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively. [DEBUG allowed was: ${whitelist}]`] };
+  }
 
   const issues: string[] = [];
   const prompt = `You are a strict fact-checking editor. Check the ARTICLE (English and Italian versions) against the FACTS below. Report a problem for each of these:
@@ -635,7 +640,7 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
         review = await reviewArticle(art, c, research);
       }
       if (tooSimilar(art.en.title, recent, 0.55)) throw new Error("duplicate topic");
-      if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 200)}`);
+      if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 900)}`); // DEBUG temporaneo: limite alzato da 200 a 900
       if (dry) {
         result.preview = { source: c, research, review_passed: true, ...art };
         result.created.push({ slug: "(dry run)", title: art.en.title });
