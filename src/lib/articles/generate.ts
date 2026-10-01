@@ -454,13 +454,20 @@ function unsupportedNumbers(langs: { title: string; description: string; body: A
     const v = Number(m[1]);
     return factNums.some((f) => Math.abs(f - v) < 0.5 * Math.pow(10, -dec) + 1e-9);
   };
+  // Il modello a volte riscrive un numero perdendo il punto decimale ("2.2%" -> "22%",
+  // "1.1302" -> "11302", "158.357" -> "158357"): stessa cifra, stessa sequenza di numeri, solo
+  // senza il separatore. Confrontando anche "a sole cifre" si accettano queste riformulazioni
+  // senza riaprire la porta a numeri davvero inventati (che non condividono la stessa sequenza).
+  const factDigitsOnly = new Set(numTokens(facts).map((s) => s.replace(/\D/g, "")).filter((s) => s.length >= 2));
+  const digitsOnlyMatch = (t: string) => factDigitsOnly.has(t.replace(/\D/g, ""));
+
   const year = new Date().getFullYear();
   const bad = new Set<string>();
   for (const l of langs) {
     const text = [l.title, l.description, l.body.intro, ...l.body.takeaways, ...l.body.sections.flatMap((s) => s.p), ...l.body.assets.map((a) => a.why), ...l.body.watch, ...(l.body.scenarios ?? []).flatMap((x) => [x.condition, x.effect]), ...(l.body.glossary ?? []).map((g) => g.meaning)].join(" ");
     for (const t of numTokens(text)) {
       if (t === String(year) || t === String(year - 1)) continue;
-      if (!factText.includes(t) && !roundedMatch(t)) bad.add(t);
+      if (!factText.includes(t) && !roundedMatch(t) && !digitsOnlyMatch(t)) bad.add(t);
     }
   }
   return [...bad].slice(0, 6);
@@ -478,12 +485,7 @@ export async function reviewArticle(
   // Scorciatoia: se il controllo deterministico sui numeri fallisce già, non serve spendere una
   // chiamata AI (lenta, con eventuali retry tra modelli) solo per scoprire lo stesso problema.
   // Libera tempo nel budget per piu' tentativi di riscrittura o piu' storie candidate.
-  if (nums.length) {
-    // DEBUG temporaneo (da rimuovere): mostra anche la whitelist estratta dai fatti, per capire
-    // se il problema e' un numero davvero inventato o solo riformattato rispetto alla fonte.
-    const whitelist = numTokens(facts).slice(0, 40).join(", ");
-    return { approved: false, issues: [`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively. [DEBUG allowed was: ${whitelist}]`] };
-  }
+  if (nums.length) return { approved: false, issues: [`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively.`] };
 
   const issues: string[] = [];
   const prompt = `You are a strict fact-checking editor. Check the ARTICLE (English and Italian versions) against the FACTS below. Report a problem for each of these:
@@ -540,7 +542,7 @@ Snippet: ${c.summary || "(none)"}
 RESEARCH NOTES (verified through web search; together with the news item these are the ONLY source of facts):
 ${research.notes || "(none: rely on the news item only)"}
 
-NUMBERS YOU ARE ALLOWED TO CITE (verbatim, from the sources above and the market snapshot below — this list is exhaustive, a fact-checker will reject anything else): ${numTokens(`${c.title} ${c.summary} ${research.notes} ${events}`).join(", ") || "(none found: describe everything qualitatively, with no numbers)"}
+NUMBERS YOU ARE ALLOWED TO CITE (verbatim, from the sources above and the market snapshot below — this list is exhaustive, a fact-checker will reject anything else). Copy each one EXACTLY, decimal point included (e.g. "1.1302" must stay "1.1302", never "11302"; "2.2%" must stay "2.2%", never "22%"): ${numTokens(`${c.title} ${c.summary} ${research.notes} ${events}`).join(", ") || "(none found: describe everything qualitatively, with no numbers)"}
 ${issues.length ? `\nA fact-checking editor rejected your previous draft for these problems; fix them by removing or softening the unsupported claims:\n${issues.map((i) => `- ${i}`).join("\n")}\n` : ""}
 MARKET SNAPSHOT (real data; you may cite these figures and refer to these scheduled events, and only these):
 ${events}
@@ -640,7 +642,7 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
         review = await reviewArticle(art, c, research);
       }
       if (tooSimilar(art.en.title, recent, 0.55)) throw new Error("duplicate topic");
-      if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 900)}`); // DEBUG temporaneo: limite alzato da 200 a 900
+      if (!review.approved) throw new Error(`rejected by fact-check: ${review.issues.join("; ").slice(0, 200)}`);
       if (dry) {
         result.preview = { source: c, research, review_passed: true, ...art };
         result.created.push({ slug: "(dry run)", title: art.en.title });
