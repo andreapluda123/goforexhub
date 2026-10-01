@@ -474,10 +474,13 @@ export async function reviewArticle(
   research: Research
 ): Promise<{ approved: boolean; issues: string[] }> {
   const facts = `${c.title} ${c.summary} ${research.notes} ${research.extra ?? ""}`;
-  const issues: string[] = [];
   const nums = unsupportedNumbers([article.en, article.it], facts);
-  if (nums.length) issues.push(`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively.`);
+  // Scorciatoia: se il controllo deterministico sui numeri fallisce già, non serve spendere una
+  // chiamata AI (lenta, con eventuali retry tra modelli) solo per scoprire lo stesso problema.
+  // Libera tempo nel budget per piu' tentativi di riscrittura o piu' storie candidate.
+  if (nums.length) return { approved: false, issues: [`Numbers not found in the research facts: ${nums.join(", ")}. Remove them or state the point qualitatively.`] };
 
+  const issues: string[] = [];
   const prompt = `You are a strict fact-checking editor. Check the ARTICLE (English and Italian versions) against the FACTS below. Report a problem for each of these:
 1. A specific fact, number, date, quote or event that is NOT supported by the facts (generic economic reasoning and clearly hedged scenarios are fine).
 2. Investment advice, guarantees, or imperatives to buy/sell.
@@ -531,12 +534,14 @@ Snippet: ${c.summary || "(none)"}
 
 RESEARCH NOTES (verified through web search; together with the news item these are the ONLY source of facts):
 ${research.notes || "(none: rely on the news item only)"}
+
+NUMBERS YOU ARE ALLOWED TO CITE (verbatim, from the sources above and the market snapshot below — this list is exhaustive, a fact-checker will reject anything else): ${numTokens(`${c.title} ${c.summary} ${research.notes} ${events}`).join(", ") || "(none found: describe everything qualitatively, with no numbers)"}
 ${issues.length ? `\nA fact-checking editor rejected your previous draft for these problems; fix them by removing or softening the unsupported claims:\n${issues.map((i) => `- ${i}`).join("\n")}\n` : ""}
 MARKET SNAPSHOT (real data; you may cite these figures and refer to these scheduled events, and only these):
 ${events}
 
 STRICT RULES:
-- Use only facts contained in the news item, research notes and market snapshot. NEVER invent numbers, quotes, dates, levels, prices or outcomes. If a figure is not in the source, describe it qualitatively.
+- Use only facts contained in the news item, research notes and market snapshot. NEVER invent numbers, quotes, dates, levels, prices or outcomes: only the numbers listed above are allowed, verbatim. If a figure is not in that list, describe it qualitatively ("rose sharply", "well above forecast") instead of making one up.
 - Explain transmission mechanisms (e.g. rates -> dollar -> gold) and give conditional scenarios ("if ... then ... could"). Use cautious language ("could", "may", "would typically").
 - Do not give investment advice, do not use imperatives like "buy" or "sell", do not promise results.
 - Do not copy sentences from the source; write in your own words.
