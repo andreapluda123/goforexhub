@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import type { SmcResult } from "./engine";
+import { ROBOTO_BOLD_WOFF_BASE64 } from "./robotoFont";
 
 // Grafico in stile "fasce etichettate" (sfondo chiaro, resistenza/supporto come bande orizzontali
 // con etichetta centrata) per allinearsi allo stile della community, invece delle sottili linee
@@ -48,7 +49,16 @@ function buildSmcChartSvg(r: SmcResult): string {
   const pdhBand = r.chart.pdh && r.chart.pdh <= max && r.chart.pdh >= min ? band(r.chart.pdh, "#fecaca", "#991b1b", `Resistenza ${r.chart.pdh.toFixed(0)}`) : "";
   const pdlBand = r.chart.pdl && r.chart.pdl <= max && r.chart.pdl >= min ? band(r.chart.pdl, "#bbf7d0", "#166534", `Supporto ${r.chart.pdl.toFixed(0)}`) : "";
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, sans-serif">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Roboto, sans-serif">
+    <defs>
+      <style>
+        @font-face {
+          font-family: "Roboto";
+          font-weight: 700;
+          src: url("data:font/woff;base64,${ROBOTO_BOLD_WOFF_BASE64}") format("woff");
+        }
+      </style>
+    </defs>
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />
     <rect x="${padX}" y="${y(r.zone.hi)}" width="${W - 2 * padX}" height="${Math.max(3, y(r.zone.lo) - y(r.zone.hi))}" fill="#93c5fd" opacity="0.35" />
     ${pdhBand}
