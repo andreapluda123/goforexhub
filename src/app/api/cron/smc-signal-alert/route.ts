@@ -1,21 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyze } from "@/lib/smc/engine";
-import { getXauH4, marketClosed } from "@/lib/smc/data";
+import { getXauH1, getXauH4, marketClosed } from "@/lib/smc/data";
 import { sendTelegramMessage } from "@/lib/telegram";
-import { buildSignalCard } from "@/lib/smc/telegramSignal";
-import { setupKey, getSignalState, saveSignalState } from "@/lib/smc/signalState";
+import { buildSignalCard, buildOutcomeMessage, levelsFromResult } from "@/lib/smc/telegramSignal";
+import { setupKey, getSignalState, saveSignalState, type SignalState } from "@/lib/smc/signalState";
+import { advanceTrade } from "@/lib/smc/tradeTracker";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const STATE_ID = "XAUUSD_H4";
+const HOUR = 3600 * 1000;
 
-// Controllo frequente (chiamato ogni 30 min da un cron ESTERNO, non da Vercel Cron — vedi nota
-// nella conversazione: il piano Hobby non supporta cron interne più che giornaliere).
-// Manda un segnale compatto SOLO in due casi, per non ripetere lo stesso setup ogni 30 minuti:
-//   1. Appare un setup nuovo/diverso dall'ultimo segnalato.
-//   2. Il prezzo raggiunge la zona di un setup già segnalato (l'ordine limite scatterebbe ora).
-// In tutti gli altri casi (stesso setup, entry già notificata, o nessun setup) non manda nulla.
+// "2026-09-30 18:00 UTC" -> ms
+function parseValidUntil(s: string): number | null {
+  const t = Date.parse(s.replace(" UTC", "Z").replace(" ", "T"));
+  return Number.isFinite(t) ? t : null;
+}
+
+// Controllo frequente (chiamato ogni 30 min da un cron ESTERNO, non da Vercel Cron: il piano
+// Hobby non supporta cron interne più che giornaliere). Due fasi:
+//   1. Se c'è un trade segnalato ancora aperto, lo segue con le candele H1 e comunica: entry
+//      eseguito, TP1 preso (+pips), TP2 preso (+pips), stop loss preso (-pips) o ordine scaduto.
+//   2. Se non c'è nessun trade aperto, cerca un setup nuovo (H4) e manda la card del segnale.
+// Lo stesso setup non viene mai rimandato (la chiave resta nello stato anche a trade chiuso).
 //   Authorization: Bearer $CRON_SECRET (stesso schema delle altre cron)
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -28,37 +36,51 @@ export async function GET(req: NextRequest) {
 
   if (marketClosed()) return NextResponse.json({ sent: false, closed: true });
 
-  const candles = await getXauH4();
-  if (!candles) return NextResponse.json({ error: "data unavailable" }, { status: 502 });
-  const last = candles[candles.length - 1];
-  if (Date.now() - last.t > 8 * 3600 * 1000) return NextResponse.json({ error: "stale data" }, { status: 502 });
-
-  const result = analyze(candles);
-  if ("error" in result || result.atr < 2) return NextResponse.json({ sent: false, noSetup: true });
-
-  const key = setupKey(result);
-  const priceInZone = result.plan.type === "market";
-
   try {
+    const now = Date.now();
     const state = await getSignalState(STATE_ID);
 
-    if (!state || state.setup_key !== key) {
-      // Setup nuovo (o diverso dall'ultimo segnalato): si salva PRIMA lo stato e poi si invia, così
-      // se il salvataggio fallisce non parte nessun messaggio (meglio perdere un segnale che
-      // rimandarlo ogni 30 minuti).
-      await saveSignalState(STATE_ID, { setup_key: key, entry_notified: priceInZone });
-      await sendTelegramMessage(token, chatId, buildSignalCard(result, "🔔 Nuovo setup individuato"));
-      return NextResponse.json({ sent: true, reason: "new_setup" });
+    // ---- Fase 1: trade aperto ----
+    if (state && state.phase !== "closed") {
+      const h1 = await getXauH1();
+      if (!h1) return NextResponse.json({ error: "data unavailable" }, { status: 502 });
+      const { state: next, events } = advanceTrade(state, h1, now);
+      if (events.length) {
+        // Stato salvato PRIMA dell'invio: se il salvataggio fallisce non parte nulla (niente doppioni).
+        await saveSignalState(STATE_ID, next);
+        for (const e of events) await sendTelegramMessage(token, chatId, buildOutcomeMessage(e, next));
+      }
+      return NextResponse.json({ sent: events.length > 0, tracking: next.phase, events });
     }
 
-    if (!state.entry_notified && priceInZone) {
-      // Stesso setup di prima, ma il prezzo è appena entrato nella zona: l'ordine scatterebbe ora.
-      await saveSignalState(STATE_ID, { setup_key: key, entry_notified: true });
-      await sendTelegramMessage(token, chatId, buildSignalCard(result, "🎯 Prezzo in zona — ordine attivo"));
-      return NextResponse.json({ sent: true, reason: "entry_reached" });
-    }
+    // ---- Fase 2: nessun trade aperto, cerca un setup nuovo ----
+    const candles = await getXauH4();
+    if (!candles) return NextResponse.json({ error: "data unavailable" }, { status: 502 });
+    const last = candles[candles.length - 1];
+    if (now - last.t > 8 * HOUR) return NextResponse.json({ error: "stale data" }, { status: 502 });
 
-    return NextResponse.json({ sent: false, reason: "already_notified" });
+    const result = analyze(candles);
+    if ("error" in result || result.atr < 2) return NextResponse.json({ sent: false, noSetup: true });
+
+    const key = setupKey(result);
+    if (state && state.setup_key === key) return NextResponse.json({ sent: false, reason: "already_notified" });
+
+    const levels = levelsFromResult(result);
+    const active = result.plan.type === "market"; // prezzo già nella zona: entry eseguito subito
+    const fresh: SignalState = {
+      setup_key: key,
+      ...levels,
+      phase: active ? "active" : "pending",
+      tp1_hit: false,
+      // Candela H1 corrente: si salta (non si sa cosa è successo prima dell'ingresso), il controllo parte dalla successiva.
+      activated_at: active ? now - (now % HOUR) : null,
+      sent_at: now,
+      valid_until: parseValidUntil(result.plan.validUntil),
+    };
+    // Stato salvato PRIMA dell'invio: meglio perdere un segnale che rimandarlo ogni 30 minuti.
+    await saveSignalState(STATE_ID, fresh);
+    await sendTelegramMessage(token, chatId, buildSignalCard(levels, active ? "🎯 Setup attivo — prezzo in zona" : "🔔 Nuovo setup individuato"));
+    return NextResponse.json({ sent: true, reason: "new_setup", phase: fresh.phase });
   } catch (e) {
     console.error("smc-signal-alert failed:", e);
     return NextResponse.json({ sent: false, error: e instanceof Error ? e.message : "error" }, { status: 503 });

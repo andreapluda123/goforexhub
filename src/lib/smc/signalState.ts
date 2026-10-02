@@ -9,20 +9,34 @@ export function setupKey(r: SmcResult): string {
   return `${r.dir}|${f(r.plan.entry)}|${f(r.plan.sl)}|${f(r.plan.tp)}`;
 }
 
-type State = { setup_key: string; entry_notified: boolean };
+export type SignalState = {
+  setup_key: string;
+  dir: "long" | "short";
+  entry: number;
+  sl: number;
+  tp1: number | null;
+  tp2: number;
+  phase: "pending" | "active" | "closed";
+  tp1_hit: boolean;
+  activated_at: number | null;
+  sent_at: number;
+  valid_until: number | null;
+};
+
+const COLUMNS = "setup_key, dir, entry, sl, tp1, tp2, phase, tp1_hit, activated_at, sent_at, valid_until";
 
 // Entrambe le funzioni lanciano un errore se Supabase non risponde o la tabella non esiste:
 // il chiamante deve NON inviare nulla in quel caso, altrimenti senza stato ogni controllo
 // ogni 30 minuti sembrerebbe un "setup nuovo" e rimanderebbe lo stesso segnale all'infinito.
-export async function getSignalState(id: string): Promise<State | null> {
+export async function getSignalState(id: string): Promise<SignalState | null> {
   const admin = createAdminClient();
   if (!admin) throw new Error("supabase admin client not configured");
-  const { data, error } = await admin.from("smc_signal_state").select("setup_key, entry_notified").eq("id", id).maybeSingle();
+  const { data, error } = await admin.from("smc_signal_state").select(COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`signal state read failed: ${error.message}`);
-  return data ?? null;
+  return (data as SignalState | null) ?? null;
 }
 
-export async function saveSignalState(id: string, state: State): Promise<void> {
+export async function saveSignalState(id: string, state: SignalState): Promise<void> {
   const admin = createAdminClient();
   if (!admin) throw new Error("supabase admin client not configured");
   const { error } = await admin.from("smc_signal_state").upsert({ id, ...state, updated_at: new Date().toISOString() });
