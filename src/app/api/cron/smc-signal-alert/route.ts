@@ -37,22 +37,30 @@ export async function GET(req: NextRequest) {
   if ("error" in result || result.atr < 2) return NextResponse.json({ sent: false, noSetup: true });
 
   const key = setupKey(result);
-  const state = await getSignalState(STATE_ID);
   const priceInZone = result.plan.type === "market";
 
-  if (!state || state.setup_key !== key) {
-    // Setup nuovo (o diverso dall'ultimo segnalato): notifica subito.
-    await sendTelegramMessage(token, chatId, buildSignalCard(result, "🔔 Nuovo setup individuato"));
-    await saveSignalState(STATE_ID, { setup_key: key, entry_notified: priceInZone });
-    return NextResponse.json({ sent: true, reason: "new_setup" });
-  }
+  try {
+    const state = await getSignalState(STATE_ID);
 
-  if (!state.entry_notified && priceInZone) {
-    // Stesso setup di prima, ma il prezzo è appena entrato nella zona: l'ordine scatterebbe ora.
-    await sendTelegramMessage(token, chatId, buildSignalCard(result, "🎯 Prezzo in zona — ordine attivo"));
-    await saveSignalState(STATE_ID, { setup_key: key, entry_notified: true });
-    return NextResponse.json({ sent: true, reason: "entry_reached" });
-  }
+    if (!state || state.setup_key !== key) {
+      // Setup nuovo (o diverso dall'ultimo segnalato): si salva PRIMA lo stato e poi si invia, così
+      // se il salvataggio fallisce non parte nessun messaggio (meglio perdere un segnale che
+      // rimandarlo ogni 30 minuti).
+      await saveSignalState(STATE_ID, { setup_key: key, entry_notified: priceInZone });
+      await sendTelegramMessage(token, chatId, buildSignalCard(result, "🔔 Nuovo setup individuato"));
+      return NextResponse.json({ sent: true, reason: "new_setup" });
+    }
 
-  return NextResponse.json({ sent: false, reason: "already_notified" });
+    if (!state.entry_notified && priceInZone) {
+      // Stesso setup di prima, ma il prezzo è appena entrato nella zona: l'ordine scatterebbe ora.
+      await saveSignalState(STATE_ID, { setup_key: key, entry_notified: true });
+      await sendTelegramMessage(token, chatId, buildSignalCard(result, "🎯 Prezzo in zona — ordine attivo"));
+      return NextResponse.json({ sent: true, reason: "entry_reached" });
+    }
+
+    return NextResponse.json({ sent: false, reason: "already_notified" });
+  } catch (e) {
+    console.error("smc-signal-alert failed:", e);
+    return NextResponse.json({ sent: false, error: e instanceof Error ? e.message : "error" }, { status: 503 });
+  }
 }
