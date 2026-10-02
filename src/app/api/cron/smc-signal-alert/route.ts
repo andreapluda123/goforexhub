@@ -49,8 +49,13 @@ export async function GET(req: NextRequest) {
     if (state && state.phase !== "closed") {
       const h1 = await getXauH1();
       if (!h1) return NextResponse.json({ error: "data unavailable" }, { status: 502 });
-      const { state: next, events } = advanceTrade(state, h1, now);
-      if (dry) return NextResponse.json({ dry: true, tracking: next.phase, events, messages: events.map((e) => buildOutcomeMessage(e, next, orderTypeOf(next.setup_key))) });
+      // Migrazione una tantum: i segnali salvati prima che la chiave portasse il tipo d'ordine
+      // (limit|market) e ancora in attesa erano per forza ordini limite.
+      const legacy = !/^(limit|market)\|/.test(state.setup_key);
+      const current: SignalState = legacy ? { ...state, setup_key: `${state.phase === "pending" ? "limit" : "market"}|${state.setup_key}` } : state;
+      const { state: next, events } = advanceTrade(current, h1, now);
+      if (dry) return NextResponse.json({ dry: true, tracking: next.phase, orderType: orderTypeOf(next.setup_key), state: next, events, messages: events.map((e) => buildOutcomeMessage(e, next, orderTypeOf(next.setup_key))) });
+      if (legacy && !events.length) await saveSignalState(STATE_ID, next);
       if (events.length) {
         // Stato salvato PRIMA dell'invio: se il salvataggio fallisce non parte nulla (niente doppioni).
         await saveSignalState(STATE_ID, next);
