@@ -3,7 +3,7 @@ import { analyze } from "@/lib/smc/engine";
 import { getXauH1, getXauH4, marketClosed } from "@/lib/smc/data";
 import { sendTelegramMessage } from "@/lib/telegram";
 import { buildSignalCard, buildOutcomeMessage, levelsFromResult } from "@/lib/smc/telegramSignal";
-import { setupKey, getSignalState, saveSignalState, type SignalState } from "@/lib/smc/signalState";
+import { setupKey, orderTypeOf, getSignalState, saveSignalState, type SignalState } from "@/lib/smc/signalState";
 import { advanceTrade } from "@/lib/smc/tradeTracker";
 
 export const dynamic = "force-dynamic";
@@ -50,11 +50,11 @@ export async function GET(req: NextRequest) {
       const h1 = await getXauH1();
       if (!h1) return NextResponse.json({ error: "data unavailable" }, { status: 502 });
       const { state: next, events } = advanceTrade(state, h1, now);
-      if (dry) return NextResponse.json({ dry: true, tracking: next.phase, events, messages: events.map((e) => buildOutcomeMessage(e, next)) });
+      if (dry) return NextResponse.json({ dry: true, tracking: next.phase, events, messages: events.map((e) => buildOutcomeMessage(e, next, orderTypeOf(next.setup_key))) });
       if (events.length) {
         // Stato salvato PRIMA dell'invio: se il salvataggio fallisce non parte nulla (niente doppioni).
         await saveSignalState(STATE_ID, next);
-        for (const e of events) await sendTelegramMessage(token, chatId, buildOutcomeMessage(e, next));
+        for (const e of events) await sendTelegramMessage(token, chatId, buildOutcomeMessage(e, next, orderTypeOf(next.setup_key)));
       }
       return NextResponse.json({ sent: events.length > 0, tracking: next.phase, events });
     }
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
       sent_at: now,
       valid_until: parseValidUntil(result.plan.validUntil),
     };
-    const card = buildSignalCard(levels, active ? "🎯 Setup attivo — prezzo in zona" : "🔔 Nuovo setup individuato");
+    const card = buildSignalCard(levels, result.plan.type, active ? "🎯 Setup attivo — ingresso a mercato" : "🔔 Nuovo setup individuato");
     if (dry) {
       await saveSignalState(`${STATE_ID}_TEST`, { ...fresh, phase: "closed" });
       return NextResponse.json({ dry: true, wouldSend: card, phase: fresh.phase, state: fresh });

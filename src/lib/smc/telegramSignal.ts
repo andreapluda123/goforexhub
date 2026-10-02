@@ -1,5 +1,6 @@
 import type { SmcResult } from "./engine";
 import type { TrackEvent } from "./tradeTracker";
+import type { OrderType } from "./signalState";
 
 // Sull'oro 1 pip = 0,10$ (convenzione dei canali di segnali: 17$ di movimento = 170 pips).
 const PIP_SIZE = 0.1;
@@ -25,20 +26,25 @@ export function levelsFromResult(r: SmcResult): SignalLevels {
   return { dir: r.dir, entry: r.plan.entry, sl: r.plan.sl, tp1, tp2 };
 }
 
-// Card compatta in stile "segnale" (SELL/BUY, TP1/TP2, SL).
-export function buildSignalCard(l: SignalLevels, headline: string): string {
-  const side = l.dir === "long" ? "BUY" : "SELL";
+// Nome dell'operazione: "SELL LIMIT"/"BUY LIMIT" per gli ordini pendenti, "SELL"/"BUY" per l'ingresso a mercato.
+const label = (l: SignalLevels, type: OrderType) => `${l.dir === "long" ? "BUY" : "SELL"}${type === "limit" ? " LIMIT" : ""}`;
+
+// Card compatta in stile "segnale" (SELL LIMIT / BUY LIMIT oppure SELL / BUY a mercato, TP1/TP2, SL).
+export function buildSignalCard(l: SignalLevels, type: OrderType, headline: string, withHow = true): string {
   const tps = l.tp1 !== null ? `TP 1 : ${f2(l.tp1)}\nTP 2 : ${f2(l.tp2)}` : `TP : ${f2(l.tp2)}`;
-  return `${headline}\n\nXAUUSD ${side} ${f2(l.entry)}\n\n${tps}\n\nSL : ${f2(l.sl)}`;
+  const how =
+    type === "limit"
+      ? `📌 Ordine pendente: inserisci un ${label(l, type)} a ${f2(l.entry)}, non entrare a mercato.`
+      : "⚡ Ingresso a mercato: prezzo già in zona, si entra subito.";
+  return `${headline}\n\nXAUUSD ${label(l, type)} ${f2(l.entry)}\n\n${tps}\n\nSL : ${f2(l.sl)}${withHow ? `\n\n${how}` : ""}`;
 }
 
 // Messaggi di esito: entry eseguito, TP presi (+ pips dall'ingresso), stop preso (- pips), ordine scaduto.
-export function buildOutcomeMessage(event: TrackEvent, l: SignalLevels): string {
-  const side = l.dir === "long" ? "BUY" : "SELL";
-  const tag = `XAUUSD ${side} ${f2(l.entry)}`;
+export function buildOutcomeMessage(event: TrackEvent, l: SignalLevels, type: OrderType): string {
+  const tag = `XAUUSD ${label(l, type)} ${f2(l.entry)}`;
   switch (event) {
     case "entry":
-      return buildSignalCard(l, "🎯 Prezzo in zona — ordine attivo");
+      return buildSignalCard(l, type, `🎯 ${label(l, type)} eseguito — ordine attivo`, false);
     case "tp1":
       return `${tag}\n\n✅ TP 1 preso + ${pips(l.tp1 ?? l.tp2, l.entry)} pips`;
     case "tp2":

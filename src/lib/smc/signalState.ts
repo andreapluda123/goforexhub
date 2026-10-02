@@ -6,7 +6,16 @@ import type { SmcResult } from "./engine";
 // cambiato. Arrotondato a 2 decimali per non far scattare un "nuovo setup" per rumore in centesimi.
 export function setupKey(r: SmcResult): string {
   const f = (n: number) => n.toFixed(2);
-  return `${r.dir}|${f(r.plan.entry)}|${f(r.plan.sl)}|${f(r.plan.tp)}`;
+  return `${r.plan.type}|${r.dir}|${f(r.plan.entry)}|${f(r.plan.sl)}|${f(r.plan.tp)}`;
+}
+
+export type OrderType = "limit" | "market";
+
+// Il tipo d'ordine (limit = ordine pendente, market = ingresso a mercato) vive nel prefisso della
+// chiave del setup, cosi' non serve una colonna in piu' sul database. Le chiavi senza prefisso
+// (salvate prima di questa modifica) erano setup a mercato.
+export function orderTypeOf(setupKeyValue: string): OrderType {
+  return setupKeyValue.startsWith("limit|") ? "limit" : "market";
 }
 
 export type SignalState = {
