@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
       sent_at: now,
       valid_until: parseValidUntil(result.plan.validUntil),
     };
-    const card = buildSignalCard(levels, result.plan.type, active ? "🎯 Setup attivo — ingresso a mercato" : "🔔 Nuovo setup individuato");
+    const card = buildSignalCard(levels, result.plan.type);
     if (dry) {
       await saveSignalState(`${STATE_ID}_TEST`, { ...fresh, phase: "closed" });
       return NextResponse.json({ dry: true, wouldSend: card, phase: fresh.phase, state: fresh });

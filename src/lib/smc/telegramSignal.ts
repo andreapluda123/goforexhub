@@ -29,22 +29,19 @@ export function levelsFromResult(r: SmcResult): SignalLevels {
 // Nome dell'operazione: "SELL LIMIT"/"BUY LIMIT" per gli ordini pendenti, "SELL"/"BUY" per l'ingresso a mercato.
 const label = (l: SignalLevels, type: OrderType) => `${l.dir === "long" ? "BUY" : "SELL"}${type === "limit" ? " LIMIT" : ""}`;
 
-// Card compatta in stile "segnale" (SELL LIMIT / BUY LIMIT oppure SELL / BUY a mercato, TP1/TP2, SL).
-export function buildSignalCard(l: SignalLevels, type: OrderType, headline: string, withHow = true): string {
+// Segnale pulito: solo il nome dell'operazione (SELL LIMIT / BUY LIMIT per gli ordini pendenti,
+// SELL / BUY per l'ingresso a mercato), l'entry, i target e lo stop. Nessun'altra riga.
+export function buildSignalCard(l: SignalLevels, type: OrderType): string {
   const tps = l.tp1 !== null ? `TP 1 : ${f2(l.tp1)}\nTP 2 : ${f2(l.tp2)}` : `TP : ${f2(l.tp2)}`;
-  const how =
-    type === "limit"
-      ? `📌 Ordine pendente: inserisci un ${label(l, type)} a ${f2(l.entry)}, non entrare a mercato.`
-      : "⚡ Ingresso a mercato: prezzo già in zona, si entra subito.";
-  return `${headline}\n\nXAUUSD ${label(l, type)} ${f2(l.entry)}\n\n${tps}\n\nSL : ${f2(l.sl)}${withHow ? `\n\n${how}` : ""}`;
+  return `XAUUSD ${label(l, type)} ${f2(l.entry)}\n\n${tps}\n\nSL : ${f2(l.sl)}`;
 }
 
-// Messaggi di esito: entry eseguito, TP presi (+ pips dall'ingresso), stop preso (- pips), ordine scaduto.
+// Messaggi di esito, brevi: ordine eseguito, TP presi (+ pips dall'ingresso), stop preso (- pips), ordine scaduto.
 export function buildOutcomeMessage(event: TrackEvent, l: SignalLevels, type: OrderType): string {
   const tag = `XAUUSD ${label(l, type)} ${f2(l.entry)}`;
   switch (event) {
     case "entry":
-      return buildSignalCard(l, type, `🎯 ${label(l, type)} eseguito — ordine attivo`, false);
+      return `${tag}\n\n🎯 Ordine eseguito`;
     case "tp1":
       return `${tag}\n\n✅ TP 1 preso + ${pips(l.tp1 ?? l.tp2, l.entry)} pips`;
     case "tp2":
@@ -52,6 +49,6 @@ export function buildOutcomeMessage(event: TrackEvent, l: SignalLevels, type: Or
     case "sl":
       return `${tag}\n\n❌ Stop loss preso - ${pips(l.sl, l.entry)} pips in loss`;
     case "cancel":
-      return `${tag}\n\n⚪ Ordine non eseguito entro la validità: setup annullato, cancella l'ordine pendente.`;
+      return `${tag}\n\n⚪ Ordine non eseguito, annullato`;
   }
 }
