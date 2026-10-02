@@ -25,6 +25,9 @@ function parseValidUntil(s: string): number | null {
 //   2. Se non c'è nessun trade aperto, cerca un setup nuovo (H4) e manda la card del segnale.
 // Lo stesso setup non viene mai rimandato (la chiave resta nello stato anche a trade chiuso).
 //   Authorization: Bearer $CRON_SECRET (stesso schema delle altre cron)
+//   ?dry=1  fa tutto (legge lo stato, analizza, prepara i messaggi) ma NON invia nulla a Telegram e
+//           NON tocca lo stato reale: scrive solo una riga di prova (id XAUUSD_H4_TEST) per
+//           verificare che la tabella accetti le scritture.
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
@@ -36,6 +39,8 @@ export async function GET(req: NextRequest) {
 
   if (marketClosed()) return NextResponse.json({ sent: false, closed: true });
 
+  const dry = req.nextUrl.searchParams.get("dry") === "1";
+
   try {
     const now = Date.now();
     const state = await getSignalState(STATE_ID);
@@ -45,6 +50,7 @@ export async function GET(req: NextRequest) {
       const h1 = await getXauH1();
       if (!h1) return NextResponse.json({ error: "data unavailable" }, { status: 502 });
       const { state: next, events } = advanceTrade(state, h1, now);
+      if (dry) return NextResponse.json({ dry: true, tracking: next.phase, events, messages: events.map((e) => buildOutcomeMessage(e, next)) });
       if (events.length) {
         // Stato salvato PRIMA dell'invio: se il salvataggio fallisce non parte nulla (niente doppioni).
         await saveSignalState(STATE_ID, next);
@@ -77,9 +83,14 @@ export async function GET(req: NextRequest) {
       sent_at: now,
       valid_until: parseValidUntil(result.plan.validUntil),
     };
+    const card = buildSignalCard(levels, active ? "🎯 Setup attivo — prezzo in zona" : "🔔 Nuovo setup individuato");
+    if (dry) {
+      await saveSignalState(`${STATE_ID}_TEST`, { ...fresh, phase: "closed" });
+      return NextResponse.json({ dry: true, wouldSend: card, phase: fresh.phase, state: fresh });
+    }
     // Stato salvato PRIMA dell'invio: meglio perdere un segnale che rimandarlo ogni 30 minuti.
     await saveSignalState(STATE_ID, fresh);
-    await sendTelegramMessage(token, chatId, buildSignalCard(levels, active ? "🎯 Setup attivo — prezzo in zona" : "🔔 Nuovo setup individuato"));
+    await sendTelegramMessage(token, chatId, card);
     return NextResponse.json({ sent: true, reason: "new_setup", phase: fresh.phase });
   } catch (e) {
     console.error("smc-signal-alert failed:", e);
