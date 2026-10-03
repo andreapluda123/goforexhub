@@ -5,8 +5,8 @@ import type { Candle } from "./engine";
 // TTL diverso per intervallo: l'H1 serve reattivo per chi genera un'analisi sul sito; l'H4 forma
 // una nuova candela solo ogni 4 ore, quindi una cache più lunga non perde nulla e taglia parecchio
 // il consumo di quota (rilevante ora che H4 è interrogato anche da due cron automatiche).
-const TTL_MS: Record<string, number> = { "1h": 5 * 60 * 1000, "4h": 20 * 60 * 1000 };
-const caches: Record<string, { at: number; candles: Candle[] } | null> = { "1h": null, "4h": null };
+const TTL_MS: Record<string, number> = { "1h": 5 * 60 * 1000, "4h": 20 * 60 * 1000, "1day": 60 * 60 * 1000, "1week": 6 * 60 * 60 * 1000 };
+const caches: Record<string, { at: number; candles: Candle[] } | null> = { "1h": null, "4h": null, "1day": null, "1week": null };
 
 async function fetchOnce(key: string, interval: string): Promise<{ candles: Candle[] | null; quotaExceeded: boolean }> {
   const url = `https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${interval}&outputsize=320&timezone=UTC&apikey=${key}`;
@@ -24,7 +24,7 @@ async function fetchOnce(key: string, interval: string): Promise<{ candles: Cand
   return { candles, quotaExceeded: false };
 }
 
-async function getXau(interval: "1h" | "4h"): Promise<Candle[] | null> {
+async function getXau(interval: "1h" | "4h" | "1day" | "1week"): Promise<Candle[] | null> {
   const key = process.env.TWELVEDATA_API_KEY;
   if (!key) return null;
   const cache = caches[interval];
@@ -51,6 +51,15 @@ export function getXauH1(): Promise<Candle[] | null> {
 
 export function getXauH4(): Promise<Candle[] | null> {
   return getXau("4h");
+}
+
+// Candele giornaliere (analisi settimanale) e settimanali (analisi mensile).
+export function getXauD1(): Promise<Candle[] | null> {
+  return getXau("1day");
+}
+
+export function getXauW1(): Promise<Candle[] | null> {
+  return getXau("1week");
 }
 
 // Il mercato dell'oro è chiuso dal venerdì ~22:00 UTC alla domenica ~22:00 UTC.

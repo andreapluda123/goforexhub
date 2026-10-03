@@ -147,7 +147,12 @@ function structure(cs: Candle[], n: number) {
 
 // ---------- analisi principale ----------
 
-export function analyze(all: Candle[]): SmcResult | { error: string } {
+// Timeframe delle candele passate ad analyze(): H1/H4 (intraday) mantengono il comportamento originale;
+// D1/W1 (analisi settimanale/mensile) non hanno un "range asiatico" e una validita' di 9 ore non avrebbe senso.
+export type Timeframe = "H1" | "H4" | "D1" | "W1";
+const VALID_MS: Record<Timeframe, number> = { H1: 9 * 3600000, H4: 9 * 3600000, D1: 3 * 86400000, W1: 21 * 86400000 };
+
+export function analyze(all: Candle[], tf: Timeframe = "H1"): SmcResult | { error: string } {
   const cs = all.slice(-300);
   if (cs.length < 80) return { error: "not enough data" };
   const atrs = atrSeries(cs);
@@ -185,7 +190,8 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
   const pdl = prev.length ? Math.min(...prev.map((c) => c.l)) : null;
   const hourOf = (t: number) => new Date(t).getUTCHours();
   const asiaDay = hourOf(cs[N - 1].t) >= 6 ? lastDay : prevDayStr;
-  const asia = cs.filter((c) => dayOf(c.t) === asiaDay && hourOf(c.t) < 6);
+  const intraday = tf === "H1" || tf === "H4";
+  const asia = intraday ? cs.filter((c) => dayOf(c.t) === asiaDay && hourOf(c.t) < 6) : [];
   const asiaH = asia.length ? Math.max(...asia.map((c) => c.h)) : null;
   const asiaL = asia.length ? Math.min(...asia.map((c) => c.l)) : null;
 
@@ -396,7 +402,7 @@ export function analyze(all: Candle[]): SmcResult | { error: string } {
       tp,
       risk,
       rr: 2,
-      validUntil: fmtUtc(lastT + 9 * 3600000),
+      validUntil: fmtUtc(lastT + VALID_MS[tf]),
       invalidation: sl,
     },
     target,

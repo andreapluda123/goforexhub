@@ -30,6 +30,17 @@ async function callGemini(prompt: string): Promise<string> {
   throw lastErr;
 }
 
+export type AnalysisKind = "daily" | "weekly" | "monthly";
+
+// Cosa cambia nel testo tra le tre analisi: l'orizzonte dei scenari, il grafico di riferimento e come si
+// chiamano i livelli "precedenti" (con candele giornaliere il PDH/PDL e' il giorno prima, con quelle
+// settimanali e' la settimana prima).
+const KIND: Record<AnalysisKind, { header: string; role: string; horizon: string; chart: string; prev: string }> = {
+  daily: { header: "📊 ANALISI GIORNALIERA XAUUSD 🔥", role: "ogni mattina scrive l'analisi giornaliera", horizon: "di oggi", chart: "grafico H4", prev: "di ieri" },
+  weekly: { header: "📊 ANALISI SETTIMANALE XAUUSD 🔥", role: "ogni lunedi' mattina scrive l'analisi settimanale", horizon: "della settimana che inizia", chart: "grafico giornaliero", prev: "del giorno precedente" },
+  monthly: { header: "📊 ANALISI MENSILE XAUUSD 🔥", role: "il primo giorno di borsa del mese scrive l'analisi mensile", horizon: "del mese che inizia", chart: "grafico settimanale", prev: "della settimana precedente" },
+};
+
 // Sceneggiatura di riferimento (voce della community): usata come esempio di tono/struttura per
 // Gemini, MAI come fonte di numeri. Tenerla qui invece che nel prompt inline rende più facile
 // aggiornarla in futuro se lo stile della community cambia.
@@ -47,14 +58,15 @@ Se invece GOLD perde 4100 con decisione, il prossimo supporto da monitorare dive
 
 🥇 Dopo un movimento così aggressivo, niente FOMO e niente rincorse. Zona → Reazione → Conferma → Esecuzione. 🎯`;
 
-function factSheet(r: SmcResult, d: Described): string {
+function factSheet(r: SmcResult, d: Described, kind: AnalysisKind): string {
   const lq = r.liquidity;
+  const prev = KIND[kind].prev;
   const lines = [
     `Direzione del bias: ${r.dir === "long" ? "rialzista (long)" : "ribassista (short)"}`,
     `Prezzo attuale: ${r.price.toFixed(2)}`,
     `Solidità del setup: ${d.quality} (${r.score}/6 controlli)`,
-    lq.pdh ? `Massimo di ieri (PDH, livello di liquidità/resistenza): ${lq.pdh.toFixed(2)}` : "",
-    lq.pdl ? `Minimo di ieri (PDL, livello di liquidità/supporto): ${lq.pdl.toFixed(2)}` : "",
+    lq.pdh ? `Massimo ${prev} (livello di liquidità/resistenza): ${lq.pdh.toFixed(2)}` : "",
+    lq.pdl ? `Minimo ${prev} (livello di liquidità/supporto): ${lq.pdl.toFixed(2)}` : "",
     lq.asiaH && lq.asiaL ? `Range asiatico: ${lq.asiaL.toFixed(2)}–${lq.asiaH.toFixed(2)}` : "",
     `Zona operativa (area d'interesse, ${r.zone.kind}): ${r.zone.lo.toFixed(2)}–${r.zone.hi.toFixed(2)}`,
     `Tipo di ordine pianificato: ${r.plan.type === "market" ? "ingresso a mercato" : r.dir === "long" ? "Buy Limit" : "Sell Limit"}`,
@@ -68,8 +80,9 @@ function factSheet(r: SmcResult, d: Described): string {
   return lines.join("\n");
 }
 
-function buildPrompt(r: SmcResult, d: Described): string {
-  return `Sei un trader discrezionale che ogni mattina scrive l'analisi giornaliera su XAUUSD (oro) per la sua community VIP su Telegram, in italiano.
+function buildPrompt(r: SmcResult, d: Described, kind: AnalysisKind): string {
+  const k = KIND[kind];
+  return `Sei un trader discrezionale che ${k.role} su XAUUSD (oro) per la sua community VIP su Telegram, in italiano. Guardi il ${k.chart}.
 
 STILE DI RIFERIMENTO (imita tono, struttura a scenari ed emoji, MA NON copiare i numeri, sono di un altro giorno):
 """
@@ -78,10 +91,12 @@ ${STYLE_EXAMPLE}
 
 FATTI VERI DI OGGI (unica fonte di numeri: non inventare NESSUN livello che non sia qui elencato o derivabile da qui):
 """
-${factSheet(r, d)}
+${factSheet(r, d, kind)}
 """
 
 Scrivi il post di oggi. Regole:
+- Apri con questa intestazione esatta, sulla prima riga: ${k.header}
+- Gli scenari e i livelli sono per l'orizzonte ${k.horizon}: ragiona e scrivi su quell'orizzonte, non su un'unica seduta.
 - Italiano naturale, da trader esperto che argomenta perché guarda quei livelli, non un elenco freddo.
 - Usa la struttura "scenario rialzista" / "scenario ribassista" con la logica: uno scenario è la conferma del bias (tenuta della zona operativa verso entry/target/take profit), l'altro è l'invalidazione (rottura verso lo stop loss/il livello di liquidità opposto).
 - Massimo 800 caratteri totali, spazi inclusi (regola rigida, non sforare). Vai dritto al punto, frasi brevi.
@@ -98,8 +113,8 @@ Scrivi solo il testo del post, senza introduzioni tue.`;
 // Trasforma i dati deterministici dell'analisi in un post naturale, in stile "trader discrezionale",
 // via Gemini. Se la generazione fallisce (quota, timeout, chiave assente), il chiamante deve avere
 // un fallback: qui si propaga l'errore.
-export async function generateNarrative(r: SmcResult, d: Described): Promise<string> {
-  const text = await callGemini(buildPrompt(r, d));
+export async function generateNarrative(r: SmcResult, d: Described, kind: AnalysisKind = "daily"): Promise<string> {
+  const text = await callGemini(buildPrompt(r, d, kind));
   // Taglio di sicurezza: anche se il modello sfora il limite richiesto, il caption di Telegram
   // ha un tetto fisso di 1024 caratteri (qui si lascia margine per il disclaimer aggiunto dopo).
   // Si taglia all'ultima frase/paragrafo completo prima del limite, non a metà parola.

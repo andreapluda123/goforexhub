@@ -51,7 +51,7 @@ const MONTHS_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set"
 
 // Grafico in stile "TradingView": sfondo chiaro, griglia sottile, asse prezzi a destra e asse
 // tempo in basso, fasce di supporto/resistenza etichettate in stile community sovrapposte.
-function buildSmcChartSvg(r: SmcResult): string {
+function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
   const cs = r.chart.candles;
   const W = 1200;
   const H = 620;
@@ -95,7 +95,9 @@ function buildSmcChartSvg(r: SmcResult): string {
   const timeAxis = Array.from({ length: tickCount }, (_, k) => {
     const idx = Math.round((k / (tickCount - 1)) * (cs.length - 1));
     const d = new Date(cs[idx].t);
-    const label = `${d.getUTCDate()} ${MONTHS_IT[d.getUTCMonth()]}`;
+    // Su periodi lunghi (grafico settimanale, ~1,5 anni) giorno+mese non bastano: si aggiunge l'anno.
+    const long = cs[cs.length - 1].t - cs[0].t > 200 * 86400000;
+    const label = long ? `${MONTHS_IT[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}` : `${d.getUTCDate()} ${MONTHS_IT[d.getUTCMonth()]}`;
     return `
       <line x1="${x(idx)}" x2="${x(idx)}" y1="${padT}" y2="${H - padB}" stroke="#f4f5f6" stroke-width="1" />
       ${textPath(label, x(idx), H - padB + 20, 14, "#5b6572", "middle")}
@@ -144,13 +146,13 @@ function buildSmcChartSvg(r: SmcResult): string {
     ${inlineLevel(r.plan.tp, "#16a34a", `TP ${r.plan.tp.toFixed(0)}`)}
     <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="#e4e6e8" stroke-width="1" />
     <rect x="12" y="10" width="150" height="26" fill="#ffffff" opacity="0.85" />
-    ${textPath("XAUUSD · H4", 16, 28, 16, "#1f2937")}
+    ${textPath(`XAUUSD · ${tfLabel}`, 16, 28, 16, "#1f2937")}
   </svg>`;
 }
 
 // Rasterizza il grafico in PNG per allegarlo a un messaggio Telegram. "density" alza la
 // risoluzione (l'SVG è dichiarato a 1200x620, che a density 1 sarebbe leggermente morbido).
-export async function renderSmcChartPng(r: SmcResult): Promise<Buffer> {
-  const svg = buildSmcChartSvg(r);
+export async function renderSmcChartPng(r: SmcResult, tfLabel = "H4"): Promise<Buffer> {
+  const svg = buildSmcChartSvg(r, tfLabel);
   return sharp(Buffer.from(svg), { density: 150 }).png().toBuffer();
 }
