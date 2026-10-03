@@ -441,6 +441,8 @@ function numTokens(text: string): string[] {
   return [...out];
 }
 
+const INDEX_NAMES = /\b(?:S&P|SPX|US|Nasdaq|NDX|Dow|Russell|DAX|FTSE|CAC|Nikkei|STOXX|Euro Stoxx|Hang Seng|ASX|TSX|KOSPI|CSI|SMI|IBEX|MIB)[ -]?(?:Composite\s)?(?:500|100|30|40|50|600|2000|225|300|200|250|20)\b/gi;
+
 // Controllo deterministico: ogni numero citato nell'articolo deve comparire nei fatti raccolti.
 function unsupportedNumbers(langs: { title: string; description: string; body: ArticleBody }[], facts: string): string[] {
   const factText = facts.toLowerCase().replace(/,/g, "");
@@ -465,7 +467,8 @@ function unsupportedNumbers(langs: { title: string; description: string; body: A
   const bad = new Set<string>();
   for (const l of langs) {
     const text = [l.title, l.description, l.body.intro, ...l.body.takeaways, ...l.body.sections.flatMap((s) => s.p), ...l.body.assets.map((a) => a.why), ...l.body.watch, ...(l.body.scenarios ?? []).flatMap((x) => [x.condition, x.effect]), ...(l.body.glossary ?? []).map((g) => g.meaning)].join(" ");
-    for (const t of numTokens(text)) {
+    // I nomi degli indici contengono numeri ("S&P 500", "Nasdaq 100") che non sono dati citati.
+    for (const t of numTokens(text.replace(INDEX_NAMES, " "))) {
       if (t === String(year) || t === String(year - 1)) continue;
       if (!factText.includes(t) && !roundedMatch(t) && !digitsOnlyMatch(t)) bad.add(t);
     }

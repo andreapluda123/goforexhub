@@ -3,6 +3,7 @@ import chromium from "@sparticuz/chromium";
 import type { Candle, SmcResult } from "./engine";
 import { LIGHTWEIGHT_CHARTS_JS } from "./lwcSource";
 import { ROBOTO_BOLD_WOFF_BASE64 } from "./robotoFont";
+import { SYMBOLS, type SmcSymbol } from "./symbols";
 
 // Grafico "vero": Lightweight Charts (la libreria open source di TradingView) renderizzata in un
 // browser headless e fotografata. Stessa grafica delle candele di TradingView, con sopra i nostri
@@ -27,6 +28,8 @@ export interface TvLine {
 export interface TvChartSpec {
   candles: Candle[];
   tfLabel: string;
+  name: string; // simbolo mostrato nel titolo
+  decimals: number; // decimali dell'asse prezzi
   zones: TvZone[];
   lines: TvLine[];
 }
@@ -36,16 +39,17 @@ const HEIGHT = 620;
 const LOCAL_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 // Dal risultato del motore SMC: zona d'interesse, resistenza/supporto del periodo precedente, entry/SL/TP.
-export function specFromResult(r: SmcResult, tfLabel: string): TvChartSpec {
+export function specFromResult(r: SmcResult, tfLabel: string, sym: SmcSymbol = SYMBOLS.XAUUSD): TvChartSpec {
+  const d = sym.axisDecimals;
   const zones: TvZone[] = [{ lo: r.zone.lo, hi: r.zone.hi, fill: "rgba(147,197,253,0.30)", textColor: "#1e40af", label: "", at: 0.5 }];
-  if (r.chart.pdh) zones.push({ lo: r.chart.pdh, hi: r.chart.pdh, fill: "#fecaca", textColor: "#991b1b", label: `Resistenza ${r.chart.pdh.toFixed(0)}`, at: 0.5 });
-  if (r.chart.pdl) zones.push({ lo: r.chart.pdl, hi: r.chart.pdl, fill: "#bbf7d0", textColor: "#166534", label: `Supporto ${r.chart.pdl.toFixed(0)}`, at: 0.5 });
+  if (r.chart.pdh) zones.push({ lo: r.chart.pdh, hi: r.chart.pdh, fill: "#fecaca", textColor: "#991b1b", label: `Resistenza ${r.chart.pdh.toFixed(d)}`, at: 0.5 });
+  if (r.chart.pdl) zones.push({ lo: r.chart.pdl, hi: r.chart.pdl, fill: "#bbf7d0", textColor: "#166534", label: `Supporto ${r.chart.pdl.toFixed(d)}`, at: 0.5 });
   const lines: TvLine[] = [
     { price: r.plan.entry, color: "#2563eb", title: "Entry" },
     { price: r.plan.sl, color: "#dc2626", title: "SL" },
     { price: r.plan.tp, color: "#16a34a", title: "TP" },
   ];
-  return { candles: r.chart.candles, tfLabel, zones, lines };
+  return { candles: r.chart.candles, tfLabel, name: sym.name, decimals: d, zones, lines };
 }
 
 async function launch() {
@@ -66,6 +70,8 @@ function buildHtml(spec: TvChartSpec): string {
     zones: spec.zones,
     lines: spec.lines,
     tfLabel: spec.tfLabel,
+    name: spec.name,
+    decimals: spec.decimals,
     extra: [...spec.zones.flatMap((z) => [z.lo, z.hi]), ...spec.lines.map((l) => l.price)],
   };
   // "<" escapato: i dati finiscono dentro un tag <script> e non devono poter chiudere il tag.
@@ -82,7 +88,7 @@ html,body{margin:0;background:#fff}
 (async () => {
   const spec = JSON.parse(document.getElementById("spec").textContent);
   await document.fonts.load("15px EmbeddedRoboto");
-  document.getElementById("t").textContent = "XAUUSD · " + spec.tfLabel;
+  document.getElementById("t").textContent = spec.name + " · " + spec.tfLabel;
   const { createChart, CandlestickSeries, LineStyle, ColorType, CrosshairMode } = LightweightCharts;
   const chart = createChart(document.getElementById("c"), {
     width: ${WIDTH}, height: ${HEIGHT},
@@ -97,7 +103,7 @@ html,body{margin:0;background:#fff}
   const lo = Math.min(...spec.extra), hi = Math.max(...spec.extra);
   const series = chart.addSeries(CandlestickSeries, {
     upColor: "#089981", downColor: "#f23645", wickUpColor: "#089981", wickDownColor: "#f23645", borderVisible: false,
-    priceFormat: { type: "price", precision: 0, minMove: 1 },
+    priceFormat: { type: "price", precision: spec.decimals, minMove: Math.pow(10, -spec.decimals) },
     // I livelli (entry, stop, target, zone) devono stare nella scala anche se fuori dalle candele.
     autoscaleInfoProvider: (orig) => {
       const r = orig();

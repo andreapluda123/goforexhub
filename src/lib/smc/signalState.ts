@@ -4,8 +4,8 @@ import type { SmcResult } from "./engine";
 // Identifica UN setup specifico (non il prezzo del momento): due chiamate diverse che vedono
 // la stessa zona/entry/stop/target sono "lo stesso setup", anche se il prezzo nel frattempo è
 // cambiato. Arrotondato a 2 decimali per non far scattare un "nuovo setup" per rumore in centesimi.
-export function setupKey(r: SmcResult): string {
-  const f = (n: number) => n.toFixed(2);
+export function setupKey(r: SmcResult, decimals = 2): string {
+  const f = (n: number) => n.toFixed(decimals);
   return `${r.plan.type}|${r.dir}|${f(r.plan.entry)}|${f(r.plan.sl)}|${f(r.plan.tp)}`;
 }
 

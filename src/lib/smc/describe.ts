@@ -1,7 +1,6 @@
 import type { Locale } from "@/i18n/config";
 import type { SmcResult } from "./engine";
-
-const f = (n: number) => n.toFixed(2);
+import { SYMBOLS, type SmcSymbol } from "./symbols";
 
 const checkLabelsFor = (locale: Locale, tf: string): Record<Locale, Record<string, string>>["it"] =>
   locale === "it"
@@ -35,7 +34,8 @@ export interface Described {
   invalidation: string;
 }
 
-export function describe(r: SmcResult, locale: Locale, timeframe: string = "H1"): Described {
+export function describe(r: SmcResult, locale: Locale, timeframe: string = "H1", sym: SmcSymbol = SYMBOLS.XAUUSD): Described {
+  const f = (n: number) => n.toFixed(sym.decimals);
   const it = locale === "it";
   const long = r.dir === "long";
   const s = r.structure;
@@ -116,7 +116,7 @@ export function describe(r: SmcResult, locale: Locale, timeframe: string = "H1")
     : `Idea cancelled if price closes beyond ${f(pl.invalidation)} before you're filled, or if the order isn't filled by ${pl.validUntil}.`;
 
   return {
-    title: it ? `XAUUSD ${timeframe}: scenario ${long ? "rialzista" : "ribassista"}` : `XAUUSD ${timeframe}: ${long ? "bullish" : "bearish"} scenario`,
+    title: it ? `${sym.name} ${timeframe}: scenario ${long ? "rialzista" : "ribassista"}` : `${sym.name} ${timeframe}: ${long ? "bullish" : "bearish"} scenario`,
     quality: it ? { high: "Alta", medium: "Media", low: "Bassa" }[r.quality] : { high: "High", medium: "Medium", low: "Low" }[r.quality],
     steps,
     plan,

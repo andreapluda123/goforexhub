@@ -2,6 +2,7 @@ import sharp from "sharp";
 import * as opentype from "opentype.js";
 import type { SmcResult } from "./engine";
 import { ROBOTO_BOLD_WOFF_BASE64 } from "./robotoFont";
+import { SYMBOLS, type SmcSymbol } from "./symbols";
 
 // librsvg (usato da sharp per rasterizzare l'SVG) non ha nessun font di sistema disponibile sul
 // runtime serverless di Vercel, e non renderizza nemmeno un font incorporato via @font-face/WOFF
@@ -51,7 +52,8 @@ const MONTHS_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set"
 
 // Grafico in stile "TradingView": sfondo chiaro, griglia sottile, asse prezzi a destra e asse
 // tempo in basso, fasce di supporto/resistenza etichettate in stile community sovrapposte.
-function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
+function buildSmcChartSvg(r: SmcResult, tfLabel: string, sym: SmcSymbol): string {
+  const dp = sym.axisDecimals;
   const cs = r.chart.candles;
   const W = 1200;
   const H = 620;
@@ -85,7 +87,7 @@ function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
     .map(
       (p) => `
         <line x1="${padL}" x2="${W - padR}" y1="${y(p)}" y2="${y(p)}" stroke="#eef0f2" stroke-width="1" />
-        ${textPath(p.toFixed(0), W - padR + 10, y(p) + 5, 15, "#5b6572")}
+        ${textPath(p.toFixed(dp), W - padR + 10, y(p) + 5, 15, "#5b6572")}
       `
     )
     .join("");
@@ -114,7 +116,7 @@ function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
     <rect x="${padL + 8}" y="${y(p) - 21}" width="${14 + label.length * 10}" height="23" fill="${color}" rx="4" />
     ${textPath(label, padL + 15, y(p) - 4, 15, "#ffffff")}
     <rect x="${W - padR}" y="${y(p) - 11}" width="${padR}" height="22" fill="${color}" />
-    ${textPath(p.toFixed(0), W - padR + 10, y(p) + 5, 15, "#ffffff")}
+    ${textPath(p.toFixed(dp), W - padR + 10, y(p) + 5, 15, "#ffffff")}
   `;
 
   const candles = cs
@@ -130,8 +132,8 @@ function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
     })
     .join("");
 
-  const pdhBand = r.chart.pdh && r.chart.pdh <= max && r.chart.pdh >= min ? band(r.chart.pdh, "#fecaca", "#991b1b", `Resistenza ${r.chart.pdh.toFixed(0)}`) : "";
-  const pdlBand = r.chart.pdl && r.chart.pdl <= max && r.chart.pdl >= min ? band(r.chart.pdl, "#bbf7d0", "#166534", `Supporto ${r.chart.pdl.toFixed(0)}`) : "";
+  const pdhBand = r.chart.pdh && r.chart.pdh <= max && r.chart.pdh >= min ? band(r.chart.pdh, "#fecaca", "#991b1b", `Resistenza ${r.chart.pdh.toFixed(dp)}`) : "";
+  const pdlBand = r.chart.pdl && r.chart.pdl <= max && r.chart.pdl >= min ? band(r.chart.pdl, "#bbf7d0", "#166534", `Supporto ${r.chart.pdl.toFixed(dp)}`) : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />
@@ -141,30 +143,30 @@ function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
     ${pdhBand}
     ${pdlBand}
     ${candles}
-    ${inlineLevel(r.plan.entry, "#2563eb", `Entry ${r.plan.entry.toFixed(0)}`)}
-    ${inlineLevel(r.plan.sl, "#dc2626", `SL ${r.plan.sl.toFixed(0)}`)}
-    ${inlineLevel(r.plan.tp, "#16a34a", `TP ${r.plan.tp.toFixed(0)}`)}
+    ${inlineLevel(r.plan.entry, "#2563eb", `Entry ${r.plan.entry.toFixed(dp)}`)}
+    ${inlineLevel(r.plan.sl, "#dc2626", `SL ${r.plan.sl.toFixed(dp)}`)}
+    ${inlineLevel(r.plan.tp, "#16a34a", `TP ${r.plan.tp.toFixed(dp)}`)}
     <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="#e4e6e8" stroke-width="1" />
     <rect x="12" y="10" width="150" height="26" fill="#ffffff" opacity="0.85" />
-    ${textPath(`XAUUSD · ${tfLabel}`, 16, 28, 16, "#1f2937")}
+    ${textPath(`${sym.name} · ${tfLabel}`, 16, 28, 16, "#1f2937")}
   </svg>`;
 }
 
 // Grafico disegnato da noi in SVG e rasterizzato con sharp (libreria + font vettoriale): piu' semplice
 // del browser headless e sempre disponibile, quindi e' la riserva se il grafico "vero" non si genera.
-async function renderSvgChartPng(r: SmcResult, tfLabel: string): Promise<Buffer> {
+async function renderSvgChartPng(r: SmcResult, tfLabel: string, sym: SmcSymbol): Promise<Buffer> {
   // "density" alza la risoluzione (l'SVG è dichiarato a 1200x620, che a density 1 sarebbe leggermente morbido).
-  return sharp(Buffer.from(buildSmcChartSvg(r, tfLabel)), { density: 150 }).png().toBuffer();
+  return sharp(Buffer.from(buildSmcChartSvg(r, tfLabel, sym)), { density: 150 }).png().toBuffer();
 }
 
 // Grafico per il messaggio Telegram: prima il grafico "vero" (Lightweight Charts di TradingView in un
 // browser headless); se per qualunque motivo non parte, si ripiega sul grafico SVG, cosi' il post esce comunque.
-export async function renderSmcChartPng(r: SmcResult, tfLabel = "H4"): Promise<Buffer> {
+export async function renderSmcChartPng(r: SmcResult, tfLabel = "H4", sym: SmcSymbol = SYMBOLS.XAUUSD): Promise<Buffer> {
   try {
     const { renderTradingViewPng, specFromResult } = await import("./tvChart");
-    return await renderTradingViewPng(specFromResult(r, tfLabel));
+    return await renderTradingViewPng(specFromResult(r, tfLabel, sym));
   } catch (e) {
     console.error("TradingView-style chart failed, falling back to SVG:", e);
-    return renderSvgChartPng(r, tfLabel);
+    return renderSvgChartPng(r, tfLabel, sym);
   }
 }
