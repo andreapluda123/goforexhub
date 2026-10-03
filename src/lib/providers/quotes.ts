@@ -3,6 +3,8 @@ import { FALLBACK_QUOTES } from "@/data/fallback";
 
 // TwelveData — piano free (800 richieste/giorno, 8/minuto).
 // Registrazione gratuita: https://twelvedata.com/pricing
+// Una richiesta costa 7 crediti (uno per coppia): aggiornata ogni 20 minuti pesa al massimo ~500 crediti al giorno,
+// lasciando il resto della quota ai segnali SMC su Telegram (che si fermano se la quota finisce).
 const PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF", "USD/CAD", "AUD/USD", "XAU/USD"];
 
 interface TwelveDataQuote {
@@ -22,7 +24,7 @@ export async function getLiveQuotes(): Promise<{ quotes: Quote[]; live: boolean 
   try {
     const symbols = PAIRS.join(",");
     const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbols)}&apikey=${apiKey}`;
-    const res = await fetch(url, { next: { revalidate: 120 } });
+    const res = await fetch(url, { next: { revalidate: 1200 } });
 
     if (!res.ok) throw new Error(`TwelveData error: ${res.status}`);
 
