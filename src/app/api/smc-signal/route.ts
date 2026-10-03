@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyze } from "@/lib/smc/engine";
 import { describe } from "@/lib/smc/describe";
-import { getXauH1, marketClosed } from "@/lib/smc/data";
+import { getCandles } from "@/lib/smc/data";
+import { SYMBOLS, isClosed, parseSymbol } from "@/lib/smc/symbols";
 import { isLocale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/public";
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const rawLocale = sp.get("locale") ?? "";
   const locale = isLocale(rawLocale) ? rawLocale : "it";
+  const sym = parseSymbol(sp.get("symbol")) ?? SYMBOLS.XAUUSD;
 
   // Serve l'accesso: il contatore è salvato sul profilo dell'utente (app_metadata, scrivibile solo dal server),
   // quindi vale su qualsiasi dispositivo. Il founder (VERIFIED_USER_IDS) ha analisi illimitate.
@@ -32,9 +34,9 @@ export async function GET(req: NextRequest) {
   if (!unlimited && used >= MAX_USES) return NextResponse.json({ ...status, exhausted: true }, { headers: NO_STORE });
 
   const testMode = process.env.SMC_TEST === "1"; // solo per prove in locale
-  if (!testMode && marketClosed()) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
+  if (!testMode && isClosed(sym)) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
 
-  let candles = await getXauH1();
+  let candles = await getCandles(sym.id, "1h");
   if (candles && testMode && process.env.SMC_ASOF) {
     const asof = Date.parse(process.env.SMC_ASOF);
     candles = candles.filter((c) => c.t <= asof);
@@ -51,7 +53,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
   }
   // Volatilità anomala (festività, dati piatti): non significativa, non consuma un uso.
-  if (result.atr < 2) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
+  if (result.atr < sym.minAtr) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
 
   let remaining: number | null = null;
   if (!unlimited) {
@@ -63,7 +65,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { remaining, max: unlimited ? null : MAX_USES, unlimited, result, text: describe(result, locale), generatedAt: new Date().toISOString() },
+    { remaining, max: unlimited ? null : MAX_USES, unlimited, result, symbol: sym.id, text: describe(result, locale, "H1", sym), generatedAt: new Date().toISOString() },
     { headers: NO_STORE }
   );
 }

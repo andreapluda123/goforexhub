@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getXauH1 } from "@/lib/smc/data";
+import { getCandles } from "@/lib/smc/data";
+import { SYMBOLS, parseSymbol } from "@/lib/smc/symbols";
 import { planStatus } from "@/lib/smc/planStatus";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ status: "unknown" }, { headers: NO_STORE });
   }
 
-  const candles = await getXauH1();
+  const candles = await getCandles((parseSymbol(sp.get("symbol")) ?? SYMBOLS.XAUUSD).id, "1h");
   if (!candles) return NextResponse.json({ status: "unknown" }, { headers: NO_STORE });
 
   const status = planStatus(candles, sinceTs, { dir, type, entry, sl, tp });

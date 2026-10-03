@@ -108,7 +108,11 @@ export function describe(r: SmcResult, locale: Locale, timeframe: string = "H1",
     { label: "Take profit", value: `${f(pl.tp)} (${f(pl.risk * 2)} $)` },
     { label: it ? "Rapporto rischio/rendimento" : "Risk/reward", value: "1 : 2" },
   ];
-  const sizeNote = it
+  const sizeNote = sym.id !== "XAUUSD"
+    ? it
+      ? "Dimensiona la posizione sul rischio, non sul guadagno sperato: con un conto da 1.000 $ e rischio 1% la perdita massima allo stop deve restare entro 10 $. Usa il calcolatore di lotti per il tuo caso."
+      : "Size the position on risk, not on hoped-for profit: with a $1,000 account and 1% risk, the maximum loss at the stop should stay within $10. Use the lot size calculator for your case."
+    : it
     ? `Esempio di dimensione: con un conto da 1.000 $ e rischio 1% (10 $), lo stop di ${f(pl.risk)} $ corrisponde a circa ${lots.toFixed(2)} lotti (contratto da 100 once; controlla le specifiche del tuo broker). Usa il calcolatore di lotti per il tuo caso.`
     : `Sizing example: with a $1,000 account and 1% risk ($10), a stop of $${f(pl.risk)} corresponds to about ${lots.toFixed(2)} lots (100-ounce contract; check your broker's specs). Use the lot size calculator for your case.`;
   const invalidation = it

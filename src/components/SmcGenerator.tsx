@@ -6,6 +6,7 @@ import type { SmcResult } from "@/lib/smc/engine";
 import type { PlanState } from "@/lib/smc/planStatus";
 import type { Described } from "@/lib/smc/describe";
 import SmcChart from "./SmcChart";
+import { SYMBOLS, tradMarketClosed, type SymbolId } from "@/lib/smc/symbols";
 
 // Semaforo dello stato di un'analisi già generata: verde = ancora valida/positiva, giallo = in
 // corso, rosso = conclusa in perdita, grigio = scaduta senza che il prezzo sia arrivato.
@@ -27,7 +28,7 @@ const STATUS_LABEL_KEY: Record<Status, string> = {
   unknown: "statusUnknown",
 };
 
-function StatusBadge({ r, ui }: { r: SmcResult; ui: Record<string, string> }) {
+function StatusBadge({ r, ui, symbol }: { r: SmcResult; ui: Record<string, string>; symbol: SymbolId }) {
   const [status, setStatus] = useState<Status>("unknown");
 
   useEffect(() => {
@@ -40,6 +41,7 @@ function StatusBadge({ r, ui }: { r: SmcResult; ui: Record<string, string> }) {
         sl: String(r.plan.sl),
         tp: String(r.plan.tp),
         since: r.atH,
+        symbol,
       });
       fetch(`/api/smc-signal/status?${qs.toString()}`, { cache: "no-store" })
         .then((res) => res.json())
@@ -56,7 +58,7 @@ function StatusBadge({ r, ui }: { r: SmcResult; ui: Record<string, string> }) {
       cancelled = true;
       clearInterval(id);
     };
-  }, [r.dir, r.plan.type, r.plan.entry, r.plan.sl, r.plan.tp, r.atH]);
+  }, [r.dir, r.plan.type, r.plan.entry, r.plan.sl, r.plan.tp, r.atH, symbol]);
 
   return (
     <span className="flex items-center gap-1.5 text-xs text-muted">
@@ -67,6 +69,7 @@ function StatusBadge({ r, ui }: { r: SmcResult; ui: Record<string, string> }) {
 }
 
 interface Payload {
+  symbol?: SymbolId; // assente nelle analisi salvate prima dell'introduzione degli altri strumenti: erano oro
   result: SmcResult;
   text: Described;
   generatedAt: string;
@@ -83,6 +86,7 @@ interface Props {
 }
 
 const KEY = "smc_results_v1";
+const SYMBOL_IDS = Object.keys(SYMBOLS) as SymbolId[];
 
 export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, botUrl, lotCalcHref, loginHref }: Props) {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
@@ -92,8 +96,11 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
   const [items, setItems] = useState<Payload[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [symbol, setSymbol] = useState<SymbolId>("XAUUSD");
 
   useEffect(() => {
+    // Nel weekend l'oro è chiuso: si parte da Bitcoin, aperto 24 ore su 24.
+    Promise.resolve().then(() => setSymbol(tradMarketClosed() ? "BTCUSD" : "XAUUSD"));
     Promise.resolve().then(() => {
       try {
         const saved = localStorage.getItem(`${KEY}_${locale}`);
@@ -117,7 +124,7 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch(`/api/smc-signal?locale=${locale}`, { cache: "no-store" });
+      const res = await fetch(`/api/smc-signal?locale=${locale}&symbol=${symbol}`, { cache: "no-store" });
       const j = await res.json();
       if (j.loginRequired) {
         setLoggedIn(false);
@@ -128,7 +135,7 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
       else if (j.noSetup) setNotice(ui.noSetup);
       else if (j.unavailable) setNotice(ui.unavailable);
       else if (j.result) {
-        const next = [{ result: j.result, text: j.text, generatedAt: j.generatedAt }, ...items].slice(0, 2);
+        const next = [{ symbol, result: j.result, text: j.text, generatedAt: j.generatedAt }, ...items].slice(0, 2);
         setItems(next);
         try {
           localStorage.setItem(`${KEY}_${locale}`, JSON.stringify(next));
@@ -155,6 +162,28 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
             {ui.loginCta}
           </Link>
         </section>
+      )}
+
+      {loggedIn === true && (
+        <div className="card p-5">
+          <p className="mb-2 text-sm text-muted">{ui.instrument}</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={ui.instrument}>
+            {SYMBOL_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setSymbol(id);
+                  setNotice(null);
+                }}
+                aria-pressed={symbol === id}
+                className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${symbol === id ? "border-accent bg-accent text-black" : "border-border hover:border-accent/60"}`}
+              >
+                {SYMBOLS[id].name}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {loggedIn === true && (
@@ -187,7 +216,7 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
       {notice && <p className="card border-amber-500/50 bg-amber-500/5 p-4 text-sm">{notice}</p>}
 
       {loggedIn === true && items.map((it, idx) => (
-        <Result key={it.generatedAt} p={it} ui={ui} checkLabels={checkLabels} lotCalcHref={lotCalcHref} locale={locale} first={idx === 0} />
+        <Result key={it.generatedAt} p={it}  ui={ui} checkLabels={checkLabels} lotCalcHref={lotCalcHref} locale={locale} first={idx === 0} />
       ))}
 
       {exhausted && (
@@ -214,13 +243,14 @@ export default function SmcGenerator({ locale, ui, checkLabels, telegramUrl, bot
 
 function Result({ p, ui, checkLabels, lotCalcHref, locale, first }: { p: Payload; ui: Record<string, string>; checkLabels: Record<string, string>; lotCalcHref: string; locale: "it" | "en"; first: boolean }) {
   const { result: r, text: t } = p;
+  const sym = SYMBOLS[p.symbol ?? "XAUUSD"];
   const long = r.dir === "long";
   return (
     <section className="card space-y-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{first ? t.title : `${ui.previous}: ${t.title}`}</h2>
         <div className="flex items-center gap-3">
-          <StatusBadge r={r} ui={ui} />
+          <StatusBadge r={r} ui={ui} symbol={sym.id} />
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${long ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500"}`}>
             {long ? ui.dirLong : ui.dirShort}
           </span>
@@ -237,12 +267,12 @@ function Result({ p, ui, checkLabels, lotCalcHref, locale, first }: { p: Payload
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-xs text-muted">{ui.price}: {r.price.toFixed(2)} · {ui.generatedAt} {r.atH}</p>
+        <p className="mt-3 text-xs text-muted">{ui.price}: {r.price.toFixed(sym.decimals)} · {ui.generatedAt} {r.atH}</p>
       </div>
 
       <div>
         <h3 className="mb-2 font-semibold">{ui.chartTitle}</h3>
-        <SmcChart r={r} />
+        <SmcChart r={r} symbol={sym.id} />
       </div>
 
       <div>
