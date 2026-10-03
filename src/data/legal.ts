@@ -194,7 +194,7 @@ export const TERMS: Record<Locale, LegalPage> = {
       {
         heading: "7. Link di affiliazione e conflitto di interessi",
         paragraphs: [
-          "Il sito può contenere link affiliati a broker, servizi di copy trading o sale segnali Telegram, da cui possiamo ricevere una commissione. Le analisi e i contenuti seguono le stesse regole per tutti, indipendentemente da questi rapporti commerciali.",
+          "Il sito può contenere link affiliati a broker, carte e servizi crypto, servizi di copy trading o sale segnali Telegram, da cui possiamo ricevere una commissione. Le analisi e i contenuti seguono le stesse regole per tutti, indipendentemente da questi rapporti commerciali.",
         ],
       },
       {
@@ -264,7 +264,7 @@ export const TERMS: Record<Locale, LegalPage> = {
       {
         heading: "7. Affiliate links and conflicts of interest",
         paragraphs: [
-          "The site may contain affiliate links to brokers, copy-trading services or Telegram signal rooms, from which we may earn a commission. Analyses and content follow the same rules for everyone, regardless of these commercial relationships.",
+          "The site may contain affiliate links to brokers, crypto cards and services, copy-trading services or Telegram signal rooms, from which we may earn a commission. Analyses and content follow the same rules for everyone, regardless of these commercial relationships.",
         ],
       },
       {

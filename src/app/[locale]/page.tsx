@@ -17,6 +17,7 @@ import { GUIDES } from "@/data/guides";
 import { GUIDE_SLUGS } from "@/data/guideSlugs";
 import { getLatestArticles } from "@/lib/articles/store";
 import { ANALYSIS_UI } from "@/data/analysisUi";
+import { ETHERFI } from "@/data/partners";
 import { COURSE_IDS, COURSE_TEXT, coursePath } from "@/data/course";
 
 export const revalidate = 60;
@@ -215,6 +216,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {dict.home.brokerCta}
               </a>
               <p className="mt-2 text-center text-[10px] text-muted">{dict.home.brokerDisclaimer}</p>
+            </div>
+          </section>
+
+          {/* Partner: carta crypto (link alla pagina interna, che riporta l'avviso di affiliazione) */}
+          <section className="card overflow-hidden">
+            <div className="p-5">
+              <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-accent-2">{ETHERFI[locale].homeBadge}</p>
+              <p className="mb-4 text-sm text-muted">{ETHERFI[locale].homeText}</p>
+              <Link
+                href={path("carta-crypto", locale)}
+                className="block rounded-lg border border-border px-4 py-2.5 text-center text-sm font-semibold transition hover:border-accent-2"
+              >
+                {ETHERFI[locale].homeCta}
+              </Link>
+              <p className="mt-2 text-center text-[10px] text-muted">{ETHERFI[locale].homeNote}</p>
             </div>
           </section>
 

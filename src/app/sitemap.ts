@@ -21,6 +21,7 @@ const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[num
   { key: "strumenti", changeFrequency: "weekly", priority: 0.8 },
   { key: "indicatori", changeFrequency: "weekly", priority: 0.7 },
   { key: "broker-partner", changeFrequency: "weekly", priority: 0.6 },
+  { key: "carta-crypto", changeFrequency: "monthly", priority: 0.5 },
   { key: "segnali-telegram", changeFrequency: "weekly", priority: 0.6 },
   { key: "chi-siamo", changeFrequency: "monthly", priority: 0.3 },
   { key: "disclaimer", changeFrequency: "monthly", priority: 0.2 },

@@ -18,6 +18,7 @@ export const dictionaries = {
       disclaimerLink: "Disclaimer sul Rischio",
       privacyLink: "Privacy Policy",
       termsLink: "Termini e Condizioni",
+      cryptoCardLink: "Carta crypto",
       riskWarningTitle: "Avviso sul Rischio",
       riskWarningText:
         "Il trading su forex e CFD comporta un elevato livello di rischio e può non essere adatto a tutti gli investitori. I contenuti pubblicati da utenti e dall'assistente AI hanno scopo informativo/educativo e non costituiscono consulenza finanziaria.",
@@ -229,6 +230,7 @@ export const dictionaries = {
       disclaimerLink: "Risk Disclaimer",
       privacyLink: "Privacy Policy",
       termsLink: "Terms and Conditions",
+      cryptoCardLink: "Crypto card",
       riskWarningTitle: "Risk Warning",
       riskWarningText:
         "Trading forex and CFDs carries a high level of risk and may not be suitable for all investors. Content published by users and the AI assistant is for informational/educational purposes only and does not constitute financial advice.",
