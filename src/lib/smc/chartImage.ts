@@ -150,9 +150,21 @@ function buildSmcChartSvg(r: SmcResult, tfLabel: string): string {
   </svg>`;
 }
 
-// Rasterizza il grafico in PNG per allegarlo a un messaggio Telegram. "density" alza la
-// risoluzione (l'SVG è dichiarato a 1200x620, che a density 1 sarebbe leggermente morbido).
+// Grafico disegnato da noi in SVG e rasterizzato con sharp (libreria + font vettoriale): piu' semplice
+// del browser headless e sempre disponibile, quindi e' la riserva se il grafico "vero" non si genera.
+async function renderSvgChartPng(r: SmcResult, tfLabel: string): Promise<Buffer> {
+  // "density" alza la risoluzione (l'SVG è dichiarato a 1200x620, che a density 1 sarebbe leggermente morbido).
+  return sharp(Buffer.from(buildSmcChartSvg(r, tfLabel)), { density: 150 }).png().toBuffer();
+}
+
+// Grafico per il messaggio Telegram: prima il grafico "vero" (Lightweight Charts di TradingView in un
+// browser headless); se per qualunque motivo non parte, si ripiega sul grafico SVG, cosi' il post esce comunque.
 export async function renderSmcChartPng(r: SmcResult, tfLabel = "H4"): Promise<Buffer> {
-  const svg = buildSmcChartSvg(r, tfLabel);
-  return sharp(Buffer.from(svg), { density: 150 }).png().toBuffer();
+  try {
+    const { renderTradingViewPng, specFromResult } = await import("./tvChart");
+    return await renderTradingViewPng(specFromResult(r, tfLabel));
+  } catch (e) {
+    console.error("TradingView-style chart failed, falling back to SVG:", e);
+    return renderSvgChartPng(r, tfLabel);
+  }
 }
