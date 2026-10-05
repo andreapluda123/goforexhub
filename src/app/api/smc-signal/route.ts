@@ -36,16 +36,16 @@ export async function GET(req: NextRequest) {
   const testMode = process.env.SMC_TEST === "1"; // solo per prove in locale
   if (!testMode && isClosed(sym)) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
 
-  let candles = await getCandles(sym.id, "1h");
+  let candles = await getCandles(sym.id, "4h");
   if (candles && testMode && process.env.SMC_ASOF) {
     const asof = Date.parse(process.env.SMC_ASOF);
     candles = candles.filter((c) => c.t <= asof);
   }
   if (!candles) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE });
   const last = candles[candles.length - 1];
-  if (!testMode && Date.now() - last.t > 4 * 3600 * 1000) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE }); // dati non aggiornati: non si consuma l'analisi
+  if (!testMode && Date.now() - last.t > 8 * 3600 * 1000) return NextResponse.json({ ...status, unavailable: true }, { headers: NO_STORE }); // dati non aggiornati: non si consuma l'analisi
 
-  const result = analyze(candles);
+  const result = analyze(candles, "H4"); // stesso timeframe dei segnali su Telegram
   if ("error" in result) {
     // L'ultima idea valida era già scattata (vinta, persa o ancora in corso) nelle ore precedenti:
     // non è un errore, semplicemente non c'è ancora un ingresso fresco da proporre.
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { remaining, max: unlimited ? null : MAX_USES, unlimited, result, symbol: sym.id, text: describe(result, locale, "H1", sym), generatedAt: new Date().toISOString() },
+    { remaining, max: unlimited ? null : MAX_USES, unlimited, result, symbol: sym.id, text: describe(result, locale, "H4", sym), generatedAt: new Date().toISOString() },
     { headers: NO_STORE }
   );
 }

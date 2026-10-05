@@ -26,7 +26,7 @@ export default function SmcChart({ r, symbol = "XAUUSD" }: { r: SmcResult; symbo
   );
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg border border-border bg-surface" role="img" aria-label={`${sym.name} H1 chart with entry, stop loss and take profit`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg border border-border bg-surface" role="img" aria-label={`${sym.name} H4 chart with entry, stop loss and take profit`}>
       <rect x={padL} y={y(r.zone.hi)} width={W - padL - padR} height={Math.max(2, y(r.zone.lo) - y(r.zone.hi))} fill="#38bdf8" opacity={0.16} />
       {r.chart.pdh && r.chart.pdh <= max && r.chart.pdh >= min && line(r.chart.pdh, "#94a3b8", "PDH", "4 4")}
       {r.chart.pdl && r.chart.pdl <= max && r.chart.pdl >= min && line(r.chart.pdl, "#94a3b8", "PDL", "4 4")}

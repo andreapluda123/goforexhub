@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyze } from "@/lib/smc/engine";
-import { getXauH1, marketClosed } from "@/lib/smc/data";
+import { getXauH4, marketClosed } from "@/lib/smc/data";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +17,12 @@ export async function GET(req: NextRequest) {
 
   if (marketClosed()) return NextResponse.json({ closed: true }, { headers: NO_STORE });
 
-  const candles = await getXauH1();
+  const candles = await getXauH4();
   if (!candles) return NextResponse.json({ unavailable: true }, { headers: NO_STORE });
   const last = candles[candles.length - 1];
-  if (Date.now() - last.t > 4 * 3600 * 1000) return NextResponse.json({ unavailable: true }, { headers: NO_STORE }); // dati non aggiornati
+  if (Date.now() - last.t > 8 * 3600 * 1000) return NextResponse.json({ unavailable: true }, { headers: NO_STORE }); // dati non aggiornati
 
-  const result = analyze(candles);
+  const result = analyze(candles, "H4");
   if ("error" in result) {
     // Idea già scattata/risolta nelle ore precedenti: non è un errore, semplicemente non c'è
     // ancora un ingresso fresco da proporre (stessa distinzione usata da /api/smc-signal).
