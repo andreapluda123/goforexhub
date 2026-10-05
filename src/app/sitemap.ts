@@ -10,6 +10,7 @@ import { getLatestArticles } from "@/lib/articles/store";
 import { SMC_SLUG } from "@/data/smcUi";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
 import { COURSE_IDS, coursePath, lessonKeys } from "@/data/course";
+import { GOLDFLOW_SLUG } from "@/data/goldflow";
 import { PRODUCT_KEYS, PRODUCT_SLUGS } from "@/data/products";
 
 const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
@@ -80,6 +81,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
+  const goldFlowRoutes: MetadataRoute.Sitemap = LOCALES.map((locale) => ({
+    url: `${siteUrl}${path("strumenti", locale, `/${GOLDFLOW_SLUG}`)}`,
+    changeFrequency: "monthly" as const,
+    priority: 0.8,
+  }));
+
   const productRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
     PRODUCT_KEYS.map((key) => ({
       url: `${siteUrl}${path("indicatori", locale, `/${PRODUCT_SLUGS[key][locale]}`)}`,
@@ -133,5 +140,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // il sitemap non deve mai bloccarsi
   }
 
-  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...entryRoutes, ...courseRoutes, ...toolRoutes, ...productRoutes, ...articleRoutes, ...smcRoutes, ...categoryRoutes, ...threadRoutes];
+  return [...homeRoutes, ...staticRoutes, ...guideRoutes, ...entryRoutes, ...courseRoutes, ...toolRoutes, ...goldFlowRoutes, ...productRoutes, ...articleRoutes, ...smcRoutes, ...categoryRoutes, ...threadRoutes];
 }

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Calculator, LineChart } from "lucide-react";
+import { Activity, Calculator, LineChart } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path, alternates } from "@/i18n/routes";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
 import { TOOLS, TOOLS_UI } from "@/data/tools";
+import { GOLDFLOW, GOLDFLOW_SLUG } from "@/data/goldflow";
 import { PRODUCT_KEYS, PRODUCT_SLUGS, PRODUCTS, PRODUCT_PRICE_CENTS } from "@/data/products";
 
 const INDICATORS_HEADING: Record<Locale, string> = {
@@ -40,6 +41,16 @@ export default async function ToolsHub({ params }: { params: Promise<{ locale: s
             </div>
           </Link>
         ))}
+        <Link
+          href={path("strumenti", locale, `/${GOLDFLOW_SLUG}`)}
+          className="card flex items-start gap-3 p-5 transition hover:border-accent-2"
+        >
+          <Activity size={20} className="mt-0.5 shrink-0 text-accent-2" />
+          <div>
+            <h2 className="font-semibold">{GOLDFLOW[locale].shortTitle}</h2>
+            <p className="mt-1 text-sm text-muted">{GOLDFLOW[locale].hubDescription}</p>
+          </div>
+        </Link>
       </div>
 
       <h2 className="mt-10 text-lg font-semibold">{INDICATORS_HEADING[locale]}</h2>

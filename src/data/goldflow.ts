@@ -1,0 +1,157 @@
+import { Locale } from "@/i18n/config";
+
+// Pagina dello strumento GoldFlow (mappa della liquidità in tempo reale). Lo strumento vero e proprio
+// è in public/goldflow (interfaccia + motore nel browser, collegato ai feed pubblici di Binance Futures).
+
+export const GOLDFLOW_SLUG = "gold-flow";
+
+type Section = { h: string; p?: string[]; ul?: string[] };
+
+type GoldFlowCopy = {
+  title: string;
+  shortTitle: string;
+  description: string;
+  intro: string[];
+  frameTitle: string;
+  openFull: string;
+  loadNote: string;
+  disclaimer: string;
+  sections: Section[];
+  faq: { q: string; a: string }[];
+  hubDescription: string;
+};
+
+export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
+  it: {
+    title: "GoldFlow: mappa della liquidità su oro, Bitcoin e argento in tempo reale",
+    shortTitle: "GoldFlow",
+    description:
+      "Strumento gratuito in tempo reale: book degli ordini, muri di liquidità, grandi scambi, VWAP, POC e area di valore su XAUUSD, Bitcoin e argento. Zone di supporto e resistenza calcolate dal volume vero.",
+    hubDescription:
+      "Mappa della liquidità in tempo reale su oro, Bitcoin e argento: muri nel book, grandi scambi, VWAP, POC e zone S/R dal volume vero. Gratis.",
+    intro: [
+      "GoldFlow mostra cosa succede davvero nel mercato in questo momento: dove si accumulano gli ordini in attesa, chi sta comprando o vendendo a mercato, e quali prezzi hanno concentrato più volume oggi e ieri.",
+      "Lo strumento si collega in tempo reale ai dati pubblici di Binance Futures (oro, Bitcoin, argento) direttamente dal tuo browser: non serve installare nulla né registrarsi.",
+    ],
+    frameTitle: "GoldFlow, mappa della liquidità in tempo reale",
+    openFull: "Apri a schermo intero",
+    loadNote:
+      "I dati arrivano in diretta mentre la pagina è aperta. La heatmap del book e il footprint si costruiscono dal momento in cui apri la pagina; i profili di volume di oggi e di ieri vengono caricati subito.",
+    disclaimer:
+      "Strumento educativo e informativo, non è consulenza finanziaria né un segnale di trading. Il trading comporta il rischio di perdere il capitale.",
+    sections: [
+      {
+        h: "Come leggerlo",
+        ul: [
+          "Muri di liquidità: fasce di prezzo con molti più ordini in attesa delle altre. Possono fermare il prezzo o sparire all'improvviso (ritirati) senza essere colpiti.",
+          "Assorbimenti (triangoli gialli): un minuto con aggressione estrema in una direzione senza che il prezzo la segua. Indicano che qualcuno sta assorbendo quel flusso.",
+          "Grandi scambi (bolle): singoli scambi molto grossi, in verde se a mercato in acquisto, in rosso se in vendita.",
+          "VWAP con bande a 1, 2 e 3 deviazioni: il prezzo medio ponderato per i volumi di giornata e quanto il prezzo si è allontanato.",
+          "POC, VAH e VAL: il prezzo più scambiato e i bordi dell'area che contiene il 70% dei volumi. Sono livelli che il mercato tende a rivisitare.",
+          "Zone S/R: unione pesata di tutti i segnali sopra (volume, muri, VWAP, assorbimenti) con un punteggio da 0 a 100.",
+        ],
+      },
+      {
+        h: "Cosa mostra la Sintesi",
+        p: [
+          "La Sintesi riassume sei letture indipendenti: posizione rispetto all'area di valore di ieri, distanza dal VWAP, delta dei volumi a mercato negli ultimi 15 minuti, grandi scambi, squilibrio del book vicino al prezzo e assorbimenti. Ognuna vale +1, -1 o 0, e il verdetto è Rialzista o Ribassista solo quando almeno tre letture in più puntano dalla stessa parte.",
+          "È una fotografia del momento, non un segnale collaudato né una previsione.",
+        ],
+      },
+      {
+        h: "Da dove arrivano i dati",
+        p: [
+          "I dati sono quelli dei contratti perpetui di Binance Futures (XAUUSDT, BTCUSDT, XAGUSDT), non quelli del tuo broker CFD. Il prezzo del broker può differire di qualche punto dal future: usa le zone come riferimento di area, non come livello esatto, e controlla sempre il prezzo sul tuo broker.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "È gratuito?",
+        a: "Sì, completamente gratuito e senza registrazione. Tutto il calcolo avviene nel tuo browser.",
+      },
+      {
+        q: "Perché non vedo dati?",
+        a: "Lo strumento si collega direttamente ai feed pubblici di Binance. In alcuni paesi o su alcune reti (aziendali, VPN) l'accesso può essere bloccato: prova da un'altra rete.",
+      },
+      {
+        q: "Funziona sul prezzo del mio broker?",
+        a: "I dati sono del future di Binance e non del CFD del tuo broker. Per l'oro lo scarto tra i due è in genere di pochi punti: usa le zone come aree di riferimento.",
+      },
+      {
+        q: "Dà segnali di acquisto o vendita?",
+        a: "No. Mostra liquidità, volumi e flusso degli ordini per aiutarti a leggere il mercato. Le decisioni di trading restano tue.",
+      },
+      {
+        q: "Perché la heatmap parte vuota?",
+        a: "Il book degli ordini non ha uno storico pubblico: la heatmap e il footprint esatto si costruiscono da quando apri la pagina. I profili di volume di oggi e di ieri vengono invece caricati subito.",
+      },
+    ],
+  },
+  en: {
+    title: "GoldFlow: real-time liquidity map for gold, Bitcoin and silver",
+    shortTitle: "GoldFlow",
+    description:
+      "Free real-time tool: order book, liquidity walls, big trades, VWAP, POC and value area on XAUUSD, Bitcoin and silver. Support and resistance zones calculated from real volume.",
+    hubDescription:
+      "Real-time liquidity map for gold, Bitcoin and silver: order-book walls, big trades, VWAP, POC and S/R zones from real volume. Free.",
+    intro: [
+      "GoldFlow shows what is actually happening in the market right now: where resting orders pile up, who is buying or selling at market, and which prices attracted the most volume today and yesterday.",
+      "The tool connects in real time to the public Binance Futures data (gold, Bitcoin, silver) straight from your browser: nothing to install and no sign-up.",
+    ],
+    frameTitle: "GoldFlow, real-time liquidity map",
+    openFull: "Open full screen",
+    loadNote:
+      "Data streams live while the page is open. The order-book heatmap and footprint build from the moment you open the page; today's and yesterday's volume profiles load immediately. The tool interface is in Italian.",
+    disclaimer:
+      "Educational and informational tool, not financial advice nor a trading signal. Trading involves the risk of losing your capital.",
+    sections: [
+      {
+        h: "How to read it",
+        ul: [
+          "Liquidity walls: price bands with far more resting orders than the others. They can stop price or vanish suddenly (pulled) without being hit.",
+          "Absorptions (yellow triangles): a minute of extreme aggression in one direction without price following. It means someone is absorbing that flow.",
+          "Big trades (bubbles): single very large trades, green if a market buy, red if a market sell.",
+          "VWAP with 1, 2 and 3 standard-deviation bands: the volume-weighted average price of the day and how far price has stretched from it.",
+          "POC, VAH and VAL: the most traded price and the edges of the area holding 70% of the volume. The market tends to revisit these levels.",
+          "S/R zones: a weighted blend of all the signals above (volume, walls, VWAP, absorptions) with a 0 to 100 score.",
+        ],
+      },
+      {
+        h: "What the Summary shows",
+        p: [
+          "The Summary combines six independent readings: position versus yesterday's value area, distance from VWAP, 15-minute market-order delta, big trades, order-book imbalance near price, and absorptions. Each counts +1, -1 or 0, and the verdict is Bullish or Bearish only when at least three more readings point the same way.",
+          "It is a snapshot of the moment, not a tested signal nor a forecast.",
+        ],
+      },
+      {
+        h: "Where the data comes from",
+        p: [
+          "The data comes from Binance Futures perpetual contracts (XAUUSDT, BTCUSDT, XAGUSDT), not from your CFD broker. The broker price can differ by a few points from the future: use the zones as reference areas, not exact levels, and always check the price on your broker.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: "Is it free?",
+        a: "Yes, completely free and no sign-up. All calculations run in your browser.",
+      },
+      {
+        q: "Why don't I see any data?",
+        a: "The tool connects directly to the public Binance feeds. In some countries or on some networks (corporate, VPN) access can be blocked: try another network.",
+      },
+      {
+        q: "Does it work on my broker's price?",
+        a: "The data is from Binance's future, not your broker's CFD. For gold the gap between the two is usually a few points: use the zones as reference areas.",
+      },
+      {
+        q: "Does it give buy or sell signals?",
+        a: "No. It shows liquidity, volume and order flow to help you read the market. Trading decisions stay yours.",
+      },
+      {
+        q: "Why does the heatmap start empty?",
+        a: "The order book has no public history: the heatmap and the exact footprint build from the moment you open the page. Today's and yesterday's volume profiles load immediately.",
+      },
+    ],
+  },
+};

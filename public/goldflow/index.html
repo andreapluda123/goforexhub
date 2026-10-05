@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoldFlow</title>
+<style>
+  :root { --bg:#0b0e14; --panel:#121723; --line:#232a3a; --text:#dfe5f0; --muted:#7f8aa3; --buy:#2ecc8f; --sell:#ff5d6c; --gold:#f2c14e; --blue:#6fb7ff; --violet:#b48cff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 22px; padding: 9px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 16px; color: var(--gold); }
+  .kv { display: flex; flex-direction: column; }
+  .kv span, .card h3 { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 500; margin: 0; }
+  .kv b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--sell); margin: 0 5px 0 10px; }
+  .dot.on { background: var(--buy); }
+  .spacer { flex: 1; }
+  .cards { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr 1fr; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 0; }
+  .card .big { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; white-space: nowrap; }
+  .card .sub { color: var(--muted); font-size: 11px; }
+  .verdict { display: flex; align-items: baseline; gap: 10px; }
+  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 14px; margin-top: 4px; font-size: 12px; }
+  .rows div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 6px; border-radius: 3px; background: var(--sell); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--buy); }
+  .up { color: var(--buy); } .down { color: var(--sell); } .flat { color: var(--muted); }
+  .tools { display: flex; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--muted); border: 0; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--line); color: var(--text); }
+  .seg button.busy { color: var(--gold); }
+  .market button { font-size: 12px; font-weight: 650; }
+  .tools label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 330px; min-height: 0; }
+  .charts { display: grid; grid-template-rows: 1fr 120px; min-width: 0; min-height: 0; }
+  .charts > div { position: relative; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #flowBox { border-top: 1px solid var(--line); }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 12px 14px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 14px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { padding: 4px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; }
+  td:first-child, th:first-child { text-align: left; }
+  #zones td:last-child { white-space: normal; text-align: left; }
+  #zones td:nth-child(2), #zones th:nth-child(2) { text-align: center; }
+  .bid { color: var(--buy); } .ask { color: var(--sell); }
+  .tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--line); color: var(--text); }
+  .tag.abs { background: #3b3312; color: var(--gold); } .tag.pull { background: #3a1f25; color: var(--sell); }
+  .tag.sup { background: #173629; color: var(--buy); } .tag.res { background: #3a1f25; color: var(--sell); } .tag.piv { background: #2b2f3f; color: var(--gold); }
+  .small { color: var(--muted); font-size: 11px; }
+  .empty { color: var(--muted); padding: 4px 0; margin: 0; }
+  .legend { color: var(--muted); font-size: 11px; line-height: 1.6; margin-top: 14px; }
+  #wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 15px; pointer-events: none; }
+  @media (max-width: 1000px) {
+    body { height: auto; }
+    .cards { grid-template-columns: 1fr 1fr; } .cards .card:first-child { grid-column: 1 / -1; }
+    main { display: block; } .charts { height: 70vh; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  .mt5 { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">GoldFlow</div>
+  <div class="seg market" id="sMarket"></div>
+  <div class="kv"><span id="sym">Future</span><b id="fut">—</b></div>
+  <div class="kv mt5"><span>Broker (MT5)</span><b id="cfd">—</b></div>
+  <div class="kv mt5"><span>Scarto</span><b id="basis">—</b></div>
+  <div class="spacer"></div>
+  <div><span class="dot" id="dFeed"></span>Book<span class="dot" id="dTr"></span>Scambi<span class="mt5"><span class="dot" id="dMt5"></span>MT5</span></div>
+</header>
+
+<section class="cards">
+  <div class="card"><h3>Sintesi</h3><div class="verdict"><div class="big" id="verdict">—</div><span class="sub" id="score"></span></div><div class="rows" id="rows"></div></div>
+  <div class="card"><h3>Grandi scambi · 5 minuti</h3><div class="big" id="bigTxt">—</div><div class="bar"><i id="bigBar" style="width:50%"></i></div><div class="sub" id="bigSub"></div></div>
+  <div class="card"><h3>Book vicino al prezzo</h3><div class="big" id="bookTxt">—</div><div class="bar"><i id="bookBar" style="width:50%"></i></div><div class="sub" id="bookSub"></div></div>
+  <div class="card"><h3>Delta · 15 minuti</h3><div class="big" id="dTxt">—</div><div class="bar"><i id="dBar" style="width:50%"></i></div><div class="sub" id="dSub"></div></div>
+  <div class="card"><h3>Velocità del nastro · 10 s</h3><div class="big" id="tapeTxt">—</div><div class="bar" style="background:var(--line)"><i id="tapeBar" style="width:0;background:var(--gold)"></i></div><div class="sub" id="tapeSub"></div></div>
+</section>
+
+<div class="tools">
+  <div class="seg" id="sView"><button data-v="candles">Candele</button><button data-v="heat">Heatmap</button></div>
+  <div class="seg" id="sTf"><button data-v="1">1m</button><button data-v="3">3m</button><button data-v="5">5m</button><button data-v="15">15m</button></div>
+  <div class="seg" id="sRange"><button data-v="0.25">—</button><button data-v="0.5">—</button><button data-v="1">—</button></div>
+  <div class="seg" id="sWin"><button data-v="300">5 min</button><button data-v="900">15 min</button><button data-v="1800">30 min</button></div>
+  <label>Profilo</label>
+  <div class="seg" id="sProf"><button data-v="day">Giorno</button><button data-v="asia">Asia</button><button data-v="london">Londra</button><button data-v="ny">New York</button><button data-v="prev">Sessione prima</button></div>
+  <label>Mostra</label>
+  <div class="seg" id="sShow"><button data-v="vwap">VWAP</button><button data-v="bubbles">Bolle</button><button data-v="numbers">Numeri</button><button data-v="walls">Muri</button><button data-v="absorb">Assorbimenti</button><button data-v="sr">Zone S/R</button></div>
+</div>
+
+<main>
+  <div class="charts">
+    <div><canvas id="chart"></canvas><div id="wait">In attesa dei dati…</div></div>
+    <div id="flowBox"><canvas id="flow"></canvas></div>
+  </div>
+  <aside>
+    <h2>Zone S/R operative</h2><div id="zones"><p class="empty">In caricamento…</p></div>
+    <h2>Livelli</h2><div id="stats"><p class="empty">In caricamento…</p></div>
+    <h2>Scambi grandi recenti</h2><div id="bigs"><p class="empty">Nessuno ancora.</p></div>
+    <h2>Muri di liquidità attivi</h2><div id="walls"><p class="empty">Nessun muro al momento.</p></div>
+    <h2>Muri spariti di recente</h2><div id="closed"><p class="empty">Niente ancora.</p></div>
+    <p class="legend">
+      <b>Sintesi</b>: sei letture indipendenti; il verdetto è rialzista o ribassista quando almeno tre in più puntano dalla stessa parte. È una descrizione del momento, non un segnale collaudato.<br>
+      <b>Candele</b>: rotella per lo zoom. Con <b>Numeri</b> attivo e zoom sufficiente compare il footprint: vendite × acquisti a mercato per ogni fascia di prezzo.<br>
+      <b>Bolle</b>: scambi grandi (verde = acquisto a mercato, rosso = vendita).<br>
+      <b>Triangoli gialli</b>: assorbimenti (aggressione estrema in un minuto senza che il prezzo la segua).<br>
+      <b>VWAP</b> di giornata con bande a 1, 2 e 3 deviazioni. <b>Area di valore</b>: 70% dei volumi; <b>POC</b>: prezzo più scambiato.<br>
+      <b>Zone S/R</b>: unione pesata di nodi di volume, POC/VAH/VAL, VWAP, muri attivi e assorbimenti recenti.<br>
+      <b>Muri</b>: fasce con molta più liquidità in attesa delle altre. <b>Ritirato</b>: sparito senza essere colpito.<br>
+      Sessioni in ora UTC: Asia 0–7, Londra 7–13, New York 13–21. Il footprint è esatto dal momento in cui apri la pagina; prima è una stima dalle barre a 1 minuto. Anche la heatmap del book si costruisce da quel momento.
+    </p>
+  </aside>
+</main>
+
+<script type="module">
+import { startEngine } from './engine.js';
+const $ = id => document.getElementById(id);
+const chart = $('chart'), flow = $('flow');
+const AXIS = 118, PROF = 96;
+let cfg = null, cols = [], mins = new Map(), biglog = [], last = null;
+const absLog = [];
+const DEFAULT_SHOW = { vwap: true, bubbles: true, numbers: true, walls: true, absorb: true, sr: true };
+const set = { view: 'candles', tf: 5, range: 0.5, win: 900, prof: 'day', show: Object.assign({}, DEFAULT_SHOW), n: 70 };
+try { Object.assign(set, JSON.parse(localStorage.getItem('goldflow.set') || '{}')); } catch (e) {}
+set.show = Object.assign({}, DEFAULT_SHOW, set.show || {});
+const persist = () => { try { localStorage.setItem('goldflow.set', JSON.stringify(set)); } catch (e) {} };
+
+const fmt = (n, d = 2) => n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = n => n >= 1e6 ? fmt(n / 1e6, 1) + 'M' : n >= 1e3 ? fmt(n / 1e3, 0) + 'k' : fmt(n, 0);
+const age = s => s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
+const hhmm = t => new Date(t * 1000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+const dirClass = d => d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
+const C = { buy: '#2ecc8f', sell: '#ff5d6c', gold: '#f2c14e', blue: '#6fb7ff', violet: '#b48cff', muted: '#7f8aa3', bg: '#0b0e14', panel: '#121723' };
+
+// ---------- controlli
+function seg(id, key, multi) {
+  const el = $(id), sync = () => [...el.children].forEach(b => b.classList.toggle('on', multi ? set.show[b.dataset.v] : String(set[key]) === b.dataset.v));
+  el.addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    const v = e.target.dataset.v;
+    if (multi) set.show[v] = !set.show[v]; else set[key] = isNaN(v) ? v : +v;
+    sync(); persist(); layoutTools(); draw(); if (last) panel();
+  });
+  sync();
+}
+seg('sView', 'view'); seg('sTf', 'tf'); seg('sRange', 'range'); seg('sWin', 'win'); seg('sProf', 'prof'); seg('sShow', null, true);
+function layoutTools() {
+  const c = set.view === 'candles';
+  $('sTf').style.display = c ? '' : 'none'; $('sRange').style.display = c ? 'none' : ''; $('sWin').style.display = c ? 'none' : '';
+}
+layoutTools();
+chart.addEventListener('wheel', e => {
+  if (set.view !== 'candles') return;
+  e.preventDefault();
+  set.n = Math.max(8, Math.min(400, Math.round(set.n * (e.deltaY > 0 ? 1.15 : 0.87))));
+  persist(); draw();
+}, { passive: false });
+
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = r.width * d; c.height = r.height * d; }
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  return [g, r.width, r.height];
+}
+function niceStep(span, target) {
+  const raw = span / target, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  return (raw / pow >= 5 ? 5 : raw / pow >= 2 ? 2 : 1) * pow;
+}
+
+// ---------- elementi comuni ai due grafici
+function axis(g, cw, H, lo, hi, y, mid) {
+  const ax = cw + PROF, basis = last && last.basis, step = niceStep(hi - lo, 9), dec = step < 1 ? 2 : 0;
+  g.fillStyle = C.panel; g.fillRect(ax, 0, AXIS, H);
+  g.font = '11px ui-sans-serif, system-ui'; g.textBaseline = 'middle';
+  for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y(p)); g.lineTo(cw, y(p)); g.stroke();
+    g.fillStyle = C.muted; g.fillText(fmt(p, dec) + (basis != null ? '  (' + fmt(p + basis, dec ? 2 : 1) + ')' : ''), ax + 8, y(p));
+  }
+  g.fillStyle = C.gold; g.fillRect(ax, y(mid) - 9, AXIS, 18);
+  g.fillStyle = C.bg; g.font = 'bold 11px ui-sans-serif, system-ui'; g.fillText(fmt(mid), ax + 8, y(mid));
+}
+function hline(g, cw, H, y, p, label, color) {
+  const yy = y(p); if (yy < 0 || yy > H) return;
+  g.strokeStyle = color; g.lineWidth = 1; g.setLineDash([8, 4]);
+  g.beginPath(); g.moveTo(0, yy); g.lineTo(cw + PROF, yy); g.stroke(); g.setLineDash([]);
+  g.font = '10px ui-sans-serif, system-ui'; g.textBaseline = 'bottom'; g.fillStyle = color; g.fillText(label, 6, yy - 2);
+}
+const PROF_NAMES = { day: 'giorno', asia: 'Asia', london: 'Londra', ny: 'New York', prev: 'sess. prima' };
+function levels(g, cw, H, y) {
+  const st = last.sessions.stats[set.prof], yd = last.stats.yday, nm = PROF_NAMES[set.prof];
+  if (yd) { hline(g, cw, H, y, yd.vah, 'VAH ieri', C.violet); hline(g, cw, H, y, yd.val, 'VAL ieri', C.violet); hline(g, cw, H, y, yd.poc, 'POC ieri', C.violet); }
+  if (st) { hline(g, cw, H, y, st.vah, 'VAH ' + nm, C.blue); hline(g, cw, H, y, st.val, 'VAL ' + nm, C.blue); }
+}
+function profileStrip(g, cw, H, lo, hi, y) {
+  g.fillStyle = '#0e121b'; g.fillRect(cw, 0, PROF, H);
+  const pr = last.sessions.profiles[set.prof], st = last.sessions.stats[set.prof];
+  if (!pr) { g.fillStyle = C.muted; g.font = '10px ui-sans-serif, system-ui'; g.textBaseline = 'top'; g.fillText('sessione non', cw + 6, 8); g.fillText('ancora iniziata', cw + 6, 21); return; }
+  const tot = pr.buy.map((b, i) => b + pr.sell[i]), bh = Math.max(1, pr.bin / (hi - lo) * H - 1);
+  let pmax = 1; tot.forEach((t, i) => { const p = (pr.k0 + i) * pr.bin; if (p >= lo - pr.bin && p <= hi && t > pmax) pmax = t; });
+  tot.forEach((t, i) => {
+    if (!t) return;
+    const price = (pr.k0 + i) * pr.bin, yy = y(price + pr.bin); if (yy > H || yy + bh < 0) return;
+    const a = st && price >= st.val && price < st.vah ? .9 : .4, w = t / pmax * (PROF - 8), wb = w * pr.buy[i] / t;
+    g.fillStyle = 'rgba(46,204,143,' + a + ')'; g.fillRect(cw + 2, yy, wb, bh);
+    g.fillStyle = 'rgba(255,93,108,' + a + ')'; g.fillRect(cw + 2 + wb, yy, w - wb, bh);
+  });
+  if (st) { g.fillStyle = '#fff'; g.fillRect(cw, y(st.poc) - 1, PROF, 2); }
+}
+function wallTicks(g, cw, H, y) {
+  if (!set.show.walls) return;
+  last.walls.forEach(w => {
+    const yy = y((w.lo + w.hi) / 2); if (yy < 0 || yy > H) return;
+    const col = w.absorbing ? C.gold : w.side === 'bid' ? C.buy : C.sell;
+    g.strokeStyle = col; g.globalAlpha = .45; g.lineWidth = 1; g.beginPath(); g.moveTo(cw * .82, yy); g.lineTo(cw, yy); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = col; g.fillRect(cw - 6, yy - 2, 10, 4);
+    g.font = '10px ui-sans-serif, system-ui'; g.textBaseline = 'bottom'; g.textAlign = 'right'; g.fillText(fmt(w.qty, 0), cw - 9, yy - 1); g.textAlign = 'left';
+  });
+}
+function srZones(g, cw, H, y, alphaMul = 1) {
+  if (!set.show.sr || !last.zones) return;
+  last.zones.forEach(z => {
+    const y1 = y(z.hi), y2 = y(z.lo);
+    if (Math.max(y1, y2) < 0 || Math.min(y1, y2) > H) return;
+    const yy = Math.max(0, Math.min(y1, y2)), hh = Math.max(2, Math.min(H, Math.max(y1, y2)) - yy);
+    const rgb = z.side === 'support' ? '46,204,143' : z.side === 'resistance' ? '255,93,108' : '242,193,78';
+    const a = Math.min(.24, .07 + z.score / 650) * alphaMul;
+    g.fillStyle = 'rgba(' + rgb + ',' + a + ')'; g.fillRect(0, yy, cw, hh);
+    g.strokeStyle = 'rgba(' + rgb + ',' + (.55 * alphaMul) + ')'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, yy); g.lineTo(cw, yy); g.moveTo(0, yy + hh); g.lineTo(cw, yy + hh); g.stroke();
+    g.fillStyle = 'rgba(' + rgb + ',.95)';
+    g.font = '10px ui-sans-serif, system-ui'; g.textBaseline = 'top';
+    g.fillText((z.side === 'support' ? 'S ' : z.side === 'resistance' ? 'R ' : 'P ') + z.score, 6, yy + 2);
+  });
+}
+function bubble(g, x, yy, q, s) {
+  g.beginPath(); g.arc(x, yy, Math.min(18, 2 + Math.sqrt(q / cfg.big) * 2.6), 0, 7);
+  g.fillStyle = s === 'B' ? 'rgba(46,204,143,.5)' : 'rgba(255,93,108,.5)'; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .6; g.stroke();
+}
+function flowLabels(f, cw, FH, a, b) {
+  f.fillStyle = C.panel; f.fillRect(cw, 0, AXIS + PROF, FH);
+  f.font = '11px ui-sans-serif, system-ui'; f.textBaseline = 'middle';
+  f.fillStyle = C.muted; f.fillText(a, cw + 8, 16); f.fillStyle = C.gold; f.fillText(b, cw + 8, FH / 2 + 8);
+}
+
+// ---------- vista a candele
+function buildCandles() {
+  const out = []; let cur = null;
+  [...mins.keys()].sort((a, b) => a - b).forEach(t => {
+    const b = mins.get(t), key = Math.floor(t / set.tf);
+    if (!cur || cur.key !== key) { cur = { key, t: key * set.tf * 60, o: b.o, h: b.h, l: b.l, c: b.c, bv: 0, sv: 0, fp: new Map() }; out.push(cur); }
+    cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; cur.bv += b.bv; cur.sv += b.sv;
+    if (b.vw != null) { cur.vw = b.vw; cur.sd = b.sd; }
+    b.fp.forEach(([k, x, y]) => { const c = cur.fp.get(k); c ? (c[0] += x, c[1] += y) : cur.fp.set(k, [x, y]); });
+  });
+  return out;
+}
+function drawCandles() {
+  const [g, W, H0] = fit(chart), H = H0 - 18, cw = W - AXIS - PROF;
+  const view = buildCandles().slice(-set.n), n = view.length;
+  if (!n) return;
+  let lo = Math.min(...view.map(c => c.l)), hi = Math.max(...view.map(c => c.h));
+  const pad = (hi - lo) * .08 || cfg.pbin * 4; lo -= pad; hi += pad;
+  const y = p => (hi - p) / (hi - lo) * H, slot = cw / Math.max(n, 12), x = i => (i + .5) * slot;
+  const mid = (last.col.bid + last.col.ask) / 2, tfSec = set.tf * 60;
+  const index = new Map(view.map((c, i) => [c.key, i]));
+  const pos = t => { const i = index.get(Math.floor(t / tfSec)); return i == null ? null : (i + (t - view[i].t) / tfSec) * slot; };
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H0);
+  axis(g, cw, H, lo, hi, y, mid);
+  levels(g, cw, H, y);
+  srZones(g, cw, H, y);
+
+  if (set.show.vwap) {
+    const band = (m, color, dash, width) => {
+      g.beginPath(); g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash); let on = false;
+      view.forEach((c, i) => {
+        // il VWAP riparte a mezzanotte UTC: la linea si interrompe invece di fare un salto
+        if (c.vw == null || (i && Math.floor(c.t / 86400) !== Math.floor(view[i - 1].t / 86400))) on = false;
+        if (c.vw == null) return;
+        const yy = y(c.vw + m * c.sd); on ? g.lineTo(x(i), yy) : g.moveTo(x(i), yy); on = true;
+      });
+      g.stroke(); g.setLineDash([]);
+    };
+    band(0, C.gold, [], 1.6);
+    [1, -1].forEach(m => band(m, 'rgba(242,193,78,.65)', [5, 4], 1));
+    [2, -2].forEach(m => band(m, 'rgba(242,193,78,.4)', [2, 5], 1));
+    [3, -3].forEach(m => band(m, 'rgba(242,193,78,.25)', [1, 6], 1));
+  }
+
+  const rowH = cfg.pbin / (hi - lo) * H, numbers = set.show.numbers && slot >= 62 && rowH >= 11;
+  view.forEach((c, i) => {
+    const col = c.c >= c.o ? C.buy : C.sell, bw = numbers ? 4 : Math.max(1, slot * .62), bx = numbers ? i * slot + 3 : x(i) - bw / 2;
+    g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(bx + bw / 2, y(c.h)); g.lineTo(bx + bw / 2, y(c.l)); g.stroke();
+    g.fillStyle = col; g.fillRect(bx, y(Math.max(c.o, c.c)), bw, Math.max(1, Math.abs(y(c.o) - y(c.c))));
+    if (!numbers) return;
+    g.font = Math.min(11, rowH - 1) + 'px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    c.fp.forEach(([b, s], k) => {
+      const yy = y((k + 1) * cfg.pbin), t = b + s; if (!t || yy > H) return;
+      const a = Math.min(.45, Math.abs(b - s) / t * .5);
+      g.fillStyle = b >= s ? 'rgba(46,204,143,' + a + ')' : 'rgba(255,93,108,' + a + ')';
+      g.fillRect(i * slot + 10, yy, slot - 12, rowH - 1);
+      const strong = b >= 3 * s || s >= 3 * b;      // sbilanciamento: un lato almeno tre volte l'altro
+      g.fillStyle = strong ? (b > s ? C.buy : C.sell) : '#c9d1e0';
+      g.fillText(fmt(s, s < 10 ? 1 : 0) + ' × ' + fmt(b, b < 10 ? 1 : 0), i * slot + 10 + (slot - 12) / 2, yy + rowH / 2);
+    });
+    g.textAlign = 'left';
+  });
+
+  if (set.show.bubbles) biglog.forEach(([t, p, q, s]) => { const xx = pos(t); if (xx != null) bubble(g, xx, y(p), q, s); });
+  if (set.show.absorb) absLog.forEach(a => {
+    const xx = pos(a.t - 30); if (xx == null) return;
+    const d = a.s === 'S' ? 1 : -1, yy = y(a.p) - 10 * d;      // sopra il massimo se assorbe gli acquisti, sotto il minimo se assorbe le vendite
+    g.fillStyle = C.gold; g.beginPath(); g.moveTo(xx, yy + 5 * d); g.lineTo(xx - 5, yy - 4 * d); g.lineTo(xx + 5, yy - 4 * d); g.fill();
+  });
+  wallTicks(g, cw, H, y);
+  profileStrip(g, cw, H, lo, hi, y);
+  axis(g, cw, H, lo, hi, y, mid);
+
+  g.fillStyle = C.bg; g.fillRect(0, H, W, 18); g.fillStyle = C.muted; g.font = '10px ui-sans-serif, system-ui'; g.textBaseline = 'middle';
+  const every = Math.max(1, Math.ceil(70 / slot));
+  view.forEach((c, i) => { if (c.key % every === 0) g.fillText(hhmm(c.t), x(i) - 13, H + 9); });
+
+  // sotto: delta per candela e delta cumulativo delle candele visibili
+  const [f, FW, FH] = fit(flow);
+  f.fillStyle = C.bg; f.fillRect(0, 0, FW, FH);
+  const ds = view.map(c => c.bv - c.sv), dmax = Math.max(1, ...ds.map(Math.abs)), half = FH / 2;
+  ds.forEach((d, i) => { f.fillStyle = d >= 0 ? 'rgba(46,204,143,.75)' : 'rgba(255,93,108,.75)'; const h = Math.abs(d) / dmax * (half - 6); f.fillRect(i * slot + slot * .19, d >= 0 ? half - h : half, Math.max(1, slot * .62), h); });
+  let acc = 0; const cv = ds.map(d => acc += d), cl = Math.min(...cv), ch = Math.max(...cv), span = (ch - cl) || 1;
+  f.beginPath(); f.strokeStyle = C.gold; f.lineWidth = 1.5;
+  cv.forEach((v, i) => { const yy = FH - 6 - (v - cl) / span * (FH - 12); i ? f.lineTo(x(i), yy) : f.moveTo(x(i), yy); }); f.stroke();
+  flowLabels(f, cw, FH, 'Delta per candela', '— Delta cumulativo: ' + (acc >= 0 ? '+' : '') + fmt(acc, 0));
+}
+
+// ---------- vista heatmap (book secondo per secondo)
+const STOPS = [[0, [8, 11, 18]], [.18, [18, 36, 78]], [.42, [18, 132, 155]], [.72, [242, 193, 78]], [.9, [255, 126, 80]], [1, [255, 255, 255]]];
+const LUT = new Uint8Array(256 * 3);
+for (let i = 0; i < 256; i++) {
+  const v = i / 255; let j = 1; while (STOPS[j][0] < v) j++;
+  const [x0, c0] = STOPS[j - 1], [x1, c1] = STOPS[j], fr = (v - x0) / (x1 - x0);
+  for (let c = 0; c < 3; c++) LUT[i * 3 + c] = c0[c] + (c1[c] - c0[c]) * fr;
+}
+const off = document.createElement('canvas');
+const qAt = (a, q) => a.length ? a[Math.min(a.length - 1, Math.max(0, Math.floor((a.length - 1) * q)))] : 1;
+function heatStats(view, kTop, rows) {
+  const vals = [], step = Math.max(1, Math.floor(view.length / 900));
+  for (let i = 0; i < view.length; i += step) {
+    const c = view[i];
+    for (let r = 0; r < rows; r++) {
+      const q = c.q[kTop - r - c.k0] || 0;
+      if (q > 0) vals.push(q);
+    }
+  }
+  vals.sort((a, b) => a - b);
+  const base = Math.max(.0001, qAt(vals, .45)), hi = Math.max(base * 1.6, qAt(vals, .985));
+  return { base, hi, den: Math.log1p(hi / base) };
+}
+function heatIndex(q, hs) {
+  if (!q) return 0;
+  const fr = Math.min(1, Math.log1p(q / hs.base) / hs.den);
+  return Math.round(Math.max(.035, Math.pow(fr, .82)) * 255) * 3;
+}
+function heatGrid(g, cw, H, lo, hi, y) {
+  const step = niceStep(hi - lo, 8);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
+  for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
+    const yy = y(p);
+    g.beginPath(); g.moveTo(0, yy); g.lineTo(cw, yy); g.stroke();
+  }
+}
+function strokeSeries(g, view, x, y, getPrice, color, width, dash = []) {
+  const run = (style, lw) => {
+    g.beginPath(); let on = false;
+    view.forEach((c, i) => {
+      const p = getPrice(c, i);
+      if (p == null || !isFinite(p)) { on = false; return; }
+      const yy = y(p);
+      on ? g.lineTo(x(i), yy) : g.moveTo(x(i), yy);
+      on = true;
+    });
+    g.strokeStyle = style; g.lineWidth = lw; g.stroke();
+  };
+  g.setLineDash(dash);
+  run('rgba(0,0,0,.72)', width + 3);
+  run(color, width);
+  g.setLineDash([]);
+}
+function heatLegend(g, cw, H, hs) {
+  const x0 = 10, y0 = Math.max(10, H - 30), w = 118, h = 8;
+  g.fillStyle = 'rgba(11,14,20,.82)'; g.fillRect(x0 - 6, y0 - 16, w + 12, 34);
+  for (let i = 0; i < w; i++) {
+    const k = Math.round(i / (w - 1) * 255) * 3;
+    g.fillStyle = 'rgb(' + LUT[k] + ',' + LUT[k + 1] + ',' + LUT[k + 2] + ')';
+    g.fillRect(x0 + i, y0, 1, h);
+  }
+  g.fillStyle = '#c9d1e0'; g.font = '10px ui-sans-serif, system-ui'; g.textBaseline = 'bottom';
+  g.fillText('liquidita', x0, y0 - 3);
+  g.fillStyle = C.muted; g.textBaseline = 'top';
+  g.fillText('bassa', x0, y0 + h + 3);
+  g.textAlign = 'right'; g.fillText('alta', x0 + w, y0 + h + 3); g.textAlign = 'left';
+}
+function drawHeat() {
+  const [g, W, H] = fit(chart), cw = W - AXIS - PROF, win = set.win, view = cols.slice(-win), n = view.length;
+  if (!n) return;
+  const lastCol = view[n - 1], mid = (lastCol.bid + lastCol.ask) / 2, vr = cfg.range * set.range, hi = mid + vr, lo = mid - vr, bin = cfg.bin;
+  const kTop = Math.floor(hi / bin), rows = Math.ceil(2 * vr / bin) + 1, y = p => (hi - p) / (2 * vr) * H, x = i => (i + win - n) / win * cw;
+  const hs = heatStats(view, kTop, rows);
+  off.width = win; off.height = rows;
+  const og = off.getContext('2d'), img = og.createImageData(win, rows), px = img.data;
+  for (let i = 0; i < n; i++) {
+    const c = view[i], cx = i + win - n;
+    for (let r = 0; r < rows; r++) {
+      const q = c.q[kTop - r - c.k0] || 0, v = heatIndex(q, hs), o = (r * win + cx) * 4;
+      px[o] = LUT[v]; px[o + 1] = LUT[v + 1]; px[o + 2] = LUT[v + 2]; px[o + 3] = 255;
+    }
+  }
+  og.putImageData(img, 0, 0);
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+  g.drawImage(off, 0, y((kTop + 1) * bin), cw, rows * bin / (2 * vr) * H);
+  heatGrid(g, cw, H, lo, hi, y);
+  srZones(g, cw, H, y, .50);
+  for (const [key, col] of [['bid', C.buy], ['ask', C.sell]]) strokeSeries(g, view, x, y, c => c[key], col, 1.6);
+  if (set.show.vwap) [0, 1, -1, 2, -2, 3, -3].forEach(m => {
+    strokeSeries(g, view, x, y, c => c.vwap == null ? null : c.vwap + m * c.sd,
+      m ? 'rgba(242,193,78,' + (.8 - Math.abs(m) * .2) + ')' : C.gold, m ? 1 : 1.7, m ? [5, 4] : []);
+  });
+  levels(g, cw, H, y);
+  if (set.show.bubbles) view.forEach((c, i) => c.big.forEach(([p, q, s]) => bubble(g, x(i), y(p), q, s)));
+  wallTicks(g, cw, H, y);
+  profileStrip(g, cw, H, lo, hi, y);
+  axis(g, cw, H, lo, hi, y, mid);
+  heatLegend(g, cw, H, hs);
+
+  const [f, FW, FH] = fit(flow);
+  f.fillStyle = C.bg; f.fillRect(0, 0, FW, FH);
+  const group = Math.max(1, Math.round(win / 180)), bars = [];
+  for (let i = 0; i < n; i += group) { let b = 0, s = 0; for (let j = i; j < Math.min(n, i + group); j++) { b += view[j].bv; s += view[j].sv; } bars.push([i, b, s]); }
+  const vmax = Math.max(1, ...bars.map(b => Math.max(b[1], b[2]))), half = FH / 2, bw = Math.max(1, group / win * cw - 1);
+  bars.forEach(([i, b, s]) => {
+    f.fillStyle = 'rgba(46,204,143,.75)'; f.fillRect(x(i), half - b / vmax * (half - 6), bw, b / vmax * (half - 6));
+    f.fillStyle = 'rgba(255,93,108,.75)'; f.fillRect(x(i), half, bw, s / vmax * (half - 6));
+  });
+  const cv = view.map(c => c.cvd), cl = Math.min(...cv), ch = Math.max(...cv), sp = (ch - cl) || 1;
+  f.beginPath(); f.strokeStyle = C.gold; f.lineWidth = 1.5;
+  cv.forEach((v, i) => { const yy = FH - 6 - (v - cl) / sp * (FH - 12); i ? f.lineTo(x(i), yy) : f.moveTo(x(i), yy); }); f.stroke();
+  flowLabels(f, cw, FH, 'Acquisti / vendite a mercato', '— Delta cumulativo');
+}
+function draw() { if (!cfg || !last) return; set.view === 'candles' ? drawCandles() : drawHeat(); }
+
+// ---------- riquadri e tabelle
+function wallTable(list, closed) {
+  if (!list.length) return '<p class="empty">' + (closed ? 'Niente ancora.' : 'Nessun muro al momento.') + '</p>';
+  const b = last.basis;
+  return '<table><tr><th>Prezzo</th><th>Quantità</th><th>Eseguito</th><th>Durata</th><th></th></tr>' + list.map(w => {
+    const p = (w.lo + w.hi) / 2, tag = w.end ? '<span class="tag ' + (w.end === 'ritirato' ? 'pull' : '') + '">' + w.end + '</span>' : w.absorbing ? '<span class="tag abs">assorbe</span>' : '';
+    return '<tr><td class="' + w.side + '">' + fmt(p) + (b != null ? '<div class="small">broker ' + fmt(p + b) + '</div>' : '') + '</td><td>' + fmt(closed ? w.peak : w.qty, 0) + '</td><td>' + fmt(w.exec, 0) + '</td><td>' + age(w.age) + '</td><td>' + tag + '</td></tr>';
+  }).join('') + '</table>';
+}
+function zoneTable(list) {
+  if (!list || !list.length) return '<p class="empty">Nessuna zona confermata.</p>';
+  const b = last.basis;
+  return '<table><tr><th>Zona</th><th>Score</th><th>Motivo</th></tr>' + list.map(z => {
+    const cls = z.side === 'support' ? 'bid' : z.side === 'resistance' ? 'ask' : 'flat';
+    const tag = z.side === 'support' ? 'S' : z.side === 'resistance' ? 'R' : 'P';
+    const tagCls = z.side === 'support' ? 'sup' : z.side === 'resistance' ? 'res' : 'piv';
+    const near = (z.distance > 0 ? '+' : '') + fmt(z.distance, cfg.bin < 1 ? 2 : 0);
+    const broker = b != null ? '<div class="small">broker ' + fmt(z.lo + b) + '–' + fmt(z.hi + b) + '</div>' : '';
+    return '<tr><td class="' + cls + '">' + fmt(z.lo) + '–' + fmt(z.hi) + broker + '<div class="small">' + near + '</div></td><td><span class="tag ' + tagCls + '">' + tag + ' ' + z.score + '</span></td><td><span class="small">' + z.reasons.join(' · ') + '</span></td></tr>';
+  }).join('') + '</table>';
+}
+function marketButtons(m) {
+  const el = $('sMarket');
+  if (!el || !m.markets) return;
+  const current = m.feed_symbol || m.current || m.symbol;
+  el.innerHTML = m.markets.map(x => '<button data-v="' + x.request + '" class="' + (x.symbol === current ? 'on' : '') + '">' + x.display + '</button>').join('');
+  if (el.dataset.ready) return;
+  el.dataset.ready = '1';
+  el.addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON' || !cfg) return;
+    const symbol = e.target.dataset.v;
+    if (!symbol || e.target.classList.contains('on')) return;
+    [...el.children].forEach(b => { b.disabled = true; b.classList.remove('busy'); });
+    e.target.classList.add('busy');
+    e.target.textContent = 'Cambio…';
+    $('wait').style.display = 'grid';
+    $('wait').textContent = 'Cambio mercato…';
+    location.search = '?m=' + encodeURIComponent(symbol);
+  });
+}
+function panel() {
+  const c = last.col, mid = (c.bid + c.ask) / 2, b = last.basis, sm = last.summary;
+  $('fut').textContent = fmt(mid);
+  $('cfd').textContent = last.cfd && last.mt5 ? fmt((last.cfd[0] + last.cfd[1]) / 2) : '—';
+  $('basis').textContent = b != null ? (b >= 0 ? '+' : '') + fmt(b) : '—';
+  $('dFeed').classList.toggle('on', last.feed); $('dMt5').classList.toggle('on', last.mt5); $('dTr').classList.toggle('on', last.trades);
+
+  $('verdict').textContent = sm.verdict; $('verdict').className = 'big ' + dirClass(sm.verdict === 'Rialzista' ? 1 : sm.verdict === 'Ribassista' ? -1 : 0);
+  $('score').textContent = 'punteggio ' + (sm.score > 0 ? '+' : '') + sm.score + ' su ' + sm.rows.length;
+  $('rows').innerHTML = sm.rows.map(r => '<div><span class="' + dirClass(r.dir) + '">' + (r.dir > 0 ? '▲' : r.dir < 0 ? '▼' : '●') + '</span> ' + r.name + ': <span class="small">' + r.text + '</span></div>').join('');
+  const bg = sm.big, bt = bg.buy + bg.sell;
+  $('bigTxt').innerHTML = '<span class="up">' + money(bg.buy) + '</span> · <span class="down">' + money(bg.sell) + '</span>';
+  $('bigBar').style.width = (bt ? bg.buy / bt * 100 : 50) + '%';
+  $('bigSub').textContent = bg.nb + ' in acquisto, ' + bg.ns + ' in vendita, sopra ' + money(bg.min) + ' $';
+  $('bookTxt').innerHTML = '<span class="up">' + sm.book.bid + '%</span> · <span class="down">' + (100 - sm.book.bid) + '%</span>';
+  $('bookBar').style.width = sm.book.bid + '%';
+  $('bookSub').textContent = 'in acquisto e in vendita entro ±' + fmt(sm.book.range, sm.book.range < 10 ? 2 : 0);
+  const d = sm.delta15, dt = d.buy + d.sell;
+  $('dTxt').textContent = (d.pct >= 0 ? '+' : '') + fmt(d.pct, 1) + '%'; $('dTxt').className = 'big ' + dirClass(d.pct > 5 ? 1 : d.pct < -5 ? -1 : 0);
+  $('dBar').style.width = (dt ? d.buy / dt * 100 : 50) + '%';
+  $('dSub').textContent = fmt(d.buy, 0) + ' acquisti, ' + fmt(d.sell, 0) + ' vendite a mercato';
+  const tp = sm.tape, ratio = tp.avg ? tp.now / tp.avg : 0;
+  $('tapeTxt').textContent = tp.now + ' scambi'; $('tapeBar').style.width = Math.min(100, ratio * 33) + '%';
+  $('tapeSub').textContent = tp.avg ? 'media ' + fmt(tp.avg, 0) + ' · ' + fmt(ratio, 1) + '× il normale' : '';
+
+  const st = last.sessions.stats[set.prof], day = last.stats.today, yd = last.stats.yday, nm = PROF_NAMES[set.prof];
+  let rows = [];
+  if (day) [3, 2, 1, 0, -1, -2, -3].forEach(m => rows.push(['VWAP' + (m ? ' ' + (m > 0 ? '+' : '−') + Math.abs(m) + 'σ' : ''), day.vwap + m * day.sd]));
+  if (st) rows.push(['VAH ' + nm, st.vah], ['POC ' + nm, st.poc], ['VAL ' + nm, st.val]);
+  if (yd) rows.push(['VAH ieri', yd.vah], ['POC ieri', yd.poc], ['VAL ieri', yd.val]);
+  rows.sort((a, c2) => c2[1] - a[1]);
+  $('zones').innerHTML = zoneTable(last.zones);
+  $('stats').innerHTML = rows.length ? '<table><tr><th>Livello</th><th>Prezzo</th><th>Distanza</th></tr>' + rows.map(([n, p]) =>
+    '<tr><td>' + n + '</td><td>' + fmt(p) + '</td><td class="' + (p > mid ? 'ask' : 'bid') + '">' + (p > mid ? '+' : '') + fmt(p - mid) + '</td></tr>').join('') + '</table>' : '<p class="empty">In caricamento…</p>';
+
+  $('bigs').innerHTML = last.bigs.length ? '<table><tr><th>Ora</th><th>Prezzo</th><th>Quantità</th><th>Adesso</th></tr>' + last.bigs.map(x => {
+    const pl = x.s === 'B' ? mid - x.p : x.p - mid;
+    const state = pl < -2 * cfg.bin ? '<span class="tag pull">in perdita ' + fmt(pl, 1) + '</span>' : pl > 2 * cfg.bin ? '<span class="tag">in guadagno +' + fmt(pl, 1) + '</span>' : '<span class="tag">pari</span>';
+    return '<tr><td>' + new Date(x.t * 1000).toLocaleTimeString('it-IT') + '</td><td class="' + (x.s === 'B' ? 'bid' : 'ask') + '">' + (x.s === 'B' ? 'Acq ' : 'Ven ') + fmt(x.p) + '</td><td>' + fmt(x.q, 0) + '</td><td>' + state + '</td></tr>';
+  }).join('') + '</table>' : '<p class="empty">Nessuno ancora.</p>';
+  $('walls').innerHTML = wallTable([...last.walls].sort((a, c2) => c2.lo - a.lo), false);
+  $('closed').innerHTML = wallTable(last.closed, true);
+}
+
+// ---------- collegamento ai dati (feed pubblici di Binance, direttamente dal browser)
+function handle(m) {
+  if (m.type === 'init') {
+    cfg = m; cols = m.columns; mins = new Map(m.minutes.map(b => [b.t, b])); biglog = m.biglog;
+    marketButtons(m);
+    [...$('sRange').children].forEach(b => b.textContent = '±' + fmt(cfg.range * b.dataset.v, cfg.range < 4 ? 2 : 0));
+    $('sym').textContent = cfg.symbol + (cfg.feed_symbol && cfg.feed_symbol !== cfg.symbol ? ' · feed ' + cfg.feed_symbol : '');
+    document.title = 'GoldFlow · ' + cfg.symbol;
+  } else if (m.type === 'tick') {
+    cols.push(m.col); if (cols.length > cfg.history) cols.shift();
+    m.mins.forEach(b => mins.set(b.t, b));
+    m.col.big.forEach(([p, q, s]) => biglog.push([m.col.t, p, q, s]));
+    if (biglog.length > 5000) biglog.splice(0, 1000);
+    m.summary.absorb.forEach(a => { if (!absLog.some(x => x.t === a.t && x.s === a.s)) absLog.push(a); });
+    if (mins.size > 1500) [...mins.keys()].sort((a, b) => a - b).slice(0, mins.size - 1440).forEach(k => mins.delete(k));
+    last = m; $('wait').style.display = 'none'; panel(); draw();
+  } else if (m.type === 'status') $('dFeed').classList.remove('on');
+}
+function connect() {
+  const market = new URLSearchParams(location.search).get('m') || 'XAUUSD';
+  try { startEngine(market, handle); } catch (e) { $('wait').textContent = 'Mercato non disponibile'; return; }
+  setTimeout(() => { if (!last) $('wait').textContent = 'Nessun dato da Binance: la tua rete o il tuo paese potrebbe bloccare i feed. Riprova più tardi.'; }, 20000);
+}
+addEventListener('resize', draw);
+connect();
+</script>
+</body>
+</html>
