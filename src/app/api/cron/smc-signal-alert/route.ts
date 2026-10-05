@@ -14,9 +14,9 @@ export const maxDuration = 30;
 const stateId = (sym: SmcSymbol) => `${sym.id}_H4`;
 const HOUR = 3600 * 1000;
 
-// Si inviano solo setup con almeno 3 conferme su 6 (qualita' "Media" o "Alta"): sotto soglia non si scrive nulla
+// Si inviano solo setup con tutte le conferme (6 su 6): sotto soglia non si scrive nulla
 // e il setup viene rivalutato al controllo successivo (se le conferme salgono, parte).
-const MIN_SCORE = 3;
+const MIN_SCORE = 6;
 
 // "2026-09-30 18:00 UTC" -> ms
 function parseValidUntil(s: string): number | null {
