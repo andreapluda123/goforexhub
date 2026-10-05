@@ -102,7 +102,7 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
     frameTitle: "GoldFlow, real-time liquidity map",
     openFull: "Open full screen",
     loadNote:
-      "Data streams live while the page is open. The order-book heatmap and footprint build from the moment you open the page; today's and yesterday's volume profiles load immediately. The tool interface is in Italian.",
+      "Data streams live while the page is open. The order-book heatmap and footprint build from the moment you open the page; today's and yesterday's volume profiles load immediately.",
     disclaimer:
       "Educational and informational tool, not financial advice nor a trading signal. Trading involves the risk of losing your capital.",
     sections: [

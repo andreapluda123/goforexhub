@@ -65,7 +65,7 @@ export default async function GoldFlowPage({ params }: { params: Params }) {
     },
   ];
 
-  const toolSrc = "/goldflow/index.html?m=XAUUSD";
+  const toolSrc = `/goldflow/index.html?m=XAUUSD&lang=${locale}`;
 
   return (
     <article className="mx-auto max-w-7xl px-4 py-8">
@@ -89,7 +89,7 @@ export default async function GoldFlowPage({ params }: { params: Params }) {
           src={toolSrc}
           title={c.frameTitle}
           loading="lazy"
-          className="block h-[1000px] w-full bg-[#0b0e14] md:h-[860px]"
+          className="block h-[1000px] w-full bg-surface md:h-[860px]"
         />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
