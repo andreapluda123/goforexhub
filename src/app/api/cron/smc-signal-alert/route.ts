@@ -14,6 +14,10 @@ export const maxDuration = 30;
 const stateId = (sym: SmcSymbol) => `${sym.id}_H4`;
 const HOUR = 3600 * 1000;
 
+// Si inviano solo setup con almeno 3 conferme su 6 (qualita' "Media" o "Alta"): sotto soglia non si scrive nulla
+// e il setup viene rivalutato al controllo successivo (se le conferme salgono, parte).
+const MIN_SCORE = 3;
+
 // "2026-09-30 18:00 UTC" -> ms
 function parseValidUntil(s: string): number | null {
   const t = Date.parse(s.replace(" UTC", "Z").replace(" ", "T"));
@@ -73,6 +77,8 @@ async function processSymbol(sym: SmcSymbol, scheduled: boolean, o: { dry: boole
   const result = analyze(candles);
   if ("error" in result || result.atr < sym.minAtr) return res({ sent: false, noSetup: true });
 
+  if (result.score < MIN_SCORE) return res({ sent: false, noSetup: true, reason: "low_quality", score: result.score, min: MIN_SCORE });
+
   const key = setupKey(result, sym.keyDecimals);
   if (state && state.setup_key === key) return res({ sent: false, reason: "already_notified" });
 
@@ -91,7 +97,7 @@ async function processSymbol(sym: SmcSymbol, scheduled: boolean, o: { dry: boole
   const card = buildSignalCard(levels, result.plan.type, sym);
   if (dry) {
     await saveSignalState(`${id}_TEST`, { ...fresh, phase: "closed" });
-    return res({ dry: true, wouldSend: card, phase: fresh.phase, state: fresh });
+    return res({ dry: true, score: result.score, wouldSend: card, phase: fresh.phase, state: fresh });
   }
   // Stato salvato PRIMA dell'invio: meglio perdere un segnale che rimandarlo ogni 30 minuti.
   await saveSignalState(id, fresh);
