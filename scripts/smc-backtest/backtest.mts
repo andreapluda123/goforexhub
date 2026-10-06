@@ -79,4 +79,4 @@ function baseline(minScore: number) {
   return out;
 }
 console.log(`\n== MOTORE ATTUALE (H4, TP 1:2, spread 0,30$) ==`);
-for (const m of [0, 3, 5, 6]) stats(`punteggio >= ${m}`, baseline(m));
+for (const m of [0, 3, 4, 5, 6]) stats(`punteggio >= ${m}`, baseline(m));
