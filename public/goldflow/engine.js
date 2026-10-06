@@ -3,6 +3,8 @@
 // l'interfaccia riceveva dal server. Nessun server nostro: i dati arrivano direttamente da Binance
 // (feed pubblici, nessuna chiave). Niente ponte MT5: il confronto col prezzo del broker non esiste qui.
 
+import { evaluateSignal } from "./signals.js";
+
 export const MARKETS = {
   XAUUSDT: { display: "XAUUSD", bin_size: 0.25, range: 20, wall_min_qty: 20, big_trade_qty: 10, profile_bin: 0.5 },
   BTCUSDT: { display: "BTCUSDT", bin_size: 10, range: 800, wall_min_qty: 5, big_trade_qty: 5, profile_bin: 20 },
@@ -117,6 +119,7 @@ export function startEngine(marketName, emit) {
     today: new Session(Math.floor(nowS() / 86400)), ystats: null,
     bigs: [], minutes: new Map(), biglog: [], tcount: 0, tspeed: [], absorb: [],
     ses_cache: new Map(), ses_view: null, ses_view_ts: 0,
+    reading: null, readLog: [], readMinute: 0,
   };
   let stopped = false;
   const sockets = new Set();
@@ -592,6 +595,42 @@ export function startEngine(marketName, emit) {
     return { verdict, score, rows, big, book, tape, delta15, absorb: ab.slice(-20) };
   }
 
+  // Nodi ad alto volume (HVN) del profilo di oggi: fasce con almeno il 40% del volume massimo (prime 14).
+  function hvnList() {
+    const totals = [];
+    for (const [k, v] of S.today.prof) if (v[0] + v[1] > 0) totals.push([k, v[0] + v[1]]);
+    if (!totals.length) return [];
+    const vmax = Math.max(...totals.map((x) => x[1]));
+    totals.sort((a, b) => b[1] - a[1]);
+    return totals.slice(0, 14).filter((x) => x[1] >= vmax * 0.4).map((x) => (x[0] + 0.5) * PBIN);
+  }
+
+  // "Lettura del flusso": una volta al minuto controlla se le condizioni volumetriche sono allineate (rimbalzo su
+  // POC/HVN, rottura con volumi, assorbimento, rifiuto, divergenza di delta). E' una lettura, non un segnale operativo.
+  function updateReading(mid, now, st) {
+    const nm = Math.floor(now / 60);
+    if (nm === S.readMinute) return;
+    S.readMinute = nm;
+    const ks = [];
+    for (let k = nm - 1; k >= nm - 260 && ks.length < 240; k--) {
+      const b = S.minutes.get(k);
+      if (!b) break;
+      ks.push(k);
+    }
+    ks.reverse();
+    if (ks.length < 130) return;
+    const bars = ks.map((k) => { const b = S.minutes.get(k); return { t: k * 60000, o: b.o, h: b.h, l: b.l, c: b.c, bv: b.bv, sv: b.sv }; });
+    const sig = evaluateSignal({ price: mid, bars, today: st, yday: S.ystats, hvns: hvnList(), absorb: S.absorb, minU: BIN * 2 });
+    if (!sig) return;
+    const prev = S.readLog[0];
+    // una nuova lettura vale 15 minuti; la stessa lettura (direzione + regola) non si ripete prima
+    if (prev && prev.dir === sig.dir && prev.rule === sig.rule && now - prev.at < 900) return;
+    if (prev && now - prev.at < 300) return;
+    S.reading = { dir: sig.dir, rule: sig.rule, level: sig.level, price: mid, at: Math.floor(now) };
+    S.readLog.unshift(S.reading);
+    if (S.readLog.length > 8) S.readLog.pop();
+  }
+
   function tick() {
     if (stopped) return;
     const now = nowS();
@@ -632,6 +671,8 @@ export function startEngine(marketName, emit) {
       const walls = activeWalls(now);
       const sessions = sessionViews(now);
       const zones = srZones(mid, now, st, walls, sessions);
+      updateReading(mid, now, st);
+      const reading = S.reading && now - S.reading.at < 900 ? S.reading : null;
       const nm = Math.floor(now / 60);
       emit({
         type: "tick", col,
@@ -639,7 +680,7 @@ export function startEngine(marketName, emit) {
         closed: S.closed.slice(0, 12).map((w) => wallView(w, now)),
         stats: { today: st, yday: S.ystats }, profile, bigs: [...S.bigs], sessions, summary: summary(mid, now, st), zones,
         mins: [nm - 1, nm].filter((k) => S.minutes.has(k)).map((k) => barView(S.minutes.get(k))),
-        basis: null, cfd: null, mt5: false, feed: now - S.feed_ts < 5, trades: now - S.trade_ts < 60,
+        reading, readLog: S.readLog, basis: null, cfd: null, mt5: false, feed: now - S.feed_ts < 5, trades: now - S.trade_ts < 60,
       });
     }
     later(tick, 1000 - (Date.now() % 1000));

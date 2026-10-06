@@ -67,6 +67,7 @@
     aside { border-left: 0; border-top: 1px solid var(--line); }
   }
   .mt5 { display: none; }
+  .read { font-size: 15px; padding: 4px 0; } .read.up b { color: var(--buy); } .read.down b { color: var(--sell); } .readnote { margin: 8px 0; line-height: 1.5; }
   [data-lang] { display: none; } html[data-ui="it"] [data-lang="it"], html[data-ui="en"] [data-lang="en"] { display: block; }
 </style>
 </head>
@@ -106,6 +107,7 @@
     <div id="flowBox"><canvas id="flow"></canvas></div>
   </div>
   <aside>
+    <h2>Lettura del flusso</h2><div id="reading"><p class="empty">In caricamento…</p></div>
     <h2>Zone S/R operative</h2><div id="zones"><p class="empty">In caricamento…</p></div>
     <h2>Livelli</h2><div id="stats"><p class="empty">In caricamento…</p></div>
     <h2>Scambi grandi recenti</h2><div id="bigs"><p class="empty">Nessuno ancora.</p></div>
@@ -117,6 +119,7 @@
       <b>Bolle</b>: scambi grandi (verde = acquisto a mercato, rosso = vendita).<br>
       <b>Triangoli gialli</b>: assorbimenti (aggressione estrema in un minuto senza che il prezzo la segua).<br>
       <b>VWAP</b> di giornata con bande a 1, 2 e 3 deviazioni. <b>Area di valore</b>: 70% dei volumi; <b>POC</b>: prezzo più scambiato.<br>
+      <b>Lettura del flusso</b>: compare quando le condizioni volumetriche si allineano (rimbalzo su POC/HVN, rottura con picco di volume, assorbimento, rifiuto, divergenza di delta). È una lettura del flusso, non un segnale operativo: in un collaudo su 300 giorni di dati dell'oro non ha mostrato un vantaggio rispetto a una direzione casuale.<br>
       <b>Zone S/R</b>: unione pesata di nodi di volume, POC/VAH/VAL, VWAP, muri attivi e assorbimenti recenti.<br>
       <b>Muri</b>: fasce con molta più liquidità in attesa delle altre. <b>Ritirato</b>: sparito senza essere colpito.<br>
       Sessioni in ora UTC: Asia 0–7, Londra 7–13, New York 13–21. Il footprint è esatto dal momento in cui apri la pagina; prima è una stima dalle barre a 1 minuto. Anche la heatmap del book si costruisce da quel momento.
@@ -127,6 +130,7 @@
       <b>Bubbles</b>: big trades (green = market buy, red = market sell).<br>
       <b>Yellow triangles</b>: absorptions (extreme aggression in a minute without price following it).<br>
       <b>VWAP</b> of the day with bands at 1, 2 and 3 standard deviations. <b>Value area</b>: 70% of the volume; <b>POC</b>: most traded price.<br>
+      <b>Flow reading</b>: appears when volume conditions line up (bounce on POC/HVN, break with a volume spike, absorption, rejection, delta divergence). It is a reading of the order flow, not an operating signal: in a test on 300 days of gold data it showed no edge over a random direction.<br>
       <b>S/R zones</b>: weighted blend of volume nodes, POC/VAH/VAL, VWAP, active walls and recent absorptions.<br>
       <b>Walls</b>: bands with far more resting liquidity than the others. <b>Pulled</b>: gone without being hit.<br>
       Sessions in UTC: Asia 0–7, London 7–13, New York 13–21. The footprint is exact from the moment you open the page; before that it is an estimate from 1-minute bars. The book heatmap also builds from that moment.
@@ -154,7 +158,14 @@ const EXACT = { 'Sintesi': 'Summary', 'Grandi scambi · 5 minuti': 'Big trades �
   'Livello': 'Level', 'Prezzo': 'Price', 'Distanza': 'Distance', 'Ora': 'Time', 'Quantità': 'Quantity', 'Adesso': 'Now', 'Eseguito': 'Executed', 'Durata': 'Duration', 'Zona': 'Zone', 'Motivo': 'Reason',
   'Rialzista': 'Bullish', 'Ribassista': 'Bearish', 'Neutro': 'Neutral', 'assorbe': 'absorbing', 'ritirato': 'pulled', 'consumato': 'consumed', 'pari': 'flat', 'Cambio…': 'Switching…',
   'Cambio mercato…': 'Switching market…', 'Mercato non disponibile': 'Market not available', 'Book': 'Book' };
+const READ_NOTE = "Lettura del flusso, non un segnale operativo: nel collaudo su 300 giorni (3.372 letture sull'oro) non ha mostrato un vantaggio rispetto alla direzione casuale.";
+EXACT[READ_NOTE] = 'Flow reading, not an operating signal: in a test on 300 days (3,372 readings on gold) it showed no edge over a random direction.';
+Object.assign(EXACT, { 'Lettura del flusso': 'Flow reading', 'Nessun allineamento volumetrico al momento.': 'No volume alignment right now.', 'Direzione': 'Direction', 'Condizione': 'Condition' });
 const FRAGS = [
+  [/Rialzista/g, 'Bullish'], [/Ribassista/g, 'Bearish'],
+  [/Rimbalzo su /g, 'Bounce at '], [/Rottura di (.+?) con volumi/g, 'Break of $1 on volume'], [/Assorbimento vendite su /g, 'Selling absorbed at '], [/Assorbimento acquisti su /g, 'Buying absorbed at '],
+  [/Rifiuto su /g, 'Rejection at '], [/Divergenza di delta \(nuovo minimo\)/g, 'Delta divergence (new low)'], [/Divergenza di delta \(nuovo massimo\)/g, 'Delta divergence (new high)'],
+  [/Livello (?=[\d])/g, 'Level '], [/ fa · prezzo /g, ' ago · price '],
   [/punteggio ([+-]?\d+) su (\d+)/g, 'score $1 of $2'],
   [/(\d+) in acquisto, (\d+) in vendita, sopra ([\d.,kM]+) \$/g, '$1 buying, $2 selling, above $3 $'],
   [/in acquisto e in vendita entro ±/g, 'buying and selling within ±'],
@@ -559,6 +570,18 @@ function zoneTable(list) {
     return '<tr><td class="' + cls + '">' + fmt(z.lo) + '–' + fmt(z.hi) + broker + '<div class="small">' + near + '</div></td><td><span class="tag ' + tagCls + '">' + tag + ' ' + z.score + '</span></td><td><span class="small">' + z.reasons.join(' · ') + '</span></td></tr>';
   }).join('') + '</table>';
 }
+function readingHtml(r, log) {
+  let h = '';
+  if (r) {
+    const up = r.dir === 'long';
+    h += '<div class="read ' + (up ? 'up' : 'down') + '"><b>' + (up ? '▲ Rialzista' : '▼ Ribassista') + '</b> · ' + r.rule + '</div>';
+    h += '<div class="small">Livello ' + fmt(r.level) + ' · ' + age(Math.max(0, Math.floor(Date.now() / 1000) - r.at)) + ' fa · prezzo ' + fmt(r.price) + '</div>';
+  } else h += '<p class="empty">Nessun allineamento volumetrico al momento.</p>';
+  h += '<p class="small readnote">' + READ_NOTE + '</p>';
+  if (log && log.length) h += '<table><tr><th>Ora</th><th>Direzione</th><th>Condizione</th></tr>' + log.map(x =>
+    '<tr><td>' + hhmm(x.at) + '</td><td class="' + (x.dir === 'long' ? 'bid' : 'ask') + '">' + (x.dir === 'long' ? 'Rialzista' : 'Ribassista') + '</td><td><span class="small">' + x.rule + '</span></td></tr>').join('') + '</table>';
+  return h;
+}
 function marketButtons(m) {
   const el = $('sMarket');
   if (!el || !m.markets) return;
@@ -609,6 +632,7 @@ function panel() {
   if (st) rows.push(['VAH ' + nm, st.vah], ['POC ' + nm, st.poc], ['VAL ' + nm, st.val]);
   if (yd) rows.push(['VAH ieri', yd.vah], ['POC ieri', yd.poc], ['VAL ieri', yd.val]);
   rows.sort((a, c2) => c2[1] - a[1]);
+  $('reading').innerHTML = readingHtml(last.reading, last.readLog);
   $('zones').innerHTML = zoneTable(last.zones);
   $('stats').innerHTML = rows.length ? '<table><tr><th>Livello</th><th>Prezzo</th><th>Distanza</th></tr>' + rows.map(([n, p]) =>
     '<tr><td>' + n + '</td><td>' + fmt(p) + '</td><td class="' + (p > mid ? 'ask' : 'bid') + '">' + (p > mid ? '+' : '') + fmt(p - mid) + '</td></tr>').join('') + '</table>' : '<p class="empty">In caricamento…</p>';

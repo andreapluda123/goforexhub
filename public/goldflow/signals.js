@@ -32,7 +32,7 @@ const median = (a) => {
 };
 
 // Unità di volatilità u: escursione media (massimo-minimo) di una candela da 5 minuti nelle ultime 2 ore.
-export function volUnit(bars) {
+export function volUnit(bars, minU = SIG.MIN_U) {
   const n = Math.min(bars.length, 120);
   if (n < 30) return null;
   const sl = bars.slice(bars.length - n);
@@ -41,7 +41,7 @@ export function volUnit(bars) {
     const g = sl.slice(i, i + 5);
     ranges.push(Math.max(...g.map((b) => b.h)) - Math.min(...g.map((b) => b.l)));
   }
-  return Math.max(SIG.MIN_U, sum(ranges, (x) => x) / ranges.length);
+  return Math.max(minU, sum(ranges, (x) => x) / ranges.length);
 }
 
 const deltaPct = (bars) => {
@@ -68,7 +68,7 @@ function nodes(ctx, u) {
 export function evaluateSignal(ctx) {
   const bars = ctx.bars;
   if (!bars || bars.length < 120) return null;
-  const u = volUnit(bars);
+  const u = volUnit(bars, ctx.minU);
   if (!u) return null;
   const last = bars[bars.length - 1];
   const price = ctx.price ?? last.c;

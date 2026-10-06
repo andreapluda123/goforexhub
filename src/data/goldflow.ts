@@ -26,7 +26,7 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
     title: "GoldFlow: mappa della liquidità su oro e Bitcoin",
     shortTitle: "GoldFlow",
     description:
-      "Strumento gratuito in tempo reale: book degli ordini, muri di liquidità, grandi scambi, VWAP, POC e area di valore su XAUUSD, Bitcoin e argento. Zone di supporto e resistenza calcolate dal volume vero.",
+      "Strumento gratuito in tempo reale: book degli ordini, muri di liquidità, grandi scambi, VWAP, POC, area di valore e lettura del flusso su XAUUSD, Bitcoin e argento. Zone di supporto e resistenza dal volume vero.",
     hubDescription:
       "Mappa della liquidità in tempo reale su oro, Bitcoin e argento: muri nel book, grandi scambi, VWAP, POC e zone S/R dal volume vero. Gratis.",
     intro: [
@@ -49,6 +49,14 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
           "VWAP con bande a 1, 2 e 3 deviazioni: il prezzo medio ponderato per i volumi di giornata e quanto il prezzo si è allontanato.",
           "POC, VAH e VAL: il prezzo più scambiato e i bordi dell'area che contiene il 70% dei volumi. Sono livelli che il mercato tende a rivisitare.",
           "Zone S/R: unione pesata di tutti i segnali sopra (volume, muri, VWAP, assorbimenti) con un punteggio da 0 a 100.",
+          "Lettura del flusso: una scheda che segnala quando le condizioni volumetriche si allineano (rimbalzo su POC o HVN con delta in acquisto, rottura con picco di volume, assorbimento a supporto, rifiuto su resistenza, divergenza prezzo/delta), con livello e motivo.",
+        ],
+      },
+      {
+        h: "La Lettura del flusso non è un segnale",
+        p: [
+          "Abbiamo collaudato queste regole su circa 300 giorni di dati dell'oro a 1 minuto (3.372 letture, spread incluso): il 34% è andato a un obiettivo di 2 volte il rischio, il risultato medio è stato leggermente negativo e il confronto con la direzione opposta non ha mostrato un vantaggio. Per questo la scheda indica solo le condizioni e il livello, senza entry, stop o target.",
+          "Usala come una lettura di contesto da incrociare con la tua analisi e con la gestione del rischio, non come un'indicazione di acquisto o vendita.",
         ],
       },
       {
@@ -80,7 +88,7 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
       },
       {
         q: "Dà segnali di acquisto o vendita?",
-        a: "No. Mostra liquidità, volumi e flusso degli ordini per aiutarti a leggere il mercato. Le decisioni di trading restano tue.",
+        a: "No, non dà segnali operativi. Mostra liquidità, volumi e flusso degli ordini, e una Lettura del flusso che indica quando le condizioni volumetriche sono allineate. Nel collaudo su circa 300 giorni di dati dell'oro non ha mostrato un vantaggio rispetto a una direzione casuale, quindi è una lettura del contesto e non una raccomandazione. Le decisioni di trading restano tue.",
       },
       {
         q: "Perché la heatmap parte vuota?",
@@ -115,6 +123,14 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
           "VWAP with 1, 2 and 3 standard-deviation bands: the volume-weighted average price of the day and how far price has stretched from it.",
           "POC, VAH and VAL: the most traded price and the edges of the area holding 70% of the volume. The market tends to revisit these levels.",
           "S/R zones: a weighted blend of all the signals above (volume, walls, VWAP, absorptions) with a 0 to 100 score.",
+          "Flow reading: a card that flags when volume conditions line up (bounce on POC or HVN with buying delta, break with a volume spike, absorption at support, rejection at resistance, price/delta divergence), with the level and the reason.",
+        ],
+      },
+      {
+        h: "The Flow reading is not a signal",
+        p: [
+          "We tested these rules on about 300 days of 1-minute gold data (3,372 readings, spread included): 34% reached a target of 2 times the risk, the average result was slightly negative, and the comparison with the opposite direction showed no edge. That is why the card only shows the conditions and the level, with no entry, stop or target.",
+          "Use it as a context reading to cross-check with your own analysis and risk management, not as a buy or sell indication.",
         ],
       },
       {
@@ -146,7 +162,7 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
       },
       {
         q: "Does it give buy or sell signals?",
-        a: "No. It shows liquidity, volume and order flow to help you read the market. Trading decisions stay yours.",
+        a: "No, it gives no operating signals. It shows liquidity, volume and order flow, plus a Flow reading that flags when volume conditions line up. In a test on about 300 days of gold data it showed no edge over a random direction, so it is a context reading and not a recommendation. Trading decisions stay yours.",
       },
       {
         q: "Why does the heatmap start empty?",
