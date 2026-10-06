@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: ui.description,
     alternates: {
       canonical: path("analisi", locale, `/${SMC_SLUG}`),
-      languages: { it: path("analisi", "it", `/${SMC_SLUG}`), en: path("analisi", "en", `/${SMC_SLUG}`) },
+      languages: { it: path("analisi", "it", `/${SMC_SLUG}`), en: path("analisi", "en", `/${SMC_SLUG}`), "x-default": path("analisi", "it", `/${SMC_SLUG}`) },
     },
   };
 }

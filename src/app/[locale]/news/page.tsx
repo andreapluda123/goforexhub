@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { alternates } from "@/i18n/routes";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({
   params,
@@ -15,8 +16,8 @@ export async function generateMetadata({
 
   const meta =
     locale === "en"
-      ? { title: "Live Forex News", description: "The latest forex, currency, gold and central bank news, updated in real time." }
-      : { title: "News Forex in Tempo Reale", description: "Le ultime notizie sui mercati forex, valute, oro e banche centrali, aggiornate in tempo reale." };
+      ? { title: "Live Forex News: Currencies and Gold", description: "The latest forex, currency, gold and central bank news, updated in real time." }
+      : { title: "News Forex in Tempo Reale: Valute e Oro", description: "Le ultime notizie sui mercati forex, valute, oro e banche centrali, aggiornate in tempo reale." };
 
   return { ...meta, alternates: alternates("news", locale) };
 }
@@ -40,6 +41,7 @@ export default async function NewsPage({ params }: { params: Promise<{ locale: s
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <BreadcrumbLd locale={locale} routeKey="news" />
       <div className="mb-6">
         <h1 className="text-2xl font-bold">{dict.news.title}</h1>
         <p className="mt-1 text-sm text-muted">{live ? dict.news.liveNote : dict.news.fallbackNote}</p>

@@ -9,14 +9,16 @@ import { GUIDES } from "@/data/guides";
 import { HUB_TEXT } from "@/data/guideSections/ui";
 import { entriesOf } from "@/data/guideSections";
 import { COURSE_IDS, COURSE_TEXT, COURSE_UI, coursePath, lessonKeys } from "@/data/course";
+import { seoTitle, clipDesc } from "@/lib/seo";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const dict = getDictionary(locale);
   return {
-    title: dict.guides.title,
-    description: dict.guides.subtitle,
+    title: { absolute: seoTitle(locale === "it" ? "Guide al Trading Forex: Corso Gratuito e Glossario" : "Forex Trading Guides: Free Course and Glossary") },
+    description: clipDesc(dict.guides.subtitle),
     alternates: alternates("guide", locale),
   };
 }
@@ -42,6 +44,7 @@ export default async function GuidesPage({ params }: { params: Promise<{ locale:
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <BreadcrumbLd locale={locale} routeKey="guide" />
       <h1 className="text-2xl font-bold">{dict.guides.title}</h1>
       <p className="mt-1 text-sm text-muted">{dict.guides.subtitle}</p>
 

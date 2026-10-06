@@ -8,7 +8,7 @@ type LegalPage = { title: string; intro: string; sections: LegalSection[] };
 
 export const PRIVACY: Record<Locale, LegalPage> = {
   it: {
-    title: "Privacy Policy",
+    title: "Informativa sulla Privacy",
     intro:
       "Questa informativa spiega quali dati raccogliamo su GoForexHub, perché, con chi li condividiamo e quali diritti hai, ai sensi del Regolamento (UE) 2016/679 (GDPR).",
     sections: [

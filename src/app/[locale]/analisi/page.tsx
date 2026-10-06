@@ -5,13 +5,15 @@ import { path, alternates } from "@/i18n/routes";
 import { getLatestArticles } from "@/lib/articles/store";
 import { ANALYSIS_UI } from "@/data/analysisUi";
 import { SMC_SLUG, SMC_UI } from "@/data/smcUi";
+import { seoTitle, clipDesc } from "@/lib/seo";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
-  return { title: ANALYSIS_UI[locale].title, description: ANALYSIS_UI[locale].subtitle, alternates: alternates("analisi", locale) };
+  return { title: { absolute: seoTitle(ANALYSIS_UI[locale].title) }, description: clipDesc(ANALYSIS_UI[locale].subtitle), alternates: alternates("analisi", locale) };
 }
 
 export function fmtDate(iso: string, locale: Locale) {
@@ -26,6 +28,7 @@ export default async function AnalysisHub({ params }: { params: Promise<{ locale
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <BreadcrumbLd locale={locale} routeKey="analisi" />
       <h1 className="text-2xl font-bold">{ui.title}</h1>
       <p className="mt-1 text-sm text-muted">{ui.subtitle}</p>
 

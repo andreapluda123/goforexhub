@@ -7,6 +7,8 @@ import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
 import { TOOLS, TOOLS_UI } from "@/data/tools";
 import { GOLDFLOW, GOLDFLOW_SLUG } from "@/data/goldflow";
 import { PRODUCT_KEYS, PRODUCT_SLUGS, PRODUCTS, PRODUCT_PRICE_CENTS } from "@/data/products";
+import { seoTitle, clipDesc } from "@/lib/seo";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 const INDICATORS_HEADING: Record<Locale, string> = {
   it: "Indicatori TradingView (a pagamento)",
@@ -16,7 +18,8 @@ const INDICATORS_HEADING: Record<Locale, string> = {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
-  return { title: TOOLS_UI[locale].hubTitle, description: TOOLS_UI[locale].hubSubtitle, alternates: alternates("strumenti", locale) };
+  const title = locale === "it" ? "Calcolatori Forex Gratuiti: Lotti, Pip e Margine" : "Free Forex Calculators: Lots, Pips and Margin";
+  return { title: { absolute: seoTitle(title) }, description: clipDesc(TOOLS_UI[locale].hubSubtitle), alternates: alternates("strumenti", locale) };
 }
 
 export default async function ToolsHub({ params }: { params: Promise<{ locale: string }> }) {
@@ -25,6 +28,7 @@ export default async function ToolsHub({ params }: { params: Promise<{ locale: s
   const ui = TOOLS_UI[locale];
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <BreadcrumbLd locale={locale} routeKey="strumenti" />
       <h1 className="text-2xl font-bold">{ui.hubTitle}</h1>
       <p className="mt-1 text-sm text-muted">{ui.hubSubtitle}</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

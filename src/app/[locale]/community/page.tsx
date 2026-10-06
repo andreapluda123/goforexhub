@@ -6,6 +6,8 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { alternates } from "@/i18n/routes";
+import { seoTitle, clipDesc } from "@/lib/seo";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({
   params,
@@ -26,7 +28,7 @@ export async function generateMetadata({
           description: "Unisciti alla community internazionale di traders forex: condividi analisi, trade idea e segnali, vota il bias della community.",
         };
 
-  return { ...meta, alternates: alternates("community", locale) };
+  return { title: { absolute: seoTitle(meta.title) }, description: clipDesc(meta.description), alternates: alternates("community", locale) };
 }
 
 export const revalidate = 60;
@@ -46,6 +48,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ loca
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <BreadcrumbLd locale={locale} routeKey="community" />
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{dict.community.title}</h1>

@@ -11,6 +11,7 @@ import { entriesOf, entryPath } from "@/data/guideSections";
 import type { EventEntry, GlossaryEntry, InstrumentEntry } from "@/data/guideSections/types";
 import PositionSizeCalculator from "@/components/PositionSizeCalculator";
 import AdSlot from "@/components/AdSlot";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 export function generateStaticParams() {
   return LOCALES.flatMap((locale) => GUIDE_KEYS.map((key) => ({ locale, slug: GUIDE_SLUGS[key][locale] })));
@@ -33,13 +34,14 @@ export async function generateMetadata({
   const key = findGuideKeyBySlug(slug);
   if (!key) return {};
   return {
-    title: titleOf(key, locale),
-    description: descOf(key, locale),
+    title: { absolute: seoTitle(titleOf(key, locale)) },
+    description: clipDesc(descOf(key, locale)),
     alternates: {
       canonical: path("guide", locale, `/${GUIDE_SLUGS[key][locale]}`),
       languages: {
         it: path("guide", "it", `/${GUIDE_SLUGS[key].it}`),
         en: path("guide", "en", `/${GUIDE_SLUGS[key].en}`),
+        "x-default": path("guide", "it", `/${GUIDE_SLUGS[key].it}`),
       },
     },
     openGraph: {
@@ -47,6 +49,7 @@ export async function generateMetadata({
       title: titleOf(key, locale),
       description: descOf(key, locale),
       modifiedTime: GUIDES_UPDATED,
+      images: ogImages(locale),
     },
   };
 }

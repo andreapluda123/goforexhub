@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
+import { ThemeInitScript } from "@/components/ThemeToggle";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
+import "../globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import AIAssistant from "@/components/AIAssistant";
 import LiveVisitors from "@/components/LiveVisitors";
-import HtmlLangSetter from "@/components/HtmlLangSetter";
 import CookieBanner from "@/components/CookieBanner";
 import { LOCALES, Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { notFound } from "next/navigation";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
 
@@ -24,12 +38,12 @@ export async function generateMetadata({
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
 
   const titles: Record<Locale, string> = {
-    it: "GoForexHub — Calendario Economico, News Forex e Community di Trading",
-    en: "GoForexHub — Economic Calendar, Forex News and Trading Community",
+    it: "GoForexHub: Calendario Economico, News Forex e Community",
+    en: "GoForexHub: Economic Calendar, Forex News and Community",
   };
   const descriptions: Record<Locale, string> = {
-    it: "Calendario economico in tempo reale, news forex aggiornate e la community internazionale dove i trader condividono analisi, segnali e trade idea. Segnali gratuiti su Telegram.",
-    en: "Real-time economic calendar, up-to-date forex news and a trading community where traders share analysis, signals and trade ideas. Free signals on Telegram.",
+    it: "Calendario economico in tempo reale, news forex, analisi di mercato, calcolatori gratuiti e una community di trader. Segnali gratuiti su Telegram.",
+    en: "Real-time economic calendar, forex news, market analysis, free calculators and a trading community. Free signals on Telegram.",
   };
 
   return {
@@ -42,11 +56,12 @@ export async function generateMetadata({
         : ["forex economic calendar", "live forex news", "trading forum", "free forex signals", "forex analysis"],
     alternates: {
       canonical: `/${locale}`,
-      languages: { it: "/it", en: "/en" },
+      languages: { it: "/it", en: "/en", "x-default": "/it" },
     },
     openGraph: {
       type: "website",
       locale: locale === "it" ? "it_IT" : "en_US",
+      alternateLocale: locale === "it" ? ["en_US"] : ["it_IT"],
       siteName: "GoForexHub",
       title: titles[locale],
       description: descriptions[locale],
@@ -79,15 +94,40 @@ export default async function LocaleLayout({
   const locale = rawLocale;
   const dict = getDictionary(locale);
 
+  const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+
+  // Questo è il layout radice: <html lang> è già nell'HTML del server (utile ai motori di ricerca e
+  // ai lettori di schermo), non impostato dopo il caricamento con JavaScript.
   return (
-    <>
-      <HtmlLangSetter locale={locale} />
-      <Header locale={locale} dict={dict} />
-      <main className="flex-1">{children}</main>
-      <Footer locale={locale} dict={dict} />
-      <AIAssistant locale={locale} dict={dict} />
-      <LiveVisitors label={locale === "it" ? "online ora" : "online now"} />
-      <CookieBanner locale={locale} />
-    </>
+    <html
+      lang={locale}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeInitScript />
+        {/* Il consenso (Google Consent Mode) va impostato PRIMA che qualsiasi script Google
+            (AdSense incluso) parta, altrimenti la prima richiesta pubblicitaria/analytics
+            partirebbe senza sapere se l'utente ha acconsentito. */}
+        {gaId && <GoogleAnalytics id={gaId} />}
+        {adsenseId && (
+          <Script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseId}`}
+            crossOrigin="anonymous"
+            strategy="afterInteractive"
+          />
+        )}
+      </head>
+      <body className="min-h-full flex flex-col">
+        <Header locale={locale} dict={dict} />
+        <main className="flex-1">{children}</main>
+        <Footer locale={locale} dict={dict} />
+        <AIAssistant locale={locale} dict={dict} />
+        <LiveVisitors label={locale === "it" ? "online ora" : "online now"} />
+        <CookieBanner locale={locale} />
+      </body>
+    </html>
   );
 }

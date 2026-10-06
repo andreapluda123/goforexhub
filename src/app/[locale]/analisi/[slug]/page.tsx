@@ -9,6 +9,7 @@ import { TOOL_SLUGS } from "@/data/toolSlugs";
 import AdSlot from "@/components/AdSlot";
 import { coursePath } from "@/data/course";
 import { makeAutoLinker } from "@/lib/articles/autolink";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 export const revalidate = 300;
 type Params = Promise<{ locale: string; slug: string }>;
@@ -34,13 +35,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const title = locale === "it" ? a.title_it : a.title_en;
   const description = locale === "it" ? a.description_it : a.description_en;
   return {
-    title,
-    description,
+    title: { absolute: seoTitle(title, { brand: false }) },
+    description: clipDesc(description),
     alternates: {
       canonical: path("analisi", locale, `/${slug}`),
-      languages: { it: path("analisi", "it", `/${slug}`), en: path("analisi", "en", `/${slug}`) },
+      languages: { it: path("analisi", "it", `/${slug}`), en: path("analisi", "en", `/${slug}`), "x-default": path("analisi", "it", `/${slug}`) },
     },
-    openGraph: { type: "article", title, description, publishedTime: a.created_at },
+    openGraph: { type: "article", title, description, publishedTime: a.created_at, images: ogImages(locale, `/analisi/${slug}`) },
   };
 }
 

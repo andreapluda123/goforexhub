@@ -7,6 +7,7 @@ import { path } from "@/i18n/routes";
 import IndicatorDemo from "@/components/IndicatorDemo";
 import { LANDING } from "@/data/productLanding";
 import { PRODUCT_KEYS, PRODUCT_SLUGS, PRODUCTS, PRODUCT_PRICE_CENTS, REFUND_CONSENT, findProductKeyBySlug } from "@/data/products";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 type Params = Promise<{ locale: string; product: string }>;
 
@@ -26,13 +27,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!key) return {};
   const c = PRODUCTS[key][locale];
   return {
-    title: c.title,
-    description: c.description,
+    title: { absolute: seoTitle(c.title) },
+    description: clipDesc(c.description),
     alternates: {
       canonical: path("indicatori", locale, `/${PRODUCT_SLUGS[key][locale]}`),
-      languages: { it: path("indicatori", "it", `/${PRODUCT_SLUGS[key].it}`), en: path("indicatori", "en", `/${PRODUCT_SLUGS[key].en}`) },
+      languages: { it: path("indicatori", "it", `/${PRODUCT_SLUGS[key].it}`), en: path("indicatori", "en", `/${PRODUCT_SLUGS[key].en}`), "x-default": path("indicatori", "it", `/${PRODUCT_SLUGS[key].it}`) },
     },
-    openGraph: { type: "website", title: c.title, description: c.description },
+    openGraph: { type: "website", title: c.title, description: c.description, images: ogImages(locale) },
   };
 }
 

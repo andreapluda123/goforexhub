@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { alternates } from "@/i18n/routes";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({
   params,
@@ -26,6 +27,7 @@ export default async function ChiSiamoPage({ params }: { params: Promise<{ local
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
+      <BreadcrumbLd locale={locale} routeKey="chi-siamo" />
       <h1 className="mb-4 text-2xl font-bold">{dict.aboutUs.title}</h1>
       <div className="space-y-4 text-sm leading-relaxed text-muted">
         <p>{dict.aboutUs.p1}</p>

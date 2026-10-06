@@ -23,6 +23,7 @@ import ProgressProvider from "./ProgressProvider";
 import { CourseProgressBar, LessonBadge, LessonCheck } from "./LessonCheck";
 import { PROGRESS_UI } from "@/data/progressUi";
 import { parseBody } from "@/lib/course/parse";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 export function lessonStaticParams(course: CourseId) {
   return LOCALES.flatMap((locale) => lessonKeys(course).map((lesson) => ({ locale, lesson })));
@@ -32,10 +33,10 @@ export function courseMetadata(course: CourseId, locale: Locale): Metadata {
   const t = COURSE_TEXT[course][locale];
   const canonical = coursePath(course, locale);
   return {
-    title: t.title,
-    description: t.description,
-    alternates: { canonical, languages: { it: coursePath(course, "it"), en: coursePath(course, "en") } },
-    openGraph: { type: "article", title: t.title, description: t.description, url: canonical },
+    title: { absolute: seoTitle(t.title) },
+    description: clipDesc(t.description),
+    alternates: { canonical, languages: { it: coursePath(course, "it"), en: coursePath(course, "en"), "x-default": coursePath(course, "it") } },
+    openGraph: { type: "article", title: t.title, description: t.description, url: canonical, images: ogImages(locale) },
   };
 }
 
@@ -44,10 +45,10 @@ export function lessonMetadata(course: CourseId, locale: Locale, key: string): M
   if (!found) return {};
   const canonical = coursePath(course, locale, key);
   return {
-    title: `${found.lesson.title} | ${COURSE_UI[locale].lessonSuffix}`,
-    description: found.lesson.summary,
-    alternates: { canonical, languages: { it: coursePath(course, "it", key), en: coursePath(course, "en", key) } },
-    openGraph: { type: "article", title: found.lesson.title, description: found.lesson.summary, url: canonical, modifiedTime: COURSE_UPDATED },
+    title: { absolute: seoTitle(found.lesson.title) },
+    description: clipDesc(found.lesson.summary),
+    alternates: { canonical, languages: { it: coursePath(course, "it", key), en: coursePath(course, "en", key), "x-default": coursePath(course, "it", key) } },
+    openGraph: { type: "article", title: found.lesson.title, description: found.lesson.summary, url: canonical, modifiedTime: COURSE_UPDATED, images: ogImages(locale) },
   };
 }
 

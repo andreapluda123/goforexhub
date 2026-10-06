@@ -9,7 +9,10 @@ import { entryPath, publishedEntries } from "@/data/guideSections";
 import { getLatestArticles } from "@/lib/articles/store";
 import { SMC_SLUG } from "@/data/smcUi";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
-import { COURSE_IDS, coursePath, lessonKeys } from "@/data/course";
+import { COURSE_IDS, COURSE_UPDATED, coursePath, lessonKeys } from "@/data/course";
+import { GUIDES_UPDATED } from "@/data/guides";
+import { SECTIONS_UPDATED } from "@/data/guideSections/ui";
+import { TOOLS_UPDATED } from "@/data/tools";
 import { GOLDFLOW_SLUG } from "@/data/goldflow";
 import { PRODUCT_KEYS, PRODUCT_SLUGS } from "@/data/products";
 
@@ -58,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const guideRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
     GUIDE_KEYS.map((key) => ({
       url: `${siteUrl}${path("guide", locale, `/${GUIDE_SLUGS[key][locale]}`)}`,
+      lastModified: new Date(GUIDES_UPDATED),
       changeFrequency: "monthly" as const,
       priority: 0.8,
     }))
@@ -67,6 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     HUB_KEYS.flatMap((kind) =>
       publishedEntries(kind).map((e) => ({
         url: `${siteUrl}${entryPath(kind, e, locale)}`,
+        lastModified: new Date(SECTIONS_UPDATED),
         changeFrequency: "monthly" as const,
         priority: kind === "glossary" ? 0.6 : 0.7,
       }))
@@ -76,6 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const toolRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
     TOOL_KEYS.map((key) => ({
       url: `${siteUrl}${path("strumenti", locale, `/${TOOL_SLUGS[key][locale]}`)}`,
+      lastModified: new Date(TOOLS_UPDATED),
       changeFrequency: "monthly" as const,
       priority: 0.9,
     }))
@@ -97,9 +103,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const courseRoutes: MetadataRoute.Sitemap = COURSE_IDS.flatMap((course) =>
     (["it", "en"] as const).flatMap((loc) => [
-      { url: `${siteUrl}${coursePath(course, loc)}`, changeFrequency: "monthly" as const, priority: 0.9 },
+      { url: `${siteUrl}${coursePath(course, loc)}`, lastModified: new Date(COURSE_UPDATED), changeFrequency: "monthly" as const, priority: 0.9 },
       ...lessonKeys(course).map((key) => ({
         url: `${siteUrl}${coursePath(course, loc, key)}`,
+        lastModified: new Date(COURSE_UPDATED),
         changeFrequency: "monthly" as const,
         priority: 0.8,
       })),

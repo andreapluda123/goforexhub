@@ -23,7 +23,7 @@ type GoldFlowCopy = {
 
 export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
   it: {
-    title: "GoldFlow: mappa della liquidità su oro, Bitcoin e argento in tempo reale",
+    title: "GoldFlow: mappa della liquidità su oro e Bitcoin",
     shortTitle: "GoldFlow",
     description:
       "Strumento gratuito in tempo reale: book degli ordini, muri di liquidità, grandi scambi, VWAP, POC e area di valore su XAUUSD, Bitcoin e argento. Zone di supporto e resistenza calcolate dal volume vero.",
@@ -89,7 +89,7 @@ export const GOLDFLOW: Record<Locale, GoldFlowCopy> = {
     ],
   },
   en: {
-    title: "GoldFlow: real-time liquidity map for gold, Bitcoin and silver",
+    title: "GoldFlow: real-time liquidity map for gold and Bitcoin",
     shortTitle: "GoldFlow",
     description:
       "Free real-time tool: order book, liquidity walls, big trades, VWAP, POC and value area on XAUUSD, Bitcoin and silver. Support and resistance zones calculated from real volume.",

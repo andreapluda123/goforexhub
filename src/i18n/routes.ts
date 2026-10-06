@@ -52,7 +52,7 @@ export function path(key: RouteKey, locale: Locale, suffix: string = ""): string
 export function alternates(key: RouteKey, locale: Locale) {
   return {
     canonical: path(key, locale),
-    languages: { it: path(key, "it"), en: path(key, "en") },
+    languages: { it: path(key, "it"), en: path(key, "en"), "x-default": path(key, "it") },
   };
 }
 

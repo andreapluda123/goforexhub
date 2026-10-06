@@ -481,10 +481,14 @@ function unsupportedNumbers(langs: { title: string; description: string; body: A
 export async function reviewArticle(
   article: { en: { title: string; description: string; body: ArticleBody }; it: { title: string; description: string; body: ArticleBody } },
   c: Candidate,
-  research: Research
+  research: Research,
+  opts: { recheck?: boolean } = {}
 ): Promise<{ approved: boolean; issues: string[] }> {
   const facts = `${c.title} ${c.summary} ${research.notes} ${research.extra ?? ""}`;
-  const nums = unsupportedNumbers([article.en, article.it], facts);
+  // Nel ricontrollo post-pubblicazione NON si fa il controllo deterministico dei numeri: non sono piu' disponibili
+  // il riquadro dei prezzi di mercato e il riassunto della notizia usati alla stesura, quindi prezzi, date e dati
+  // del titolo risulterebbero "non trovati" e articoli corretti verrebbero ritirati per errore.
+  const nums = opts.recheck ? [] : unsupportedNumbers([article.en, article.it], facts);
   // Scorciatoia: se il controllo deterministico sui numeri fallisce già, non serve spendere una
   // chiamata AI (lenta, con eventuali retry tra modelli) solo per scoprire lo stesso problema.
   // Libera tempo nel budget per piu' tentativi di riscrittura o piu' storie candidate.
@@ -510,6 +514,7 @@ ${research.extra || "(none)"}
 ARTICLE:
 ${JSON.stringify(article).slice(0, 16000)}
 
+${opts.recheck ? `\nCONTEXT: this is a post-publication re-check. The market snapshot and the original news summary used when writing are NOT included in the facts above, so do NOT report a number, price level, date or headline figure just because it is absent from the facts (rule 1 applies only if the FRESH RESEARCH contradicts it). Report only: contradictions with the fresh research, investment advice or imperatives, overstated certainty, wrong economic mechanisms, English/Italian mismatches, text that is truncated or incomplete.\n` : ""}
 Return JSON only: {"approved":true|false,"issues":["short description of each problem"]}. approved must be false if any problem is found.`;
   try {
     const r = await geminiJson<{ approved: boolean; issues?: string[] }>(prompt, 700);
@@ -660,8 +665,8 @@ export async function runPipeline(n: number, dry: boolean): Promise<RunResult> {
           title_en: art.en.title,
           description_it: art.it.description,
           description_en: art.en.description,
-          body_it: { ...art.it.body, notes: research.notes.slice(0, 3500), audit: { at: new Date().toISOString(), passed: true, issues: [], stage: "publish" } },
-          body_en: { ...art.en.body, notes: research.notes.slice(0, 3500), audit: { at: new Date().toISOString(), passed: true, issues: [], stage: "publish" } },
+          body_it: { ...art.it.body, notes: `${research.notes}${research.extra ? `\n\nMARKET SNAPSHOT AT PUBLICATION:\n${research.extra}` : ""}`.slice(0, 6000), audit: { at: new Date().toISOString(), passed: true, issues: [], stage: "publish" } },
+          body_en: { ...art.en.body, notes: `${research.notes}${research.extra ? `\n\nMARKET SNAPSHOT AT PUBLICATION:\n${research.extra}` : ""}`.slice(0, 6000), audit: { at: new Date().toISOString(), passed: true, issues: [], stage: "publish" } },
           assets: art.assets,
           source_name: c.source,
           source_title: c.title,
@@ -726,7 +731,8 @@ export async function auditRecent(max: number): Promise<NonNullable<RunResult["a
       const review = await reviewArticle(
         { en: { title: r.title_en, description: r.description_en, body: r.body_en }, it: { title: r.title_it, description: r.description_it, body: r.body_it } },
         cand,
-        research
+        research,
+        { recheck: true }
       );
       const audit = { at: new Date().toISOString(), passed: review.approved, issues: review.issues, stage: "recheck" };
       await admin

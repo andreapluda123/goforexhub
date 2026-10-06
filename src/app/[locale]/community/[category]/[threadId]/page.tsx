@@ -12,6 +12,7 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
+import { ogImages } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -39,6 +40,7 @@ export async function generateMetadata({
       description,
       publishedTime: thread.created_at,
       url: canonical,
+      images: ogImages(threadLang),
     },
   };
 }

@@ -7,6 +7,7 @@ import { TOOL_KEYS, TOOL_SLUGS, findToolKeyBySlug } from "@/data/toolSlugs";
 import { TOOLS, TOOLS_UI, TOOLS_UPDATED, TOOL_RELATED } from "@/data/tools";
 import ToolCalculator from "@/components/calculators/ToolCalculator";
 import AdSlot from "@/components/AdSlot";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 type Params = Promise<{ locale: string; tool: string }>;
 
@@ -21,16 +22,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!key) return {};
   const c = TOOLS[key][locale];
   return {
-    title: c.title,
-    description: c.description,
+    title: { absolute: seoTitle(c.title) },
+    description: clipDesc(c.description),
     alternates: {
       canonical: path("strumenti", locale, `/${TOOL_SLUGS[key][locale]}`),
       languages: {
         it: path("strumenti", "it", `/${TOOL_SLUGS[key].it}`),
         en: path("strumenti", "en", `/${TOOL_SLUGS[key].en}`),
+        "x-default": path("strumenti", "it", `/${TOOL_SLUGS[key].it}`),
       },
     },
-    openGraph: { type: "website", title: c.title, description: c.description },
+    openGraph: { type: "website", title: c.title, description: c.description, images: ogImages(locale) },
   };
 }
 

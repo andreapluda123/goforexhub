@@ -15,6 +15,7 @@ import type { EventEntry, GlossaryEntry, InstrumentEntry, SectionText } from "@/
 import TradingViewWidget from "@/components/course/TradingViewWidget";
 import { SMC_SLUG } from "@/data/smcUi";
 import AdSlot from "@/components/AdSlot";
+import { seoTitle, padDesc, ogImages } from "@/lib/seo";
 
 export function generateStaticParams() {
   return LOCALES.flatMap((locale) =>
@@ -54,14 +55,15 @@ export async function generateMetadata({
   const r = resolve(slug, item);
   if (!r) return {};
   const { title, desc } = textOf(r.kind, r.entry, locale);
+  const extra = locale === "it" ? "Definizione, esempio pratico e termini correlati su GoForexHub." : "Definition, practical example and related terms on GoForexHub.";
   return {
-    title,
-    description: desc,
+    title: { absolute: seoTitle(title) },
+    description: padDesc(desc, extra),
     alternates: {
       canonical: entryPath(r.kind, r.entry, locale),
-      languages: { it: entryPath(r.kind, r.entry, "it"), en: entryPath(r.kind, r.entry, "en") },
+      languages: { it: entryPath(r.kind, r.entry, "it"), en: entryPath(r.kind, r.entry, "en"), "x-default": entryPath(r.kind, r.entry, "it") },
     },
-    openGraph: { type: "article", title, description: desc, modifiedTime: SECTIONS_UPDATED },
+    openGraph: { type: "article", title, description: desc, modifiedTime: SECTIONS_UPDATED, images: ogImages(locale) },
   };
 }
 

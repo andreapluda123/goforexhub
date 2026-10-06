@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates } from "@/i18n/routes";
 import { TERMS, LEGAL_UPDATED } from "@/data/legal";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -18,6 +19,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
 
   return (
     <article className="mx-auto max-w-2xl px-4 py-12">
+      <BreadcrumbLd locale={locale} routeKey="termini" />
       <h1 className="mb-1 text-2xl font-bold">{t.title}</h1>
       <p className="mb-6 text-xs text-muted">
         {updatedLabel}: {LEGAL_UPDATED}

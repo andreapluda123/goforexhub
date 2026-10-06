@@ -42,17 +42,23 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || path("segnali-telegram", locale);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "GoForexHub",
-    url: `${siteUrl}/${locale}`,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${siteUrl}/${locale}/community?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
+  const tgPublic = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "GoForexHub",
+      url: `${siteUrl}/${locale}`,
+      inLanguage: locale,
     },
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "GoForexHub",
+      url: siteUrl,
+      sameAs: tgPublic && tgPublic.startsWith("http") ? [tgPublic] : undefined,
+    },
+  ];
 
   return (
     <>

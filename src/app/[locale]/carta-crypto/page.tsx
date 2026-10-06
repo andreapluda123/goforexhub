@@ -1,14 +1,16 @@
+import { clipDesc } from "@/lib/seo";
 import type { Metadata } from "next";
 import { CreditCard, Percent, Layers, Globe } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates } from "@/i18n/routes";
 import { ETHERFI, ETHERFI_URL } from "@/data/partners";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const c = ETHERFI[locale];
-  return { title: c.metaTitle, description: c.metaDescription, alternates: alternates("carta-crypto", locale) };
+  return { title: c.metaTitle, description: clipDesc(c.metaDescription), alternates: alternates("carta-crypto", locale) };
 }
 
 const ICONS = [Percent, CreditCard, Layers, Globe];
@@ -20,6 +22,7 @@ export default async function CryptoCardPage({ params }: { params: Promise<{ loc
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
+      <BreadcrumbLd locale={locale} routeKey="carta-crypto" />
       <div className="text-center">
         <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">{c.badge}</p>
         <h1 className="text-3xl font-bold">{c.title}</h1>

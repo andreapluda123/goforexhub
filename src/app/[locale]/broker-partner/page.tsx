@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { alternates } from "@/i18n/routes";
+import BreadcrumbLd from "@/components/BreadcrumbLd";
 
 export async function generateMetadata({
   params,
@@ -43,6 +44,7 @@ export default async function BrokerPartnerPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
+      <BreadcrumbLd locale={locale} routeKey="broker-partner" />
       <div className="text-center">
         <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
           {dict.broker.badge}

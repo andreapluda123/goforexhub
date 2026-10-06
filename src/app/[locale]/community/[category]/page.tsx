@@ -27,7 +27,7 @@ export async function generateMetadata({
     description: cat.description,
     alternates: {
       canonical: path("community", locale, `/${category}`),
-      languages: { it: path("community", "it", `/${category}`), en: path("community", "en", `/${category}`) },
+      languages: { it: path("community", "it", `/${category}`), en: path("community", "en", `/${category}`), "x-default": path("community", "it", `/${category}`) },
     },
   };
 }

@@ -6,6 +6,7 @@ import { path } from "@/i18n/routes";
 import { TOOLS_UI } from "@/data/tools";
 import { GOLDFLOW, GOLDFLOW_SLUG } from "@/data/goldflow";
 import AdSlot from "@/components/AdSlot";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 type Params = Promise<{ locale: string }>;
 
@@ -18,13 +19,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const c = GOLDFLOW[locale];
   return {
-    title: c.title,
-    description: c.description,
+    title: { absolute: seoTitle(c.title) },
+    description: clipDesc(c.description),
     alternates: {
       canonical: path("strumenti", locale, `/${GOLDFLOW_SLUG}`),
-      languages: { it: path("strumenti", "it", `/${GOLDFLOW_SLUG}`), en: path("strumenti", "en", `/${GOLDFLOW_SLUG}`) },
+      languages: { it: path("strumenti", "it", `/${GOLDFLOW_SLUG}`), en: path("strumenti", "en", `/${GOLDFLOW_SLUG}`), "x-default": path("strumenti", "it", `/${GOLDFLOW_SLUG}`) },
     },
-    openGraph: { type: "website", title: c.title, description: c.description },
+    openGraph: { type: "website", title: c.title, description: c.description, images: ogImages(locale) },
   };
 }
 
