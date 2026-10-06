@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path } from "@/i18n/routes";
+import { seoTitle, clipDesc, ogImages } from "@/lib/seo";
 
 export const revalidate = 30;
 
@@ -23,8 +24,9 @@ export async function generateMetadata({
   const cat = getForumCategories(dict).find((c) => c.slug === category);
   if (!cat) return {};
   return {
-    title: cat.name,
-    description: cat.description,
+    title: { absolute: seoTitle(cat.name) },
+    description: clipDesc(cat.description),
+    openGraph: { type: "website", title: cat.name, description: cat.description, images: ogImages(locale) },
     alternates: {
       canonical: path("community", locale, `/${category}`),
       languages: { it: path("community", "it", `/${category}`), en: path("community", "en", `/${category}`), "x-default": path("community", "it", `/${category}`) },
@@ -66,6 +68,20 @@ export default async function CategoryPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "GoForexHub", item: `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com"}/${locale}` },
+              { "@type": "ListItem", position: 2, name: "Community", item: `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com"}${path("community", locale)}` },
+              { "@type": "ListItem", position: 3, name: cat.name, item: `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com"}${path("community", locale, `/${category}`)}` },
+            ],
+          }),
+        }}
+      />
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{cat.name}</h1>

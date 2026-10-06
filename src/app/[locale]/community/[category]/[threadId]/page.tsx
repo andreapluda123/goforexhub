@@ -12,7 +12,7 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { path } from "@/i18n/routes";
 import { detectLang } from "@/lib/lang";
-import { ogImages } from "@/lib/seo";
+import { ogImages, seoTitle, clipDesc } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -30,8 +30,8 @@ export async function generateMetadata({
   // di quella lingua, l'altra è noindex e punta alla canonica (niente duplicati).
   const canonical = path("community", threadLang, suffix);
   return {
-    title: thread.title,
-    description,
+    title: { absolute: seoTitle(thread.title, { brand: false }) },
+    description: clipDesc(description),
     alternates: { canonical },
     robots: locale === threadLang ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: {
