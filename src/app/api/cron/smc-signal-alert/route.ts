@@ -117,6 +117,11 @@ export async function GET(req: NextRequest) {
   const dry = req.nextUrl.searchParams.get("dry") === "1";
   const now = Date.now();
 
+  // Invio dei segnali su Telegram DISATTIVATO (decisione del 2026-10-06): le cron sono state tolte da vercel.json e
+  // questo interruttore impedisce l'invio anche chiamando l'endpoint a mano. Il test "dry" resta disponibile.
+  // Per riattivare: rimettere le cron e impostare SMC_SIGNALS_ENABLED=1.
+  if (!dry && process.env.SMC_SIGNALS_ENABLED !== "1") return NextResponse.json({ sent: false, disabled: true });
+
   const symParam = req.nextUrl.searchParams.get("symbol");
   const only = symParam ? parseSymbol(symParam) : null;
   if (symParam && !only) return NextResponse.json({ error: `symbol must be one of ${ALL_SYMBOLS.join(", ")}` }, { status: 400 });
