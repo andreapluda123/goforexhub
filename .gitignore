@@ -39,3 +39,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# dati scaricati da fetch5m.py (Binance Futures XAUUSDT, 5 minuti): non vanno nel repository
+scripts/smc-backtest/xau5m.json
