@@ -42,3 +42,6 @@ next-env.d.ts
 # dati scaricati da fetch5m.py (Binance Futures XAUUSDT, 5 minuti): non vanno nel repository
 scripts/smc-backtest/xau5m.json
 scripts/smc-backtest/xau1m.json
+
+# chiavi dedicate al canale italiano (non vanno nel repository)
+chiavi-canale-italiano.txt

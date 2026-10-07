@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyze } from "@/lib/smc/engine";
 import { getXauH4, marketClosed } from "@/lib/smc/data";
+import { hasValidKey } from "@/lib/apiKeys";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +11,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 // (GOFOREXHUB_API_KEY) invece del login: niente sessione utente, niente limite di 2 usi gratuiti.
 //   Authorization: Bearer <GOFOREXHUB_API_KEY>
 export async function GET(req: NextRequest) {
-  const secret = process.env.GOFOREXHUB_API_KEY;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  // Una chiave per progetto: GOFOREXHUB_API_KEY (canale inglese) e GOFOREXHUB_API_KEY_IT (canale italiano).
+  if (!hasValidKey(req, ["GOFOREXHUB_API_KEY", "GOFOREXHUB_API_KEY_IT"])) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

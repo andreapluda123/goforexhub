@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { put } from "@vercel/blob";
+import { hasValidKey } from "@/lib/apiKeys";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -11,8 +12,8 @@ const MAX_BYTES = 50 * 1024 * 1024; // 50 MB
 // sito: ottiene un URL pubblico su Vercel Blob (nome casuale, non collegato/indicizzato da
 // nessuna pagina di goforexhub.com) da dare in pasto a strumenti esterni come Buffer.
 export async function POST(req: NextRequest) {
-  const secret = process.env.MEDIA_UPLOAD_API_KEY;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  // Una chiave per progetto: canale inglese (MEDIA_UPLOAD_API_KEY) e canale italiano (MEDIA_UPLOAD_API_KEY_IT).
+  if (!hasValidKey(req, ["MEDIA_UPLOAD_API_KEY", "MEDIA_UPLOAD_API_KEY_IT"])) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
