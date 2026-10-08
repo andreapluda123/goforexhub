@@ -56,7 +56,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         "Indicatore Pine Script v6 per TradingView che disegna le zone di domanda e offerta dopo i movimenti impulsivi dell'oro (XAUUSD), segnala il primo ritorno sulla zona e traccia entry, stop loss e tre take profit. Codice sorgente completo.",
       intro: [
         "Zone Trader XAU cerca le candele impulsive (di default con corpo di almeno 150 pips, cioè 15 $ sull'oro) e disegna sul grafico la zona di domanda o di offerta formata dall'ultima candela contraria che le precede. Le zone restano valide per un numero di candele configurabile e vengono rimosse quando il prezzo le invalida.",
-        "Al primo ritorno del prezzo su una zona valida compare un triangolo e puoi ricevere un avviso. L'indicatore traccia anche il piano di trade: entry, stop loss (fisso in pips oppure oltre la zona) e tre take profit, per default a 1R, 2R e 3R. Il TP3 può usare la zona opposta più vicina quando è oltre il TP2.",
+        "Al primo ritorno del prezzo su una zona valida compare un triangolo e puoi ricevere un avviso. L'indicatore traccia anche il piano di trade: entry, stop loss (fisso in pips oppure oltre la zona) e tre take profit. Il bersaglio finale (TP3) può essere la zona opposta più vicina oppure un rapporto rischio/rendimento fisso (3 di default); TP1 e TP2 stanno a un terzo e a due terzi del percorso verso il TP3.",
         "Al pagamento ricevi subito il codice sorgente completo (.pine): lo incolli nel Pine Editor di TradingView e lo applichi al grafico. I valori predefiniti sono pensati per XAUUSD (1 pip = 0,10 $); per altri mercati si adattano dalle impostazioni.",
       ],
       features: [
@@ -65,7 +65,8 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         "Età massima, numero massimo di zone per lato e invalidazione a chiusura o a ombra, con margine opzionale",
         "Segnale di primo ritorno sulla zona (triangolo) e avvisi pronti per BUY e SELL",
         "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3",
-        "TP3 opzionale sulla zona opposta più vicina, con RR minimo e margine in pips",
+        "Modalità take profit: RR fisso, zona su zona, oppure zona su zona con ripiego sull'RR (predefinita)",
+        "Bersaglio sulla zona opposta più vicina, con RR minimo e margine in pips configurabili",
         "Zone già usate come bersaglio segnate come mitigate (grigie)",
         "Pannello di stato con zone fresche e mitigate e i parametri in uso",
       ],
@@ -103,7 +104,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         "Pine Script v6 indicator for TradingView that draws supply and demand zones after impulsive gold (XAUUSD) moves, flags the first return to the zone and plots entry, stop loss and three take profits. Full source code.",
       intro: [
         "Zone Trader XAU looks for impulsive candles (by default with a body of at least 150 pips, i.e. $15 on gold) and draws on the chart the demand or supply zone formed by the last opposite candle before them. Zones stay valid for a configurable number of bars and are removed when price invalidates them.",
-        "On the first return of price to a valid zone a triangle appears and you can get an alert. The indicator also plots the trade plan: entry, stop loss (fixed in pips or beyond the zone) and three take profits, by default at 1R, 2R and 3R. TP3 can use the nearest opposite zone when it lies beyond TP2.",
+        "On the first return of price to a valid zone a triangle appears and you can get an alert. The indicator also plots the trade plan: entry, stop loss (fixed in pips or beyond the zone) and three take profits. The final target (TP3) can be the nearest opposite zone or a fixed risk/reward ratio (3 by default); TP1 and TP2 sit at one third and two thirds of the way to TP3.",
         "As soon as you pay you get the full source code (.pine): paste it into TradingView's Pine Editor and apply it to your chart. Defaults are tuned for XAUUSD (1 pip = $0.10); for other markets adjust them in the settings.",
       ],
       features: [
@@ -112,7 +113,8 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         "Maximum age, maximum zones per side and invalidation on close or wick, with an optional buffer",
         "First-return signal on the zone (triangle) and ready-made BUY and SELL alerts",
         "Trade plan on the chart: entry (close, zone midpoint or edge), fixed stop or beyond the zone, TP1 / TP2 / TP3",
-        "Optional TP3 on the nearest opposite zone, with minimum RR and a buffer in pips",
+        "Take profit mode: fixed RR, zone-to-zone, or zone-to-zone with RR fallback (default)",
+        "Target on the nearest opposite zone, with configurable minimum RR and pip buffer",
         "Zones already used as a target marked as mitigated (grey)",
         "Status dashboard with fresh and mitigated zones and the parameters in use",
       ],

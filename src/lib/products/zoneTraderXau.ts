@@ -1,6 +1,7 @@
 // Codice sorgente venduto dopo il pagamento. Importato SOLO da route/pagine server
 // (mai da un componente "use client"): non deve finire nel bundle JS pubblico.
 // Il codice Pine e' quello fornito da Andrea, invariato (qui solo con l'escape per la stringa TypeScript).
+// v2 (2026-10-08): modalita' take profit (Fixed RR / Zone-to-zone / Zone-to-zone or RR); TP1 e TP2 a 1/3 e 2/3 del percorso verso TP3.
 export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
 
 //@version=6
@@ -13,6 +14,7 @@ groupRisk = "Risk / Target"
 pipSize = input.float(0.10, "Pip size", minval=0.00001, step=0.01, group=groupRisk)
 stopLossPips = input.int(150, "Reference stop loss in pips", minval=1, group=groupRisk)
 rewardRatio = input.float(3.0, "Fallback RR", minval=0.1, step=0.1, group=groupRisk)
+takeProfitMode = input.string("Zone-to-zone or RR", "Take profit mode", options=["Fixed RR", "Zone-to-zone", "Zone-to-zone or RR"], group=groupRisk)
 minZoneTargetRR = input.float(1.0, "Minimum zone-to-zone RR", minval=0.0, step=0.1, group=groupRisk)
 zoneTargetBufferPips = input.int(5, "Zone target buffer in pips", minval=0, group=groupRisk)
 
@@ -41,10 +43,6 @@ showTradePlan = input.bool(true, "Show entry / SL / TP lines", group=groupPlan)
 entryMode = input.string("Close", "Entry price", options=["Close", "Zone midpoint", "Zone edge"], group=groupPlan)
 slMode = input.string("Fixed pips", "Stop loss mode", options=["Fixed pips", "Beyond zone"], group=groupPlan)
 slBufferPips = input.int(5, "Beyond-zone SL buffer in pips", minval=0, group=groupPlan)
-tp1RR = input.float(1.0, "TP1 RR", minval=0.1, step=0.1, group=groupPlan)
-tp2RR = input.float(2.0, "TP2 RR", minval=0.1, step=0.1, group=groupPlan)
-tp3RR = input.float(3.0, "TP3 RR", minval=0.1, step=0.1, group=groupPlan)
-useZoneTargetForTP3 = input.bool(true, "Use zone-to-zone as TP3 only beyond TP2", group=groupPlan)
 planExtendBars = input.int(28, "Plan line length in bars", minval=5, maxval=300, group=groupPlan)
 maxTradePlans = input.int(1, "Maximum visible trade plans", minval=1, maxval=20, group=groupPlan)
 showPlanPriceLabels = input.bool(true, "Show compact price labels", group=groupPlan)
@@ -138,9 +136,8 @@ addZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> se
         while array.size(boxes) > maxZonesPerSide
             removeZone(boxes, tops, bottoms, setupBars, touched, mitigated, ids, 0)
 
-nearestSellTarget(float entry) =>
+nearestSellTarget(float entry, float risk) =>
     float target = na
-    risk = priceFromPips(stopLossPips)
     buffer = priceFromPips(zoneTargetBufferPips)
     if array.size(sellBoxes) > 0
         for i = 0 to array.size(sellBoxes) - 1
@@ -152,9 +149,8 @@ nearestSellTarget(float entry) =>
                 target := na(target) or candidate < target ? candidate : target
     target
 
-nearestBuyTarget(float entry) =>
+nearestBuyTarget(float entry, float risk) =>
     float target = na
-    risk = priceFromPips(stopLossPips)
     buffer = priceFromPips(zoneTargetBufferPips)
     if array.size(buyBoxes) > 0
         for i = 0 to array.size(buyBoxes) - 1
@@ -200,16 +196,17 @@ tradeStopPrice(bool isBuy, float entry, float top, float bottom) =>
 tradeTpPrice(bool isBuy, float entry, float risk, float rr) =>
     isBuy ? entry + risk * rr : entry - risk * rr
 
-orderedRr(int rank) =>
-    rrA = math.min(tp1RR, math.min(tp2RR, tp3RR))
-    rrC = math.max(tp1RR, math.max(tp2RR, tp3RR))
-    rrB = tp1RR + tp2RR + tp3RR - rrA - rrC
-    rank == 1 ? rrA : rank == 2 ? rrB : rrC
+resolveFinalTp(bool isBuy, float entry, float risk, float zoneTarget) =>
+    rrTarget = tradeTpPrice(isBuy, entry, risk, rewardRatio)
+    if takeProfitMode == "Fixed RR"
+        rrTarget
+    else if not na(zoneTarget)
+        zoneTarget
+    else
+        takeProfitMode == "Zone-to-zone or RR" ? rrTarget : na
 
-orderedTp3(bool isBuy, float entry, float risk, float tp2, float zoneTarget) =>
-    rrTp3 = tradeTpPrice(isBuy, entry, risk, orderedRr(3))
-    zoneIsOrdered = not na(zoneTarget) and (isBuy ? zoneTarget > tp2 : zoneTarget < tp2)
-    useZoneTargetForTP3 and zoneIsOrdered ? zoneTarget : rrTp3
+splitTp(float entry, float finalTp, int part) =>
+    entry + (finalTp - entry) * part / 3.0
 
 clearOldTradePlans() =>
     maxObjects = maxTradePlans * 5
@@ -225,11 +222,12 @@ clearAllTradePlans() =>
         label.delete(array.shift(planLabels))
 
 drawPlanLine(string title, float price, color lineColor, int width) =>
-    ln = line.new(bar_index, price, bar_index + planExtendBars, price, xloc=xloc.bar_index, extend=extend.none, color=lineColor, width=width)
-    array.push(planLines, ln)
-    if showPlanPriceLabels
-        lb = label.new(bar_index + planExtendBars, price, title + " " + str.tostring(price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=lineColor, size=size.small)
-        array.push(planLabels, lb)
+    if not na(price)
+        ln = line.new(bar_index, price, bar_index + planExtendBars, price, xloc=xloc.bar_index, extend=extend.none, color=lineColor, width=width)
+        array.push(planLines, ln)
+        if showPlanPriceLabels
+            lb = label.new(bar_index + planExtendBars, price, title + " " + str.tostring(price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=lineColor, size=size.small)
+            array.push(planLabels, lb)
 
 drawTradePlan(bool isBuy, int zoneId, float entry, float sl, float tp1, float tp2, float tp3) =>
     if showTradePlan
@@ -352,23 +350,25 @@ if array.size(buyBoxes) > 0
             entry = tradeEntryPrice(true, top, bottom)
             sl = tradeStopPrice(true, entry, top, bottom)
             risk = math.abs(entry - sl)
-            zoneTarget = nearestSellTarget(entry)
-            tp1 = tradeTpPrice(true, entry, risk, orderedRr(1))
-            tp2 = tradeTpPrice(true, entry, risk, orderedRr(2))
-            tp3 = orderedTp3(true, entry, risk, tp2, zoneTarget)
-            zoneTargetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
-            buyTarget := tp3
-            array.set(buyTouched, i, true)
-            activePlan := true
-            activePlanIsBuy := true
-            activePlanTp3 := tp3
-            activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(false, zoneTarget) : 0
-            activePlanTargetIsBuy := false
-            drawTradePlan(true, zoneId, entry, sl, tp1, tp2, tp3)
-            if showSignalLabels
-                labelText = "BUY zone #" + str.tostring(zoneId) + "\\nE " + str.tostring(entry, format.mintick) + "\\nSL " + str.tostring(sl, format.mintick) + "\\nTP3 " + str.tostring(tp3, format.mintick)
-                label.new(bar_index, low, labelText, style=label.style_label_up, textcolor=color.white, color=color.new(color.green, 0))
-            break
+            if risk > 0
+                zoneTarget = nearestSellTarget(entry, risk)
+                tp3 = resolveFinalTp(true, entry, risk, zoneTarget)
+                if not na(tp3)
+                    tp1 = splitTp(entry, tp3, 1)
+                    tp2 = splitTp(entry, tp3, 2)
+                    zoneTargetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
+                    buyTarget := tp3
+                    array.set(buyTouched, i, true)
+                    activePlan := true
+                    activePlanIsBuy := true
+                    activePlanTp3 := tp3
+                    activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(false, zoneTarget) : 0
+                    activePlanTargetIsBuy := false
+                    drawTradePlan(true, zoneId, entry, sl, tp1, tp2, tp3)
+                    if showSignalLabels
+                        labelText = "BUY zone #" + str.tostring(zoneId) + "\\nE " + str.tostring(entry, format.mintick) + "\\nSL " + str.tostring(sl, format.mintick) + "\\nTP3 " + str.tostring(tp3, format.mintick)
+                        label.new(bar_index, low, labelText, style=label.style_label_up, textcolor=color.white, color=color.new(color.green, 0))
+                    break
 
 if array.size(sellBoxes) > 0
     for i = array.size(sellBoxes) - 1 to 0
@@ -383,23 +383,25 @@ if array.size(sellBoxes) > 0
             entry = tradeEntryPrice(false, top, bottom)
             sl = tradeStopPrice(false, entry, top, bottom)
             risk = math.abs(entry - sl)
-            zoneTarget = nearestBuyTarget(entry)
-            tp1 = tradeTpPrice(false, entry, risk, orderedRr(1))
-            tp2 = tradeTpPrice(false, entry, risk, orderedRr(2))
-            tp3 = orderedTp3(false, entry, risk, tp2, zoneTarget)
-            zoneTargetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
-            sellTarget := tp3
-            array.set(sellTouched, i, true)
-            activePlan := true
-            activePlanIsBuy := false
-            activePlanTp3 := tp3
-            activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(true, zoneTarget) : 0
-            activePlanTargetIsBuy := true
-            drawTradePlan(false, zoneId, entry, sl, tp1, tp2, tp3)
-            if showSignalLabels
-                labelText = "SELL zone #" + str.tostring(zoneId) + "\\nE " + str.tostring(entry, format.mintick) + "\\nSL " + str.tostring(sl, format.mintick) + "\\nTP3 " + str.tostring(tp3, format.mintick)
-                label.new(bar_index, high, labelText, style=label.style_label_down, textcolor=color.white, color=color.new(color.red, 0))
-            break
+            if risk > 0
+                zoneTarget = nearestBuyTarget(entry, risk)
+                tp3 = resolveFinalTp(false, entry, risk, zoneTarget)
+                if not na(tp3)
+                    tp1 = splitTp(entry, tp3, 1)
+                    tp2 = splitTp(entry, tp3, 2)
+                    zoneTargetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
+                    sellTarget := tp3
+                    array.set(sellTouched, i, true)
+                    activePlan := true
+                    activePlanIsBuy := false
+                    activePlanTp3 := tp3
+                    activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(true, zoneTarget) : 0
+                    activePlanTargetIsBuy := true
+                    drawTradePlan(false, zoneId, entry, sl, tp1, tp2, tp3)
+                    if showSignalLabels
+                        labelText = "SELL zone #" + str.tostring(zoneId) + "\\nE " + str.tostring(entry, format.mintick) + "\\nSL " + str.tostring(sl, format.mintick) + "\\nTP3 " + str.tostring(tp3, format.mintick)
+                        label.new(bar_index, high, labelText, style=label.style_label_down, textcolor=color.white, color=color.new(color.red, 0))
+                    break
 
 if activePlan and not na(activePlanTp3)
     tpHit = activePlanIsBuy ? high >= activePlanTp3 : low <= activePlanTp3
@@ -437,8 +439,8 @@ if showDashboard and barstate.islast
     table.cell(dash, 1, 6, str.tostring(minZoneTargetRR), text_color=color.silver)
     table.cell(dash, 0, 7, "Entry / SL", text_color=color.white)
     table.cell(dash, 1, 7, entryMode + " / " + slMode, text_color=color.silver)
-    table.cell(dash, 0, 8, "TP ladder", text_color=color.white)
-    table.cell(dash, 1, 8, str.tostring(orderedRr(1)) + "R / " + str.tostring(orderedRr(2)) + "R / " + str.tostring(orderedRr(3)) + "R", text_color=color.silver)
+    table.cell(dash, 0, 8, "TP mode", text_color=color.white)
+    table.cell(dash, 1, 8, takeProfitMode, text_color=color.silver)
 
 if not showDashboard and barstate.islast
     table.clear(dash, 0, 0, 1, 8)

@@ -15,7 +15,7 @@ export default function IndicatorDemo({ labels, note, title }: { labels: Labels;
   const rows = [
     { label: labels.sl, value: s.sl, cls: "bg-danger text-white" },
     { label: labels.entry, value: s.entry, cls: "bg-violet-600 text-white" },
-    ...s.tps.map((tp, k) => ({ label: `${labels.tp} ${k + 1} (${k + 1}R)`, value: tp, cls: "bg-accent text-black" })),
+    ...s.tps.map((tp, k) => ({ label: `${labels.tp} ${k + 1}`, value: tp, cls: "bg-accent text-black" })),
   ];
 
   return (
