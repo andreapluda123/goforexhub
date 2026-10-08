@@ -1,6 +1,6 @@
 import { ProductKey } from "@/data/products";
-import { CONFLUENCE_TREND_SIGNALS_PINE } from "./confluenceTrendSignals";
+import { ZONE_TRADER_XAU_PINE } from "./zoneTraderXau";
 
 export const PRODUCT_SOURCES: Record<ProductKey, string> = {
-  "confluence-trend-signals": CONFLUENCE_TREND_SIGNALS_PINE,
+  "zone-trader-xau": ZONE_TRADER_XAU_PINE,
 };

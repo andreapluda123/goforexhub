@@ -14,11 +14,12 @@ export type DemoSignal = {
   tps: [number, number, number];
 };
 
-// Livelli di esempio costruiti a 1R / 2R / 3R, esattamente come li disegna l'indicatore.
+// Livelli di esempio costruiti come l'indicatore li disegna con le impostazioni predefinite: stop di 150 pips (15 $ sull'oro)
+// e take profit a 1R / 2R / 3R. Sono illustrativi, non risultati.
 export const DEMO_SIGNALS: DemoSignal[] = [
-  { side: "SELL", market: "XAUUSD", tf: "15m", decimals: 2, entry: 4150, sl: 4170, tps: [4130, 4110, 4090] },
-  { side: "BUY", market: "XAUUSD", tf: "5m", decimals: 2, entry: 4120, sl: 4108, tps: [4132, 4144, 4156] },
-  { side: "BUY", market: "EURUSD", tf: "15m", decimals: 4, entry: 1.085, sl: 1.0825, tps: [1.0875, 1.09, 1.0925] },
+  { side: "SELL", market: "XAUUSD", tf: "15m", decimals: 2, entry: 4150, sl: 4165, tps: [4135, 4120, 4105] },
+  { side: "BUY", market: "XAUUSD", tf: "5m", decimals: 2, entry: 4120, sl: 4105, tps: [4135, 4150, 4165] },
+  { side: "BUY", market: "XAUUSD", tf: "1h", decimals: 2, entry: 4085, sl: 4070, tps: [4100, 4115, 4130] },
 ];
 
 type Landing = {
@@ -44,31 +45,31 @@ type Landing = {
 
 export const LANDING: Record<Locale, Landing> = {
   it: {
-    badge: "INDICATORE TRADINGVIEW",
-    heroTitle: "Segnali BUY/SELL con entry, stop e 3 take profit già sul grafico",
-    heroSub: "Rileva i cambi di trend e disegna in automatico entry, stop loss e tre take profit (1R, 2R, 3R) su ogni segnale. Codice sorgente completo, tuo per sempre.",
+    badge: "INDICATORE TRADINGVIEW PER L'ORO",
+    heroTitle: "Zone di domanda e offerta sull'oro, con entry, stop e 3 take profit sul grafico",
+    heroSub: "Disegna le zone dopo i movimenti impulsivi, segnala il primo ritorno del prezzo e traccia il piano di trade (stop e take profit a 1R, 2R, 3R). Codice sorgente completo, tuo per sempre.",
     demoLabel: "Esempio dei livelli che l'indicatore disegna",
     demoNote: "Esempio illustrativo a scopo dimostrativo, non un risultato reale né una previsione.",
     stats: [
-      { v: "3", l: "TAKE PROFIT AUTOMATICI" },
-      { v: "3 : 1", l: "RENDIMENTO/RISCHIO MAX" },
-      { v: "0", l: "REPAINT, SOLO A CHIUSURA CANDELA" },
+      { v: "3", l: "TAKE PROFIT SUL GRAFICO" },
+      { v: "150", l: "PIPS DI STOP DI RIFERIMENTO" },
+      { v: "4 + 4", l: "ZONE BUY / SELL VISIBILI (CONFIGURABILE)" },
     ],
-    statsNote: "Caratteristiche tecniche dell'indicatore. Non sono risultati di trading: i risultati passati non garantiscono quelli futuri.",
+    statsNote: "Valori predefiniti dell'indicatore, tutti modificabili. Non sono risultati di trading: i risultati passati non garantiscono quelli futuri.",
     levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Rischio : Rendimento" },
     howTitle: "Come funziona",
     steps: [
-      { t: "Compare il segnale", d: "Un'etichetta BUY o SELL appare quando il motore Supertrend cambia direzione e i filtri sono allineati. Puoi avere l'alert." },
-      { t: "Copia i livelli", d: "Entry, Stop Loss e Take Profit 1-2-3 sono già disegnati sul grafico. Ti basta compilare l'ordine." },
-      { t: "Gestiscilo con disciplina", d: "I target sono a 1R, 2R e 3R: puoi chiudere a scaglioni su ciascuno oppure uscire sul segnale opposto." },
+      { t: "Nasce la zona", d: "Una candela impulsiva (di default con corpo di almeno 150 pips) crea una zona di domanda o offerta sulla candela contraria che la precede." },
+      { t: "Il prezzo ci torna", d: "Al primo ritorno su una zona valida compare un triangolo e puoi ricevere un avviso. La zona decade per età o quando il prezzo la invalida." },
+      { t: "Leggi il piano", d: "Entry, Stop Loss e Take Profit 1-2-3 sono già sul grafico. Il TP3 può usare la zona opposta più vicina quando è oltre il TP2." },
     ],
     getTitle: "Cosa ottieni",
     get: [
-      { t: "Alert BUY / SELL", d: "Alert pronti per segnali rialzisti e ribassisti, letti solo a chiusura candela: niente repaint." },
-      { t: "Entry, SL e 3 TP", d: "Ogni segnale ha un piano completo sul grafico, aggiornato candela per candela finché il trade è aperto." },
-      { t: "Filtri anti-rumore", d: "Filtro di trend su timeframe superiore (EMA 200) e filtro volume sopra media, entrambi opzionali." },
-      { t: "Tutti i mercati", d: "Oro, forex, indici, azioni e crypto, su qualsiasi timeframe. I default sono pensati per l'intraday." },
-      { t: "Dashboard in tempo reale", d: "Trend, stato dei filtri e ATR sempre visibili sul grafico." },
+      { t: "Mappa delle zone", d: "Zone di domanda e offerta con età massima, numero massimo per lato e invalidazione a chiusura o a ombra." },
+      { t: "Avvisi sul ritorno", d: "Triangolo e avvisi pronti per BUY e SELL al primo ritorno del prezzo su una zona valida." },
+      { t: "Entry, SL e 3 TP", d: "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3." },
+      { t: "Target zona su zona", d: "Il TP3 può usare la zona opposta più vicina, con RR minimo e margine in pips configurabili." },
+      { t: "Pannello di stato", d: "Zone fresche e mitigate e parametri in uso, sempre visibili sul grafico." },
       { t: "Codice sorgente completo", d: "Ricevi il .pine subito dopo il pagamento: lo incolli nel Pine Editor. Funziona anche col piano TradingView gratuito." },
     ],
     priceTitle: "Un pagamento, tuo per sempre",
@@ -79,31 +80,31 @@ export const LANDING: Record<Locale, Landing> = {
     risk: "Il trading comporta il rischio di perdere il capitale investito. Questo indicatore è uno strumento di analisi tecnica, non una promessa di profitto né consulenza finanziaria.",
   },
   en: {
-    badge: "TRADINGVIEW INDICATOR",
-    heroTitle: "BUY/SELL signals with entry, stop and 3 take profits already on your chart",
-    heroSub: "It detects trend changes and automatically draws entry, stop loss and three take profits (1R, 2R, 3R) on every signal. Full source code, yours forever.",
+    badge: "TRADINGVIEW INDICATOR FOR GOLD",
+    heroTitle: "Gold supply and demand zones, with entry, stop and 3 take profits on your chart",
+    heroSub: "It draws zones after impulsive moves, flags the first return of price and plots the trade plan (stop and take profits at 1R, 2R, 3R). Full source code, yours forever.",
     demoLabel: "Example of the levels the indicator draws",
     demoNote: "Illustrative example for demonstration only, not a real result nor a forecast.",
     stats: [
-      { v: "3", l: "AUTOMATIC TAKE PROFITS" },
-      { v: "3 : 1", l: "MAX REWARD : RISK" },
-      { v: "0", l: "REPAINT, BAR-CLOSE ONLY" },
+      { v: "3", l: "TAKE PROFITS ON THE CHART" },
+      { v: "150", l: "PIPS REFERENCE STOP" },
+      { v: "4 + 4", l: "BUY / SELL ZONES SHOWN (CONFIGURABLE)" },
     ],
-    statsNote: "Technical features of the indicator. These are not trading results: past performance does not guarantee future results.",
+    statsNote: "Default values of the indicator, all adjustable. These are not trading results: past performance does not guarantee future results.",
     levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Reward : Risk" },
     howTitle: "How it works",
     steps: [
-      { t: "The signal prints", d: "A BUY or SELL label appears when the Supertrend engine flips direction and the filters agree. You can get an alert." },
-      { t: "Copy the levels", d: "Entry, Stop Loss and Take Profit 1-2-3 are already drawn on the chart. Just fill in the order." },
-      { t: "Manage it with discipline", d: "Targets sit at 1R, 2R and 3R: take partials at each one or exit on the opposite signal." },
+      { t: "The zone forms", d: "An impulsive candle (by default with a body of at least 150 pips) creates a demand or supply zone on the opposite candle before it." },
+      { t: "Price comes back", d: "On the first return to a valid zone a triangle appears and you can get an alert. The zone expires by age or when price invalidates it." },
+      { t: "Read the plan", d: "Entry, Stop Loss and Take Profit 1-2-3 are already on the chart. TP3 can use the nearest opposite zone when it lies beyond TP2." },
     ],
     getTitle: "What you get",
     get: [
-      { t: "BUY / SELL alerts", d: "Ready-made bullish and bearish alerts, read on bar close only: no repainting." },
-      { t: "Entry, SL and 3 TPs", d: "Every signal comes with a full trade plan on the chart, updated bar by bar while the trade is open." },
-      { t: "Noise filters", d: "Higher-timeframe trend filter (EMA 200) and above-average volume filter, both optional." },
-      { t: "All markets", d: "Gold, forex, indices, stocks and crypto on any timeframe. Defaults are tuned for intraday." },
-      { t: "Real-time dashboard", d: "Trend, filter status and ATR always visible on the chart." },
+      { t: "Zone map", d: "Demand and supply zones with maximum age, maximum per side and invalidation on close or wick." },
+      { t: "Return alerts", d: "A triangle and ready-made BUY and SELL alerts on the first return of price to a valid zone." },
+      { t: "Entry, SL and 3 TPs", d: "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3." },
+      { t: "Zone-to-zone target", d: "TP3 can use the nearest opposite zone, with a configurable minimum RR and pip buffer." },
+      { t: "Status dashboard", d: "Fresh and mitigated zones and the parameters in use, always visible on the chart." },
       { t: "Full source code", d: "You get the .pine right after payment: paste it into the Pine Editor. Works on the free TradingView plan too." },
     ],
     priceTitle: "One payment, yours forever",
