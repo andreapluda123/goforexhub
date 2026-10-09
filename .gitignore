@@ -46,3 +46,8 @@ scripts/smc-backtest/xau1m.json
 # chiavi dedicate al canale italiano (non vanno nel repository)
 chiavi-canale-italiano.txt
 scripts/smc-backtest/btc5m.json
+
+# EA patchato con la chiave dell'utente: strategia privata, non va nel repository
+scripts/mql5/Liquidity_Sweep_XAUUSD_M15_GFH.mq5
+
+chiavi-segnali-ea.txt
