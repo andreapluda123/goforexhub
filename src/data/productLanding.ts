@@ -67,7 +67,7 @@ export const LANDING: Record<Locale, Landing> = {
     get: [
       { t: "Mappa delle zone", d: "Zone di domanda e offerta con età massima, numero massimo per lato e invalidazione a chiusura o a ombra." },
       { t: "Avvisi sul ritorno", d: "Triangolo e avvisi pronti per BUY e SELL al primo ritorno del prezzo su una zona valida." },
-      { t: "Entry, SL e 3 TP", d: "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3." },
+      { t: "Entry, SL e 3 TP", d: "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3. Il piano si chiude quando il prezzo colpisce il TP3 o lo stop." },
       { t: "Modalità take profit", d: "RR fisso, zona su zona o zona su zona con ripiego sull'RR, con RR minimo e margine in pips configurabili." },
       { t: "Pannello di stato", d: "Zone fresche e mitigate e parametri in uso, sempre visibili sul grafico." },
       { t: "Codice sorgente completo", d: "Ricevi il .pine subito dopo il pagamento: lo incolli nel Pine Editor. Funziona anche col piano TradingView gratuito." },
@@ -102,7 +102,7 @@ export const LANDING: Record<Locale, Landing> = {
     get: [
       { t: "Zone map", d: "Demand and supply zones with maximum age, maximum per side and invalidation on close or wick." },
       { t: "Return alerts", d: "A triangle and ready-made BUY and SELL alerts on the first return of price to a valid zone." },
-      { t: "Entry, SL and 3 TPs", d: "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3." },
+      { t: "Entry, SL and 3 TPs", d: "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3. The plan closes when price hits TP3 or the stop." },
       { t: "Take profit mode", d: "Fixed RR, zone-to-zone or zone-to-zone with RR fallback, with configurable minimum RR and pip buffer." },
       { t: "Status dashboard", d: "Fresh and mitigated zones and the parameters in use, always visible on the chart." },
       { t: "Full source code", d: "You get the .pine right after payment: paste it into the Pine Editor. Works on the free TradingView plan too." },
