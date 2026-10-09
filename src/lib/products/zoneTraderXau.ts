@@ -2,6 +2,7 @@
 // (mai da un componente "use client"): non deve finire nel bundle JS pubblico.
 // Il codice Pine e' quello fornito da Andrea, invariato (qui solo con l'escape per la stringa TypeScript).
 // v2 (2026-10-08): modalita' take profit (Fixed RR / Zone-to-zone / Zone-to-zone or RR); TP1 e TP2 a 1/3 e 2/3 del percorso verso TP3.
+// v3 (2026-10-09): il piano di trade si chiude (e le linee spariscono) anche quando viene colpito lo stop, non solo il TP3.
 export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
 
 //@version=6
@@ -72,6 +73,8 @@ var array<label> planLabels = array.new<label>()
 var bool activePlan = false
 var bool activePlanIsBuy = false
 var float activePlanTp3 = na
+var float activePlanSl = na
+var int activePlanStartBar = 0
 var int activePlanTargetZoneId = 0
 var bool activePlanTargetIsBuy = false
 
@@ -294,12 +297,17 @@ if array.size(sellBoxes) > 0
         if expired or zoneBroken(top, bottom, false)
             removeZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, i)
 
-if activePlan and not na(activePlanTp3)
+if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and not na(activePlanSl)
     tpHit = activePlanIsBuy ? high >= activePlanTp3 : low <= activePlanTp3
-    if tpHit
-        markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
+    slHit = activePlanIsBuy ? low <= activePlanSl : high >= activePlanSl
+    if tpHit or slHit
+        if tpHit
+            markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
+        clearAllTradePlans()
         activePlan := false
         activePlanTp3 := na
+        activePlanSl := na
+        activePlanStartBar := 0
         activePlanTargetZoneId := 0
 
 //------------------------------------------------------------------------------
@@ -362,6 +370,8 @@ if array.size(buyBoxes) > 0
                     activePlan := true
                     activePlanIsBuy := true
                     activePlanTp3 := tp3
+                    activePlanSl := sl
+                    activePlanStartBar := bar_index
                     activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(false, zoneTarget) : 0
                     activePlanTargetIsBuy := false
                     drawTradePlan(true, zoneId, entry, sl, tp1, tp2, tp3)
@@ -395,6 +405,8 @@ if array.size(sellBoxes) > 0
                     activePlan := true
                     activePlanIsBuy := false
                     activePlanTp3 := tp3
+                    activePlanSl := sl
+                    activePlanStartBar := bar_index
                     activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(true, zoneTarget) : 0
                     activePlanTargetIsBuy := true
                     drawTradePlan(false, zoneId, entry, sl, tp1, tp2, tp3)
@@ -403,12 +415,17 @@ if array.size(sellBoxes) > 0
                         label.new(bar_index, high, labelText, style=label.style_label_down, textcolor=color.white, color=color.new(color.red, 0))
                     break
 
-if activePlan and not na(activePlanTp3)
+if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and not na(activePlanSl)
     tpHit = activePlanIsBuy ? high >= activePlanTp3 : low <= activePlanTp3
-    if tpHit
-        markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
+    slHit = activePlanIsBuy ? low <= activePlanSl : high >= activePlanSl
+    if tpHit or slHit
+        if tpHit
+            markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
+        clearAllTradePlans()
         activePlan := false
         activePlanTp3 := na
+        activePlanSl := na
+        activePlanStartBar := 0
         activePlanTargetZoneId := 0
 
 plotshape(buyRetest, title="Buy zone retest", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.tiny)

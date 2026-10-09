@@ -67,7 +67,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3",
         "Modalità take profit: RR fisso, zona su zona, oppure zona su zona con ripiego sull'RR (predefinita)",
         "Bersaglio sulla zona opposta più vicina, con RR minimo e margine in pips configurabili",
-        "Zone già usate come bersaglio segnate come mitigate (grigie)",
+        "Il piano si chiude quando il prezzo colpisce il TP3 o lo stop (le linee spariscono); se il TP3 era una zona opposta, quella zona diventa mitigata (grigia)",
         "Pannello di stato con zone fresche e mitigate e i parametri in uso",
       ],
       faq: [
@@ -115,7 +115,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         "Trade plan on the chart: entry (close, zone midpoint or edge), fixed stop or beyond the zone, TP1 / TP2 / TP3",
         "Take profit mode: fixed RR, zone-to-zone, or zone-to-zone with RR fallback (default)",
         "Target on the nearest opposite zone, with configurable minimum RR and pip buffer",
-        "Zones already used as a target marked as mitigated (grey)",
+        "The plan closes when price hits TP3 or the stop (the lines disappear); if TP3 was an opposite zone, that zone becomes mitigated (grey)",
         "Status dashboard with fresh and mitigated zones and the parameters in use",
       ],
       faq: [
