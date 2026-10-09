@@ -4,10 +4,7 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { alternates } from "@/i18n/routes";
 import BreadcrumbLd from "@/components/BreadcrumbLd";
-import SignalRecordSection from "@/components/SignalRecord";
-import { getSignalRecord } from "@/lib/eaSignals";
 
-export const revalidate = 300; // lo storico si aggiorna al massimo ogni 5 minuti
 
 export async function generateMetadata({
   params,
@@ -37,11 +34,10 @@ export default async function SegnaliTelegramPage({ params }: { params: Promise<
   const dict = getDictionary(locale);
 
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || "#";
-  const record = await getSignalRecord();
   const POINTS = [dict.signals.point1, dict.signals.point2, dict.signals.point3, dict.signals.point4];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 text-center">
+    <div className="mx-auto max-w-2xl px-4 py-12 text-center">
       <BreadcrumbLd locale={locale} routeKey="segnali-telegram" />
       <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/15 text-accent">
         <Send size={28} />
@@ -66,8 +62,6 @@ export default async function SegnaliTelegramPage({ params }: { params: Promise<
           </div>
         ))}
       </div>
-
-      <SignalRecordSection locale={locale} data={record} />
 
       <p className="mt-8 text-xs text-muted">{dict.signals.disclaimer}</p>
     </div>
