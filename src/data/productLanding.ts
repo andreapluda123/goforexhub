@@ -66,7 +66,7 @@ export const LANDING: Record<Locale, Landing> = {
     getTitle: "Cosa ottieni",
     get: [
       { t: "Mappa delle zone", d: "Zone di domanda e offerta sul timeframe sorgente, con età massima, numero massimo per lato e invalidazione a chiusura o a ombra." },
-      { t: "Segnali e filtri", d: "Etichetta BUY / SELL e avvisi pronti, con filtro di direzione (entrambe, solo acquisti, solo vendite) e di sessione oraria." },
+      { t: "Segnali e filtri", d: "Etichetta BUY / SELL e avvisi pronti, con filtro di direzione (entrambe, solo acquisti, solo vendite) e di sessione oraria. Filtro opzionale sul profilo di volume (HVN/POC)." },
       { t: "Entry, SL e 3 TP", d: "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3. Il piano si chiude quando il prezzo colpisce il TP3 o lo stop." },
       { t: "Modalità take profit", d: "RR fisso, zona su zona o zona su zona con ripiego sull'RR, con RR minimo e margine in pips configurabili." },
       { t: "Grafico pulito", d: "Solo zone, etichetta e piano di trade. Il pannello di stato con zone fresche e mitigate è opzionale." },
@@ -101,7 +101,7 @@ export const LANDING: Record<Locale, Landing> = {
     getTitle: "What you get",
     get: [
       { t: "Zone map", d: "Demand and supply zones on the source timeframe, with maximum age, maximum per side and invalidation on close or wick." },
-      { t: "Signals and filters", d: "BUY / SELL label and ready-made alerts, with a direction filter (both, longs only, shorts only) and a trading-session filter." },
+      { t: "Signals and filters", d: "BUY / SELL label and ready-made alerts, with a direction filter (both, longs only, shorts only) and a trading-session filter. Optional volume-profile filter (HVN/POC)." },
       { t: "Entry, SL and 3 TPs", d: "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3. The plan closes when price hits TP3 or the stop." },
       { t: "Take profit mode", d: "Fixed RR, zone-to-zone or zone-to-zone with RR fallback, with configurable minimum RR and pip buffer." },
       { t: "Clean chart", d: "Just zones, label and trade plan. The status dashboard with fresh and mitigated zones is optional." },

@@ -4,6 +4,7 @@
 // v2 (2026-10-08): modalita' take profit (Fixed RR / Zone-to-zone / Zone-to-zone or RR); TP1 e TP2 a 1/3 e 2/3 del percorso verso TP3.
 // v3 (2026-10-09): il piano di trade si chiude (e le linee spariscono) anche quando viene colpito lo stop, non solo il TP3.
 // v4 (2026-10-10): "Clean Indicator": zone calcolate su un timeframe sorgente (H4), filtri direzione e sessione, segnale al contatto con la zona.
+// v5 (2026-10-11): filtro opzionale Volume profile (HVN/POC) sulle zone, con linea e etichetta "SUPPORT + POC" / "RESISTANCE + POC".
 export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
 
 //@version=6
@@ -30,6 +31,13 @@ invalidationMode = input.string("Close", "Invalidation mode", options=["Close", 
 invalidationBufferPips = input.int(0, "Invalidation buffer in pips", minval=0, group=groupZones)
 oneTradePerZone = input.bool(true, "One trade signal per zone", group=groupZones)
 
+groupVolume = "Volume profile filter"
+useVolumeProfileFilter = input.bool(false, "Use volume profile filter", group=groupVolume)
+vpLookbackBars = input.int(120, "Profile lookback bars", minval=20, maxval=500, group=groupVolume)
+vpBins = input.int(24, "Profile bins", minval=8, maxval=100, group=groupVolume)
+vpNodeThresholdPercent = input.float(70.0, "HVN threshold % of POC", minval=1.0, maxval=100.0, step=1.0, group=groupVolume)
+vpMaxDistancePips = input.int(50, "Max zone distance from node in pips", minval=0, group=groupVolume)
+
 groupSignals = "Signals"
 tradeDirection = input.string("Both", "Trade direction", options=["Both", "Long only", "Short only"], group=groupSignals)
 useSession = input.bool(false, "Use session filter", group=groupSignals)
@@ -55,6 +63,8 @@ mitigatedBorderColor = input.color(color.gray, "Mitigated zone border", group=gr
 // Zone arrays
 //------------------------------------------------------------------------------
 var array<box> buyBoxes = array.new<box>()
+var array<line> buyVpLines = array.new<line>()
+var array<label> buyVpLabels = array.new<label>()
 var array<float> buyTops = array.new<float>()
 var array<float> buyBottoms = array.new<float>()
 var array<int> buySetupBars = array.new<int>()
@@ -63,6 +73,8 @@ var array<bool> buyMitigated = array.new<bool>()
 var array<int> buyIds = array.new<int>()
 
 var array<box> sellBoxes = array.new<box>()
+var array<line> sellVpLines = array.new<line>()
+var array<label> sellVpLabels = array.new<label>()
 var array<float> sellTops = array.new<float>()
 var array<float> sellBottoms = array.new<float>()
 var array<int> sellSetupBars = array.new<int>()
@@ -110,6 +122,59 @@ zoneBroken(float top, float bottom, bool isBuyZone, float testHigh, float testLo
     else
         invalidationMode == "Wick" ? testHigh > top + buffer : testClose > top + buffer
 
+distanceFromZone(float price, float top, float bottom) =>
+    price < bottom ? bottom - price : price > top ? price - top : 0.0
+
+volumeProfileNodePrice(float top, float bottom) =>
+    if not useVolumeProfileFilter
+        na
+    else
+        float profileLow = na
+        float profileHigh = na
+        int validBars = 0
+        for i = 1 to vpLookbackBars
+            if not na(high[i]) and not na(low[i])
+                profileLow := na(profileLow) ? low[i] : math.min(profileLow, low[i])
+                profileHigh := na(profileHigh) ? high[i] : math.max(profileHigh, high[i])
+                validBars += 1
+
+        if validBars < 20 or na(profileLow) or na(profileHigh) or profileHigh <= profileLow
+            na
+        else
+            binSize = (profileHigh - profileLow) / vpBins
+            array<float> binVolumes = array.new_float(vpBins, 0.0)
+            for i = 1 to vpLookbackBars
+                if not na(high[i]) and not na(low[i]) and not na(close[i])
+                    typicalPrice = (high[i] + low[i] + close[i]) / 3.0
+                    rawIndex = int(math.floor((typicalPrice - profileLow) / binSize))
+                    binIndex = math.max(0, math.min(vpBins - 1, rawIndex))
+                    barVolume = nz(volume[i], 0.0)
+                    array.set(binVolumes, binIndex, array.get(binVolumes, binIndex) + barVolume)
+
+            pocVolume = 0.0
+            for b = 0 to vpBins - 1
+                pocVolume := math.max(pocVolume, array.get(binVolumes, b))
+
+            if pocVolume <= 0.0
+                na
+            else
+                minNodeVolume = pocVolume * vpNodeThresholdPercent / 100.0
+                maxDistance = priceFromPips(vpMaxDistancePips)
+                float bestNode = na
+                float bestDistance = na
+                for b = 0 to vpBins - 1
+                    nodeVolume = array.get(binVolumes, b)
+                    if nodeVolume >= minNodeVolume
+                        nodePrice = profileLow + binSize * (b + 0.5)
+                        nodeDistance = distanceFromZone(nodePrice, top, bottom)
+                        if nodeDistance <= maxDistance and (na(bestDistance) or nodeDistance < bestDistance)
+                            bestDistance := nodeDistance
+                            bestNode := nodePrice
+                bestNode
+
+volumeProfileAllowsZone(float top, float bottom) =>
+    not useVolumeProfileFilter or not na(volumeProfileNodePrice(top, bottom))
+
 findBaseOffsetFrom(int impulseOffset, bool forBuy) =>
     int offset = impulseOffset + 1
     bool found = false
@@ -130,6 +195,8 @@ detectSourceZone() =>
     float bottom = na
     int baseTime = na
     int setupTime = na
+    bool volumeOk = true
+    float vpNode = na
     impulseOffset = 1
     bodySize = math.abs(close[impulseOffset] - open[impulseOffset])
     minBodySize = priceFromPips(minDisplacementPips)
@@ -141,6 +208,8 @@ detectSourceZone() =>
             baseTime := time[baseOffset]
             setupTime := time[impulseOffset]
             direction := top > bottom ? 1 : 0
+            vpNode := direction != 0 ? volumeProfileNodePrice(top, bottom) : na
+            volumeOk := direction != 0 and (not useVolumeProfileFilter or not na(vpNode))
         else if close[impulseOffset] < open[impulseOffset]
             baseOffset = findBaseOffsetFrom(impulseOffset, false)
             top := high[baseOffset]
@@ -148,7 +217,9 @@ detectSourceZone() =>
             baseTime := time[baseOffset]
             setupTime := time[impulseOffset]
             direction := top > bottom ? -1 : 0
-    [direction, top, bottom, baseTime, setupTime, high[1], low[1], close[1]]
+            vpNode := direction != 0 ? volumeProfileNodePrice(top, bottom) : na
+            volumeOk := direction != 0 and (not useVolumeProfileFilter or not na(vpNode))
+    [direction, top, bottom, baseTime, setupTime, high[1], low[1], close[1], volumeOk, vpNode]
 
 zoneExists(array<int> setupBars, int setupBar) =>
     bool exists = false
@@ -158,12 +229,20 @@ zoneExists(array<int> setupBars, int setupBar) =>
                 exists := true
     exists
 
-removeZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int idx) =>
+removeZone(array<box> boxes, array<line> vpLines, array<label> vpLabels, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int idx) =>
     if idx >= 0 and idx < array.size(boxes)
         bx = array.get(boxes, idx)
         if not na(bx)
             box.delete(bx)
+        vpLine = array.get(vpLines, idx)
+        if not na(vpLine)
+            line.delete(vpLine)
+        vpLabel = array.get(vpLabels, idx)
+        if not na(vpLabel)
+            label.delete(vpLabel)
         array.remove(boxes, idx)
+        array.remove(vpLines, idx)
+        array.remove(vpLabels, idx)
         array.remove(tops, idx)
         array.remove(bottoms, idx)
         array.remove(setupBars, idx)
@@ -171,10 +250,16 @@ removeZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int>
         array.remove(mitigated, idx)
         array.remove(ids, idx)
 
-addZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int zoneId, float top, float bottom, int leftTime, int setupTime, int setupBar, bool isBuyZone) =>
+addZone(array<box> boxes, array<line> vpLines, array<label> vpLabels, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int zoneId, float top, float bottom, int leftTime, int setupTime, int setupBar, bool isBuyZone, float vpNodePrice) =>
     if not zoneExists(setupBars, setupBar) and top > bottom
-        zoneBox = showZones ? box.new(left=leftTime, top=top, right=setupTime + maxZoneAge * zoneTfMs, bottom=bottom, xloc=xloc.bar_time, bgcolor=isBuyZone ? buyZoneColor : sellZoneColor, border_color=isBuyZone ? buyBorderColor : sellBorderColor, border_width=1) : na
+        rightTime = setupTime + maxZoneAge * zoneTfMs
+        zoneBox = showZones ? box.new(left=leftTime, top=top, right=rightTime, bottom=bottom, xloc=xloc.bar_time, bgcolor=isBuyZone ? buyZoneColor : sellZoneColor, border_color=isBuyZone ? buyBorderColor : sellBorderColor, border_width=1) : na
+        vpLine = showZones and useVolumeProfileFilter and not na(vpNodePrice) ? line.new(leftTime, vpNodePrice, rightTime, vpNodePrice, xloc=xloc.bar_time, extend=extend.none, color=color.new(color.yellow, 0), width=2) : na
+        vpText = isBuyZone ? "SUPPORT + POC" : "RESISTANCE + POC"
+        vpLabel = showZones and useVolumeProfileFilter and not na(vpNodePrice) ? label.new(rightTime, vpNodePrice, vpText, xloc=xloc.bar_time, style=label.style_label_left, textcolor=color.black, color=color.new(color.yellow, 0), size=size.small) : na
         array.push(boxes, zoneBox)
+        array.push(vpLines, vpLine)
+        array.push(vpLabels, vpLabel)
         array.push(tops, top)
         array.push(bottoms, bottom)
         array.push(setupBars, setupBar)
@@ -182,7 +267,7 @@ addZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> se
         array.push(mitigated, false)
         array.push(ids, zoneId)
         while array.size(boxes) > maxZonesPerSide
-            removeZone(boxes, tops, bottoms, setupBars, touched, mitigated, ids, 0)
+            removeZone(boxes, vpLines, vpLabels, tops, bottoms, setupBars, touched, mitigated, ids, 0)
 
 nearestSellTarget(float entry, float risk) =>
     float target = na
@@ -281,6 +366,13 @@ markZoneMitigated(bool isBuyZone, int zoneId) =>
                     if not na(bx)
                         box.set_bgcolor(bx, mitigatedZoneColor)
                         box.set_border_color(bx, mitigatedBorderColor)
+                    vpLine = array.get(buyVpLines, i)
+                    if not na(vpLine)
+                        line.set_color(vpLine, mitigatedBorderColor)
+                    vpLabel = array.get(buyVpLabels, i)
+                    if not na(vpLabel)
+                        label.set_color(vpLabel, mitigatedBorderColor)
+                        label.set_textcolor(vpLabel, color.white)
         if not isBuyZone and array.size(sellBoxes) > 0
             for i = 0 to array.size(sellBoxes) - 1
                 if array.get(sellIds, i) == zoneId
@@ -289,6 +381,13 @@ markZoneMitigated(bool isBuyZone, int zoneId) =>
                     if not na(bx)
                         box.set_bgcolor(bx, mitigatedZoneColor)
                         box.set_border_color(bx, mitigatedBorderColor)
+                    vpLine = array.get(sellVpLines, i)
+                    if not na(vpLine)
+                        line.set_color(vpLine, mitigatedBorderColor)
+                    vpLabel = array.get(sellVpLabels, i)
+                    if not na(vpLabel)
+                        label.set_color(vpLabel, mitigatedBorderColor)
+                        label.set_textcolor(vpLabel, color.white)
 
 clearAllTradePlans() =>
     while array.size(planLines) > 0
@@ -322,7 +421,7 @@ drawSetupPlan(bool isBuy, float entry, float sl, float tp1, float tp2, float tp3
 // Zone invalidation and ageing
 //------------------------------------------------------------------------------
 sourceChanged = ta.change(time(zoneSourceTimeframe)) != 0
-[sourceDirection, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceHigh, sourceLow, sourceClose] = request.security(syminfo.tickerid, zoneSourceTimeframe, detectSourceZone(), barmerge.gaps_off, barmerge.lookahead_off)
+[sourceDirection, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceHigh, sourceLow, sourceClose, sourceVolumeOk, sourceVpNode] = request.security(syminfo.tickerid, zoneSourceTimeframe, detectSourceZone(), barmerge.gaps_off, barmerge.lookahead_off)
 
 if sourceChanged
     sourceBarCounter += 1
@@ -334,7 +433,7 @@ if sourceChanged
             setupBar = array.get(buySetupBars, i)
             expired = sourceBarCounter - setupBar > maxZoneAge
             if expired or zoneBroken(top, bottom, true, sourceHigh, sourceLow, sourceClose)
-                removeZone(buyBoxes, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, i)
+                removeZone(buyBoxes, buyVpLines, buyVpLabels, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, i)
 
     if array.size(sellBoxes) > 0
         for i = array.size(sellBoxes) - 1 to 0
@@ -343,14 +442,14 @@ if sourceChanged
             setupBar = array.get(sellSetupBars, i)
             expired = sourceBarCounter - setupBar > maxZoneAge
             if expired or zoneBroken(top, bottom, false, sourceHigh, sourceLow, sourceClose)
-                removeZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, i)
+                removeZone(sellBoxes, sellVpLines, sellVpLabels, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, i)
 
-    if sourceDirection == 1 and not na(sourceTop) and not na(sourceBottom) and not na(sourceBaseTime) and not na(sourceSetupTime)
-        addZone(buyBoxes, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, nextZoneId, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceBarCounter, true)
+    if sourceVolumeOk and sourceDirection == 1 and not na(sourceTop) and not na(sourceBottom) and not na(sourceBaseTime) and not na(sourceSetupTime)
+        addZone(buyBoxes, buyVpLines, buyVpLabels, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, nextZoneId, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceBarCounter, true, sourceVpNode)
         nextZoneId += 1
 
-    if sourceDirection == -1 and not na(sourceTop) and not na(sourceBottom) and not na(sourceBaseTime) and not na(sourceSetupTime)
-        addZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, nextZoneId, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceBarCounter, false)
+    if sourceVolumeOk and sourceDirection == -1 and not na(sourceTop) and not na(sourceBottom) and not na(sourceBaseTime) and not na(sourceSetupTime)
+        addZone(sellBoxes, sellVpLines, sellVpLabels, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, nextZoneId, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceBarCounter, false, sourceVpNode)
         nextZoneId += 1
 
 if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and not na(activePlanSl)
@@ -459,8 +558,8 @@ if showDashboard and barstate.islast
     table.cell(dash, 1, 4, zoneSourceTimeframe, text_color=color.silver)
     table.cell(dash, 0, 5, "Direction", text_color=color.white)
     table.cell(dash, 1, 5, tradeDirection, text_color=color.silver)
-    table.cell(dash, 0, 6, "Session", text_color=color.white)
-    table.cell(dash, 1, 6, useSession ? sessionInput : "Off", text_color=color.silver)
+    table.cell(dash, 0, 6, "VP filter", text_color=color.white)
+    table.cell(dash, 1, 6, useVolumeProfileFilter ? "ON" : "Off", text_color=useVolumeProfileFilter ? color.lime : color.silver)
     table.cell(dash, 0, 7, "TP mode", text_color=color.white)
     table.cell(dash, 1, 7, takeProfitMode, text_color=color.silver)
 

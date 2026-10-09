@@ -64,7 +64,7 @@ const UI: Record<
       },
       {
         title: "Personalizza i parametri (facoltativo)",
-        detail: "Sul grafico, vicino al nome \"ZT XAU\" in alto a sinistra, clicca sull'icona a forma di ingranaggio per aprire le impostazioni: puoi cambiare il timeframe sorgente delle zone, la dimensione del pip (0,10 per l'oro), la soglia dell'impulso, l'età delle zone, direzione e sessione dei segnali, stop e modalità dei take profit. Se lo usi su un altro mercato, adatta prima pip e soglia.",
+        detail: "Sul grafico, vicino al nome \"ZT XAU\" in alto a sinistra, clicca sull'icona a forma di ingranaggio per aprire le impostazioni: puoi cambiare il timeframe sorgente delle zone, la dimensione del pip (0,10 per l'oro), la soglia dell'impulso, l'età delle zone, direzione e sessione dei segnali, il filtro Volume profile (spento di default), stop e modalità dei take profit. Se lo usi su un altro mercato, adatta prima pip e soglia.",
       },
     ],
     note: "Il Pine Editor è disponibile solo da browser desktop o dall'app desktop di TradingView (Windows/Mac), non dall'app per smartphone. Una volta aggiunto, l'indicatore resta sul grafico anche se poi lo controlli da mobile.",
@@ -124,7 +124,7 @@ const UI: Record<
       },
       {
         title: "Customize the settings (optional)",
-        detail: "On the chart, next to the \"ZT XAU\" name in the top left, click the gear icon to open the settings: you can change the zone source timeframe, the pip size (0.10 for gold), the impulse threshold, zone age, signal direction and session, stop and take profit mode. If you use it on another market, adapt pip size and threshold first.",
+        detail: "On the chart, next to the \"ZT XAU\" name in the top left, click the gear icon to open the settings: you can change the zone source timeframe, the pip size (0.10 for gold), the impulse threshold, zone age, signal direction and session, the Volume profile filter (off by default), stop and take profit mode. If you use it on another market, adapt pip size and threshold first.",
       },
     ],
     note: "The Pine Editor is only available from a desktop browser or the TradingView desktop app (Windows/Mac), not from the phone app. Once added, the indicator stays on the chart even when you later check it from mobile.",
