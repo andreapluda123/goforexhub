@@ -86,7 +86,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "I segnali possono cambiare mentre la candela è aperta?",
-          a: "Sì: il contatto con la zona e il piano di trade sono valutati anche sulla candela in formazione, quindi un segnale può comparire, cambiare o non coincidere con ciò che si vede ricaricando il grafico finché la candela non chiude. Per avvisi più stabili, quando crei l'avviso scegli la frequenza \"Solo alla chiusura della barra\" e verifica sempre il grafico a candela chiusa.",
+          a: "Sì: il contatto con la zona e il piano di trade sono valutati anche sulla candela in formazione, quindi un segnale può comparire, cambiare o non coincidere con ciò che si vede ricaricando il grafico finché la candela non chiude. Per avvisi più stabili, quando crei l'avviso scegli la frequenza \"Una volta per chiusura barra\" e verifica sempre il grafico a candela chiusa.",
         },
         {
           q: "Come funziona il filtro Volume profile?",
