@@ -53,22 +53,22 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
       title: "Zone Trader XAU — indicatore TradingView per zone sull'oro",
       shortTitle: "Zone Trader XAU",
       description:
-        "Indicatore Pine Script v6 per TradingView che disegna le zone di domanda e offerta dopo i movimenti impulsivi dell'oro (XAUUSD), segnala il primo ritorno sulla zona e traccia entry, stop loss e tre take profit. Codice sorgente completo.",
+        "Indicatore Pine Script v6 per TradingView che disegna sull'oro (XAUUSD) le zone di domanda e offerta nate da candele impulsive, mostra un'etichetta BUY o SELL quando il prezzo le tocca e traccia entry, stop loss e tre take profit. Codice sorgente completo.",
       intro: [
-        "Zone Trader XAU cerca le candele impulsive (di default con corpo di almeno 150 pips, cioè 15 $ sull'oro) e disegna sul grafico la zona di domanda o di offerta formata dall'ultima candela contraria che le precede. Le zone restano valide per un numero di candele configurabile e vengono rimosse quando il prezzo le invalida.",
-        "Al primo ritorno del prezzo su una zona valida compare un triangolo e puoi ricevere un avviso. L'indicatore traccia anche il piano di trade: entry, stop loss (fisso in pips oppure oltre la zona) e tre take profit. Il bersaglio finale (TP3) può essere la zona opposta più vicina oppure un rapporto rischio/rendimento fisso (3 di default); TP1 e TP2 stanno a un terzo e a due terzi del percorso verso il TP3.",
-        "Al pagamento ricevi subito il codice sorgente completo (.pine): lo incolli nel Pine Editor di TradingView e lo applichi al grafico. I valori predefiniti sono pensati per XAUUSD (1 pip = 0,10 $); per altri mercati si adattano dalle impostazioni.",
+        "Zone Trader XAU cerca le candele impulsive su un timeframe sorgente a scelta (H4 di default; di default con corpo di almeno 150 pips, cioè 15 $ sull'oro) e disegna la zona di domanda o di offerta formata dall'ultima candela contraria che le precede. Le zone si calcolano sul timeframe sorgente anche se guardi un grafico più piccolo, restano valide per un numero di candele configurabile e vengono rimosse quando il prezzo le invalida.",
+        "Quando il prezzo tocca una zona valida compare un'etichetta BUY o SELL e puoi ricevere un avviso. Insieme all'etichetta l'indicatore traccia il piano di trade: entry, stop loss (fisso in pips oppure oltre la zona) e tre take profit. Il bersaglio finale (TP3) può essere la zona opposta più vicina oppure un rapporto rischio/rendimento fisso (3 di default); TP1 e TP2 stanno a un terzo e a due terzi del percorso verso il TP3.",
+        "Puoi limitare i segnali alla sola direzione che ti interessa (solo acquisti o solo vendite) e a una fascia oraria. Al pagamento ricevi subito il codice sorgente completo (.pine): lo incolli nel Pine Editor di TradingView e lo applichi al grafico. I valori predefiniti sono pensati per XAUUSD (1 pip = 0,10 $); per altri mercati si adattano dalle impostazioni.",
       ],
       features: [
-        "Zone di domanda e offerta dopo candele impulsive (soglia in pips configurabile)",
-        "Base della zona scelta tra le ultime candele contrarie prima dell'impulso",
+        "Zone di domanda e offerta calcolate su un timeframe sorgente a scelta (H4 di default)",
+        "Soglia dell'impulso in pips configurabile; base della zona scelta tra le ultime candele contrarie",
         "Età massima, numero massimo di zone per lato e invalidazione a chiusura o a ombra, con margine opzionale",
-        "Segnale di primo ritorno sulla zona (triangolo) e avvisi pronti per BUY e SELL",
+        "Etichetta BUY / SELL al primo contatto con la zona (un segnale per zona, opzionale) e avvisi pronti",
+        "Filtro di direzione (entrambe, solo acquisti, solo vendite) e filtro di sessione oraria",
         "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3",
         "Modalità take profit: RR fisso, zona su zona, oppure zona su zona con ripiego sull'RR (predefinita)",
-        "Bersaglio sulla zona opposta più vicina, con RR minimo e margine in pips configurabili",
-        "Il piano si chiude quando il prezzo colpisce il TP3 o lo stop (le linee spariscono); se il TP3 era una zona opposta, quella zona diventa mitigata (grigia)",
-        "Pannello di stato con zone fresche e mitigate e i parametri in uso",
+        "Il piano si chiude quando il prezzo colpisce il TP3 o lo stop; se il TP3 era una zona opposta, quella zona diventa mitigata (grigia)",
+        "Pannello di stato opzionale (disattivato di default)",
       ],
       faq: [
         {
@@ -77,7 +77,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Su quale mercato e timeframe funziona?",
-          a: "I valori predefiniti sono tarati sull'oro (XAUUSD, 1 pip = 0,10 $) e sono pensati per grafici intraday. Su altri mercati o timeframe devi adattare la dimensione del pip e la soglia dell'impulso dalle impostazioni, altrimenti le zone non si formano o sono troppo numerose.",
+          a: "I valori predefiniti sono tarati sull'oro (XAUUSD, 1 pip = 0,10 $): le zone si calcolano su H4 (modificabile) e puoi guardare il grafico che preferisci, di solito uno più piccolo per i segnali. Su altri mercati devi adattare la dimensione del pip e la soglia dell'impulso dalle impostazioni, altrimenti le zone non si formano o sono troppo numerose.",
         },
         {
           q: "Serve TradingView a pagamento?",
@@ -85,7 +85,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "I segnali possono cambiare mentre la candela è aperta?",
-          a: "Sì: il ritorno sulla zona e l'invalidazione sono valutati anche sulla candela in formazione, quindi possono comparire o sparire finché la candela non chiude. Per avvisi più stabili, quando crei l'avviso scegli la frequenza \"Solo alla chiusura della barra\" e verifica sempre il grafico a candela chiusa.",
+          a: "Sì: il contatto con la zona e il piano di trade sono valutati anche sulla candela in formazione, quindi un segnale può comparire, cambiare o non coincidere con ciò che si vede ricaricando il grafico finché la candela non chiude. Per avvisi più stabili, quando crei l'avviso scegli la frequenza \"Solo alla chiusura della barra\" e verifica sempre il grafico a candela chiusa.",
         },
         {
           q: "È un segnale garantito?",
@@ -101,22 +101,22 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
       title: "Zone Trader XAU — TradingView indicator for gold zones",
       shortTitle: "Zone Trader XAU",
       description:
-        "Pine Script v6 indicator for TradingView that draws supply and demand zones after impulsive gold (XAUUSD) moves, flags the first return to the zone and plots entry, stop loss and three take profits. Full source code.",
+        "Pine Script v6 indicator for TradingView that draws demand and supply zones born from impulsive gold (XAUUSD) candles, shows a BUY or SELL label when price touches them and plots entry, stop loss and three take profits. Full source code.",
       intro: [
-        "Zone Trader XAU looks for impulsive candles (by default with a body of at least 150 pips, i.e. $15 on gold) and draws on the chart the demand or supply zone formed by the last opposite candle before them. Zones stay valid for a configurable number of bars and are removed when price invalidates them.",
-        "On the first return of price to a valid zone a triangle appears and you can get an alert. The indicator also plots the trade plan: entry, stop loss (fixed in pips or beyond the zone) and three take profits. The final target (TP3) can be the nearest opposite zone or a fixed risk/reward ratio (3 by default); TP1 and TP2 sit at one third and two thirds of the way to TP3.",
-        "As soon as you pay you get the full source code (.pine): paste it into TradingView's Pine Editor and apply it to your chart. Defaults are tuned for XAUUSD (1 pip = $0.10); for other markets adjust them in the settings.",
+        "Zone Trader XAU looks for impulsive candles on a source timeframe of your choice (H4 by default; by default with a body of at least 150 pips, i.e. $15 on gold) and draws the demand or supply zone formed by the last opposite candle before them. Zones are calculated on the source timeframe even if you watch a smaller chart, stay valid for a configurable number of bars and are removed when price invalidates them.",
+        "When price touches a valid zone a BUY or SELL label appears and you can get an alert. Along with the label the indicator plots the trade plan: entry, stop loss (fixed in pips or beyond the zone) and three take profits. The final target (TP3) can be the nearest opposite zone or a fixed risk/reward ratio (3 by default); TP1 and TP2 sit at one third and two thirds of the way to TP3.",
+        "You can limit signals to the direction you care about (longs only or shorts only) and to a time window. As soon as you pay you get the full source code (.pine): paste it into TradingView's Pine Editor and apply it to your chart. Defaults are tuned for XAUUSD (1 pip = $0.10); for other markets adjust them in the settings.",
       ],
       features: [
-        "Demand and supply zones after impulsive candles (threshold in pips, configurable)",
-        "Zone base picked from the last opposite candles before the impulse",
+        "Demand and supply zones calculated on a source timeframe of your choice (H4 by default)",
+        "Impulse threshold in pips, configurable; zone base picked from the last opposite candles",
         "Maximum age, maximum zones per side and invalidation on close or wick, with an optional buffer",
-        "First-return signal on the zone (triangle) and ready-made BUY and SELL alerts",
-        "Trade plan on the chart: entry (close, zone midpoint or edge), fixed stop or beyond the zone, TP1 / TP2 / TP3",
+        "BUY / SELL label on the first touch of the zone (one signal per zone, optional) and ready-made alerts",
+        "Direction filter (both, longs only, shorts only) and trading-session filter",
+        "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3",
         "Take profit mode: fixed RR, zone-to-zone, or zone-to-zone with RR fallback (default)",
-        "Target on the nearest opposite zone, with configurable minimum RR and pip buffer",
-        "The plan closes when price hits TP3 or the stop (the lines disappear); if TP3 was an opposite zone, that zone becomes mitigated (grey)",
-        "Status dashboard with fresh and mitigated zones and the parameters in use",
+        "The plan closes when price hits TP3 or the stop; if TP3 was an opposite zone, that zone becomes mitigated (grey)",
+        "Optional status dashboard (off by default)",
       ],
       faq: [
         {
@@ -125,7 +125,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Which market and timeframe does it work on?",
-          a: "The defaults are tuned for gold (XAUUSD, 1 pip = $0.10) and for intraday charts. On other markets or timeframes you need to adapt the pip size and the impulse threshold in the settings, otherwise zones won't form or will be too many.",
+          a: "The defaults are tuned for gold (XAUUSD, 1 pip = $0.10): zones are calculated on H4 (adjustable) and you can watch any chart you like, usually a smaller one for the signals. On other markets you need to adapt the pip size and the impulse threshold in the settings, otherwise zones won't form or will be too many.",
         },
         {
           q: "Do I need a paid TradingView plan?",
@@ -133,7 +133,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Can signals change while the candle is open?",
-          a: "Yes: the return to a zone and the invalidation are also evaluated on the forming candle, so they can appear or disappear until the candle closes. For steadier alerts, when you create the alert choose the \"Once per bar close\" frequency and always confirm on the closed candle.",
+          a: "Yes: the touch of a zone and the trade plan are also evaluated on the forming candle, so a signal can appear, change or differ from what you see after reloading the chart until the candle closes. For steadier alerts, when you create the alert choose the \"Once per bar close\" frequency and always confirm on the closed candle.",
         },
         {
           q: "Is it a guaranteed signal?",

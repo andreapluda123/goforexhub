@@ -3,10 +3,11 @@
 // Il codice Pine e' quello fornito da Andrea, invariato (qui solo con l'escape per la stringa TypeScript).
 // v2 (2026-10-08): modalita' take profit (Fixed RR / Zone-to-zone / Zone-to-zone or RR); TP1 e TP2 a 1/3 e 2/3 del percorso verso TP3.
 // v3 (2026-10-09): il piano di trade si chiude (e le linee spariscono) anche quando viene colpito lo stop, non solo il TP3.
+// v4 (2026-10-10): "Clean Indicator": zone calcolate su un timeframe sorgente (H4), filtri direzione e sessione, segnale al contatto con la zona.
 export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
 
 //@version=6
-indicator("Zone Trader XAU - Zone Map", "ZT XAU Zones", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+indicator("Zone Trader XAU - Clean Indicator", "ZT XAU", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500)
 
 //------------------------------------------------------------------------------
 // Inputs
@@ -20,33 +21,35 @@ minZoneTargetRR = input.float(1.0, "Minimum zone-to-zone RR", minval=0.0, step=0
 zoneTargetBufferPips = input.int(5, "Zone target buffer in pips", minval=0, group=groupRisk)
 
 groupZones = "Zone detection"
+zoneSourceTimeframe = input.timeframe("240", "Zone source timeframe", group=groupZones)
 minDisplacementPips = input.int(150, "Minimum impulse body in pips", minval=1, group=groupZones)
 baseSearchBars = input.int(5, "Base candle search bars", minval=1, maxval=20, group=groupZones)
 maxZoneAge = input.int(50, "Maximum zone age in bars", minval=1, maxval=500, group=groupZones)
 maxZonesPerSide = input.int(4, "Maximum zones per side", minval=1, maxval=100, group=groupZones)
 invalidationMode = input.string("Close", "Invalidation mode", options=["Close", "Wick"], group=groupZones)
 invalidationBufferPips = input.int(0, "Invalidation buffer in pips", minval=0, group=groupZones)
-oneAlertPerZone = input.bool(true, "One retest alert per zone", group=groupZones)
+oneTradePerZone = input.bool(true, "One trade signal per zone", group=groupZones)
+
+groupSignals = "Signals"
+tradeDirection = input.string("Both", "Trade direction", options=["Both", "Long only", "Short only"], group=groupSignals)
+useSession = input.bool(false, "Use session filter", group=groupSignals)
+sessionInput = input.session("0900-2200", "Trading session", group=groupSignals)
+
+groupPlan = "Trade plan"
+entryMode = input.string("Close", "Entry price model", options=["Close", "Zone midpoint", "Zone edge"], group=groupPlan)
+slMode = input.string("Fixed pips", "Stop loss mode", options=["Fixed pips", "Beyond zone"], group=groupPlan)
+slBufferPips = input.int(5, "Beyond-zone SL buffer in pips", minval=0, group=groupPlan)
 
 groupVisual = "Visual"
-buyZoneColor = input.color(color.new(color.green, 82), "Buy zone fill", group=groupVisual)
+showZones = input.bool(true, "Show zones", group=groupVisual)
+showTradePlan = input.bool(true, "Show current trade plan", group=groupVisual)
+showDashboard = input.bool(false, "Show dashboard", group=groupVisual)
+buyZoneColor = input.color(color.new(color.green, 84), "Buy zone fill", group=groupVisual)
 buyBorderColor = input.color(color.green, "Buy zone border", group=groupVisual)
-sellZoneColor = input.color(color.new(color.red, 82), "Sell zone fill", group=groupVisual)
+sellZoneColor = input.color(color.new(color.red, 84), "Sell zone fill", group=groupVisual)
 sellBorderColor = input.color(color.red, "Sell zone border", group=groupVisual)
 mitigatedZoneColor = input.color(color.new(color.gray, 88), "Mitigated zone fill", group=groupVisual)
 mitigatedBorderColor = input.color(color.gray, "Mitigated zone border", group=groupVisual)
-zoneBorderWidth = input.int(1, "Zone border width", minval=1, maxval=5, group=groupVisual)
-showSignalLabels = input.bool(false, "Show retest labels", group=groupVisual)
-showDashboard = input.bool(true, "Show dashboard", group=groupVisual)
-
-groupPlan = "Trade plan"
-showTradePlan = input.bool(true, "Show entry / SL / TP lines", group=groupPlan)
-entryMode = input.string("Close", "Entry price", options=["Close", "Zone midpoint", "Zone edge"], group=groupPlan)
-slMode = input.string("Fixed pips", "Stop loss mode", options=["Fixed pips", "Beyond zone"], group=groupPlan)
-slBufferPips = input.int(5, "Beyond-zone SL buffer in pips", minval=0, group=groupPlan)
-planExtendBars = input.int(28, "Plan line length in bars", minval=5, maxval=300, group=groupPlan)
-maxTradePlans = input.int(1, "Maximum visible trade plans", minval=1, maxval=20, group=groupPlan)
-showPlanPriceLabels = input.bool(true, "Show compact price labels", group=groupPlan)
 
 //------------------------------------------------------------------------------
 // Zone arrays
@@ -70,6 +73,7 @@ var array<int> sellIds = array.new<int>()
 var int nextZoneId = 1
 var array<line> planLines = array.new<line>()
 var array<label> planLabels = array.new<label>()
+var int sourceBarCounter = 0
 var bool activePlan = false
 var bool activePlanIsBuy = false
 var float activePlanTp3 = na
@@ -84,28 +88,67 @@ var bool activePlanTargetIsBuy = false
 priceFromPips(float pips) =>
     pips * pipSize
 
+zoneTfSeconds = timeframe.in_seconds(zoneSourceTimeframe)
+zoneTfMs = zoneTfSeconds * 1000
+
+inTradingSession() =>
+    not useSession or not na(time(timeframe.period, sessionInput))
+
+canTradeLong() =>
+    tradeDirection == "Both" or tradeDirection == "Long only"
+
+canTradeShort() =>
+    tradeDirection == "Both" or tradeDirection == "Short only"
+
 zoneOverlapsBar(float top, float bottom) =>
     low <= top and high >= bottom
 
-zoneBroken(float top, float bottom, bool isBuyZone) =>
+zoneBroken(float top, float bottom, bool isBuyZone, float testHigh, float testLow, float testClose) =>
     buffer = priceFromPips(invalidationBufferPips)
     if isBuyZone
-        invalidationMode == "Wick" ? low < bottom - buffer : close < bottom - buffer
+        invalidationMode == "Wick" ? testLow < bottom - buffer : testClose < bottom - buffer
     else
-        invalidationMode == "Wick" ? high > top + buffer : close > top + buffer
+        invalidationMode == "Wick" ? testHigh > top + buffer : testClose > top + buffer
 
-findBaseOffset(bool forBuy) =>
-    int offset = 1
+findBaseOffsetFrom(int impulseOffset, bool forBuy) =>
+    int offset = impulseOffset + 1
     bool found = false
     for i = 1 to baseSearchBars
         if not found
-            if forBuy and close[i] < open[i]
-                offset := i
+            idx = impulseOffset + i
+            if forBuy and close[idx] < open[idx]
+                offset := idx
                 found := true
-            if not forBuy and close[i] > open[i]
-                offset := i
+            if not forBuy and close[idx] > open[idx]
+                offset := idx
                 found := true
     offset
+
+detectSourceZone() =>
+    int direction = 0
+    float top = na
+    float bottom = na
+    int baseTime = na
+    int setupTime = na
+    impulseOffset = 1
+    bodySize = math.abs(close[impulseOffset] - open[impulseOffset])
+    minBodySize = priceFromPips(minDisplacementPips)
+    if bodySize >= minBodySize and not na(time[impulseOffset])
+        if close[impulseOffset] > open[impulseOffset]
+            baseOffset = findBaseOffsetFrom(impulseOffset, true)
+            top := math.max(open[baseOffset], close[baseOffset])
+            bottom := low[baseOffset]
+            baseTime := time[baseOffset]
+            setupTime := time[impulseOffset]
+            direction := top > bottom ? 1 : 0
+        else if close[impulseOffset] < open[impulseOffset]
+            baseOffset = findBaseOffsetFrom(impulseOffset, false)
+            top := high[baseOffset]
+            bottom := math.min(open[baseOffset], close[baseOffset])
+            baseTime := time[baseOffset]
+            setupTime := time[impulseOffset]
+            direction := top > bottom ? -1 : 0
+    [direction, top, bottom, baseTime, setupTime, high[1], low[1], close[1]]
 
 zoneExists(array<int> setupBars, int setupBar) =>
     bool exists = false
@@ -117,7 +160,9 @@ zoneExists(array<int> setupBars, int setupBar) =>
 
 removeZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int idx) =>
     if idx >= 0 and idx < array.size(boxes)
-        box.delete(array.get(boxes, idx))
+        bx = array.get(boxes, idx)
+        if not na(bx)
+            box.delete(bx)
         array.remove(boxes, idx)
         array.remove(tops, idx)
         array.remove(bottoms, idx)
@@ -126,9 +171,9 @@ removeZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int>
         array.remove(mitigated, idx)
         array.remove(ids, idx)
 
-addZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int zoneId, float top, float bottom, int leftBar, int setupBar, bool isBuyZone) =>
+addZone(array<box> boxes, array<float> tops, array<float> bottoms, array<int> setupBars, array<bool> touched, array<bool> mitigated, array<int> ids, int zoneId, float top, float bottom, int leftTime, int setupTime, int setupBar, bool isBuyZone) =>
     if not zoneExists(setupBars, setupBar) and top > bottom
-        zoneBox = box.new(left=leftBar, top=top, right=setupBar + maxZoneAge, bottom=bottom, xloc=xloc.bar_index, bgcolor=isBuyZone ? buyZoneColor : sellZoneColor, border_color=isBuyZone ? buyBorderColor : sellBorderColor, border_width=zoneBorderWidth)
+        zoneBox = showZones ? box.new(left=leftTime, top=top, right=setupTime + maxZoneAge * zoneTfMs, bottom=bottom, xloc=xloc.bar_time, bgcolor=isBuyZone ? buyZoneColor : sellZoneColor, border_color=isBuyZone ? buyBorderColor : sellBorderColor, border_width=1) : na
         array.push(boxes, zoneBox)
         array.push(tops, top)
         array.push(bottoms, bottom)
@@ -211,39 +256,6 @@ resolveFinalTp(bool isBuy, float entry, float risk, float zoneTarget) =>
 splitTp(float entry, float finalTp, int part) =>
     entry + (finalTp - entry) * part / 3.0
 
-clearOldTradePlans() =>
-    maxObjects = maxTradePlans * 5
-    while array.size(planLines) > maxObjects
-        line.delete(array.shift(planLines))
-    while array.size(planLabels) > maxObjects
-        label.delete(array.shift(planLabels))
-
-clearAllTradePlans() =>
-    while array.size(planLines) > 0
-        line.delete(array.shift(planLines))
-    while array.size(planLabels) > 0
-        label.delete(array.shift(planLabels))
-
-drawPlanLine(string title, float price, color lineColor, int width) =>
-    if not na(price)
-        ln = line.new(bar_index, price, bar_index + planExtendBars, price, xloc=xloc.bar_index, extend=extend.none, color=lineColor, width=width)
-        array.push(planLines, ln)
-        if showPlanPriceLabels
-            lb = label.new(bar_index + planExtendBars, price, title + " " + str.tostring(price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=lineColor, size=size.small)
-            array.push(planLabels, lb)
-
-drawTradePlan(bool isBuy, int zoneId, float entry, float sl, float tp1, float tp2, float tp3) =>
-    if showTradePlan
-        if maxTradePlans <= 1
-            clearAllTradePlans()
-        side = isBuy ? "BUY" : "SELL"
-        drawPlanLine(side + " ENTRY", entry, color.new(color.blue, 0), 2)
-        drawPlanLine("SL", sl, color.new(color.red, 0), 2)
-        drawPlanLine("TP1", tp1, color.new(color.green, 0), 1)
-        drawPlanLine("TP2", tp2, color.new(color.green, 0), 1)
-        drawPlanLine("TP3", tp3, color.new(color.lime, 0), 2)
-        clearOldTradePlans()
-
 targetZoneId(bool targetIsBuy, float targetPrice) =>
     int zoneId = 0
     if not na(targetPrice)
@@ -266,42 +278,86 @@ markZoneMitigated(bool isBuyZone, int zoneId) =>
                 if array.get(buyIds, i) == zoneId
                     array.set(buyMitigated, i, true)
                     bx = array.get(buyBoxes, i)
-                    box.set_bgcolor(bx, mitigatedZoneColor)
-                    box.set_border_color(bx, mitigatedBorderColor)
+                    if not na(bx)
+                        box.set_bgcolor(bx, mitigatedZoneColor)
+                        box.set_border_color(bx, mitigatedBorderColor)
         if not isBuyZone and array.size(sellBoxes) > 0
             for i = 0 to array.size(sellBoxes) - 1
                 if array.get(sellIds, i) == zoneId
                     array.set(sellMitigated, i, true)
                     bx = array.get(sellBoxes, i)
-                    box.set_bgcolor(bx, mitigatedZoneColor)
-                    box.set_border_color(bx, mitigatedBorderColor)
+                    if not na(bx)
+                        box.set_bgcolor(bx, mitigatedZoneColor)
+                        box.set_border_color(bx, mitigatedBorderColor)
+
+clearAllTradePlans() =>
+    while array.size(planLines) > 0
+        line.delete(array.shift(planLines))
+    while array.size(planLabels) > 0
+        label.delete(array.shift(planLabels))
+
+drawPlanLine(string title, float price, color lineColor, int width) =>
+    if showTradePlan and not na(price)
+        ln = line.new(bar_index, price, bar_index + 28, price, xloc=xloc.bar_index, extend=extend.none, color=lineColor, width=width)
+        array.push(planLines, ln)
+        lb = label.new(bar_index + 28, price, title + " " + str.tostring(price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=lineColor, size=size.small)
+        array.push(planLabels, lb)
+
+drawTradePlan(bool isBuy, float entry, float sl, float tp1, float tp2, float tp3) =>
+    if showTradePlan
+        clearAllTradePlans()
+        side = isBuy ? "BUY" : "SELL"
+        signalLabel = label.new(bar_index, entry, side, xloc=xloc.bar_index, style=isBuy ? label.style_label_up : label.style_label_down, textcolor=color.white, color=isBuy ? color.green : color.red, size=size.normal)
+        array.push(planLabels, signalLabel)
+        drawPlanLine(side + " ENTRY", entry, color.new(color.blue, 0), 2)
+        drawPlanLine("SL", sl, color.new(color.red, 0), 2)
+        drawPlanLine("TP1", tp1, color.new(color.green, 0), 1)
+        drawPlanLine("TP2", tp2, color.new(color.green, 0), 1)
+        drawPlanLine("TP3", tp3, color.new(color.lime, 0), 2)
+
+drawSetupPlan(bool isBuy, float entry, float sl, float tp1, float tp2, float tp3) =>
+    drawTradePlan(isBuy, entry, sl, tp1, tp2, tp3)
 
 //------------------------------------------------------------------------------
 // Zone invalidation and ageing
 //------------------------------------------------------------------------------
-if array.size(buyBoxes) > 0
-    for i = array.size(buyBoxes) - 1 to 0
-        top = array.get(buyTops, i)
-        bottom = array.get(buyBottoms, i)
-        setupBar = array.get(buySetupBars, i)
-        expired = bar_index - setupBar > maxZoneAge
-        if expired or zoneBroken(top, bottom, true)
-            removeZone(buyBoxes, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, i)
+sourceChanged = ta.change(time(zoneSourceTimeframe)) != 0
+[sourceDirection, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceHigh, sourceLow, sourceClose] = request.security(syminfo.tickerid, zoneSourceTimeframe, detectSourceZone(), barmerge.gaps_off, barmerge.lookahead_off)
 
-if array.size(sellBoxes) > 0
-    for i = array.size(sellBoxes) - 1 to 0
-        top = array.get(sellTops, i)
-        bottom = array.get(sellBottoms, i)
-        setupBar = array.get(sellSetupBars, i)
-        expired = bar_index - setupBar > maxZoneAge
-        if expired or zoneBroken(top, bottom, false)
-            removeZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, i)
+if sourceChanged
+    sourceBarCounter += 1
+
+    if array.size(buyBoxes) > 0
+        for i = array.size(buyBoxes) - 1 to 0
+            top = array.get(buyTops, i)
+            bottom = array.get(buyBottoms, i)
+            setupBar = array.get(buySetupBars, i)
+            expired = sourceBarCounter - setupBar > maxZoneAge
+            if expired or zoneBroken(top, bottom, true, sourceHigh, sourceLow, sourceClose)
+                removeZone(buyBoxes, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, i)
+
+    if array.size(sellBoxes) > 0
+        for i = array.size(sellBoxes) - 1 to 0
+            top = array.get(sellTops, i)
+            bottom = array.get(sellBottoms, i)
+            setupBar = array.get(sellSetupBars, i)
+            expired = sourceBarCounter - setupBar > maxZoneAge
+            if expired or zoneBroken(top, bottom, false, sourceHigh, sourceLow, sourceClose)
+                removeZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, i)
+
+    if sourceDirection == 1 and not na(sourceTop) and not na(sourceBottom) and not na(sourceBaseTime) and not na(sourceSetupTime)
+        addZone(buyBoxes, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, nextZoneId, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceBarCounter, true)
+        nextZoneId += 1
+
+    if sourceDirection == -1 and not na(sourceTop) and not na(sourceBottom) and not na(sourceBaseTime) and not na(sourceSetupTime)
+        addZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, nextZoneId, sourceTop, sourceBottom, sourceBaseTime, sourceSetupTime, sourceBarCounter, false)
+        nextZoneId += 1
 
 if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and not na(activePlanSl)
     tpHit = activePlanIsBuy ? high >= activePlanTp3 : low <= activePlanTp3
     slHit = activePlanIsBuy ? low <= activePlanSl : high >= activePlanSl
     if tpHit or slHit
-        if tpHit
+        if tpHit and activePlanTargetZoneId > 0
             markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
         clearAllTradePlans()
         activePlan := false
@@ -311,50 +367,21 @@ if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and n
         activePlanTargetZoneId := 0
 
 //------------------------------------------------------------------------------
-// New zone detection
+// Entry signals
 //------------------------------------------------------------------------------
-bodySize = math.abs(close - open)
-minBodySize = priceFromPips(minDisplacementPips)
-canCreateZone = barstate.isconfirmed and bar_index > baseSearchBars and bodySize >= minBodySize
+bool buySignal = false
+bool sellSignal = false
+flat = not activePlan
+sessionOk = inTradingSession()
 
-if canCreateZone and close > open
-    baseOffset = findBaseOffset(true)
-    top = math.max(open[baseOffset], close[baseOffset])
-    bottom = low[baseOffset]
-    setupBar = bar_index
-    leftBar = bar_index - baseOffset
-    if top > bottom
-        addZone(buyBoxes, buyTops, buyBottoms, buySetupBars, buyTouched, buyMitigated, buyIds, nextZoneId, top, bottom, leftBar, setupBar, true)
-        nextZoneId += 1
-
-if canCreateZone and close < open
-    baseOffset = findBaseOffset(false)
-    top = high[baseOffset]
-    bottom = math.min(open[baseOffset], close[baseOffset])
-    setupBar = bar_index
-    leftBar = bar_index - baseOffset
-    if top > bottom
-        addZone(sellBoxes, sellTops, sellBottoms, sellSetupBars, sellTouched, sellMitigated, sellIds, nextZoneId, top, bottom, leftBar, setupBar, false)
-        nextZoneId += 1
-
-//------------------------------------------------------------------------------
-// Retest signals
-//------------------------------------------------------------------------------
-bool buyRetest = false
-bool sellRetest = false
-float buyTarget = na
-float sellTarget = na
-
-if array.size(buyBoxes) > 0
+if flat and sessionOk and canTradeLong() and array.size(buyBoxes) > 0
     for i = array.size(buyBoxes) - 1 to 0
         top = array.get(buyTops, i)
         bottom = array.get(buyBottoms, i)
         setupBar = array.get(buySetupBars, i)
         alreadyTouched = array.get(buyTouched, i)
         isMitigated = array.get(buyMitigated, i)
-        if not isMitigated and bar_index > setupBar and zoneOverlapsBar(top, bottom) and (not oneAlertPerZone or not alreadyTouched)
-            buyRetest := true
-            zoneId = array.get(buyIds, i)
+        if not isMitigated and sourceBarCounter > setupBar and zoneOverlapsBar(top, bottom) and (not oneTradePerZone or not alreadyTouched)
             entry = tradeEntryPrice(true, top, bottom)
             sl = tradeStopPrice(true, entry, top, bottom)
             risk = math.abs(entry - sl)
@@ -364,32 +391,28 @@ if array.size(buyBoxes) > 0
                 if not na(tp3)
                     tp1 = splitTp(entry, tp3, 1)
                     tp2 = splitTp(entry, tp3, 2)
-                    zoneTargetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
-                    buyTarget := tp3
+                    targetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
+                    targetId = targetUsed ? targetZoneId(false, zoneTarget) : 0
                     array.set(buyTouched, i, true)
+                    buySignal := true
+                    drawSetupPlan(true, entry, sl, tp1, tp2, tp3)
                     activePlan := true
                     activePlanIsBuy := true
                     activePlanTp3 := tp3
                     activePlanSl := sl
                     activePlanStartBar := bar_index
-                    activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(false, zoneTarget) : 0
+                    activePlanTargetZoneId := targetId
                     activePlanTargetIsBuy := false
-                    drawTradePlan(true, zoneId, entry, sl, tp1, tp2, tp3)
-                    if showSignalLabels
-                        labelText = "BUY zone #" + str.tostring(zoneId) + "\\nE " + str.tostring(entry, format.mintick) + "\\nSL " + str.tostring(sl, format.mintick) + "\\nTP3 " + str.tostring(tp3, format.mintick)
-                        label.new(bar_index, low, labelText, style=label.style_label_up, textcolor=color.white, color=color.new(color.green, 0))
                     break
 
-if array.size(sellBoxes) > 0
+if flat and sessionOk and not buySignal and canTradeShort() and array.size(sellBoxes) > 0
     for i = array.size(sellBoxes) - 1 to 0
         top = array.get(sellTops, i)
         bottom = array.get(sellBottoms, i)
         setupBar = array.get(sellSetupBars, i)
         alreadyTouched = array.get(sellTouched, i)
         isMitigated = array.get(sellMitigated, i)
-        if not isMitigated and bar_index > setupBar and zoneOverlapsBar(top, bottom) and (not oneAlertPerZone or not alreadyTouched)
-            sellRetest := true
-            zoneId = array.get(sellIds, i)
+        if not isMitigated and sourceBarCounter > setupBar and zoneOverlapsBar(top, bottom) and (not oneTradePerZone or not alreadyTouched)
             entry = tradeEntryPrice(false, top, bottom)
             sl = tradeStopPrice(false, entry, top, bottom)
             risk = math.abs(entry - sl)
@@ -399,68 +422,50 @@ if array.size(sellBoxes) > 0
                 if not na(tp3)
                     tp1 = splitTp(entry, tp3, 1)
                     tp2 = splitTp(entry, tp3, 2)
-                    zoneTargetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
-                    sellTarget := tp3
+                    targetUsed = not na(zoneTarget) and math.abs(tp3 - zoneTarget) <= syminfo.mintick * 2
+                    targetId = targetUsed ? targetZoneId(true, zoneTarget) : 0
                     array.set(sellTouched, i, true)
+                    sellSignal := true
+                    drawSetupPlan(false, entry, sl, tp1, tp2, tp3)
                     activePlan := true
                     activePlanIsBuy := false
                     activePlanTp3 := tp3
                     activePlanSl := sl
                     activePlanStartBar := bar_index
-                    activePlanTargetZoneId := zoneTargetUsed ? targetZoneId(true, zoneTarget) : 0
+                    activePlanTargetZoneId := targetId
                     activePlanTargetIsBuy := true
-                    drawTradePlan(false, zoneId, entry, sl, tp1, tp2, tp3)
-                    if showSignalLabels
-                        labelText = "SELL zone #" + str.tostring(zoneId) + "\\nE " + str.tostring(entry, format.mintick) + "\\nSL " + str.tostring(sl, format.mintick) + "\\nTP3 " + str.tostring(tp3, format.mintick)
-                        label.new(bar_index, high, labelText, style=label.style_label_down, textcolor=color.white, color=color.new(color.red, 0))
                     break
 
-if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and not na(activePlanSl)
-    tpHit = activePlanIsBuy ? high >= activePlanTp3 : low <= activePlanTp3
-    slHit = activePlanIsBuy ? low <= activePlanSl : high >= activePlanSl
-    if tpHit or slHit
-        if tpHit
-            markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
-        clearAllTradePlans()
-        activePlan := false
-        activePlanTp3 := na
-        activePlanSl := na
-        activePlanStartBar := 0
-        activePlanTargetZoneId := 0
-
-plotshape(buyRetest, title="Buy zone retest", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.tiny)
-plotshape(sellRetest, title="Sell zone retest", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny)
-
-alertcondition(buyRetest, title="Zone Trader BUY retest", message="Price retested a valid BUY zone.")
-alertcondition(sellRetest, title="Zone Trader SELL retest", message="Price retested a valid SELL zone.")
+alertcondition(buySignal, title="BUY signal", message="Zone Trader XAU BUY signal")
+alertcondition(sellSignal, title="SELL signal", message="Zone Trader XAU SELL signal")
 
 //------------------------------------------------------------------------------
 // Dashboard
 //------------------------------------------------------------------------------
-var table dash = table.new(position.top_right, 2, 9, border_width=1)
+var table dash = table.new(position.top_right, 2, 8, border_width=1)
 
 if showDashboard and barstate.islast
+    planCellText = activePlan ? (activePlanIsBuy ? "BUY active" : "SELL active") : "None"
+    planCellColor = activePlan ? color.lime : color.silver
     table.cell(dash, 0, 0, "Zone Trader XAU", text_color=color.white, bgcolor=color.new(color.black, 0))
-    table.cell(dash, 1, 0, "Pine v6", text_color=color.white, bgcolor=color.new(color.black, 0))
+    table.cell(dash, 1, 0, "Clean", text_color=color.white, bgcolor=color.new(color.black, 0))
     table.cell(dash, 0, 1, "Buy zones", text_color=color.white)
     table.cell(dash, 1, 1, str.tostring(activeCount(buyMitigated)) + " fresh / " + str.tostring(mitigatedCount(buyMitigated)) + " mit", text_color=color.green)
     table.cell(dash, 0, 2, "Sell zones", text_color=color.white)
     table.cell(dash, 1, 2, str.tostring(activeCount(sellMitigated)) + " fresh / " + str.tostring(mitigatedCount(sellMitigated)) + " mit", text_color=color.red)
-    table.cell(dash, 0, 3, "Min impulse", text_color=color.white)
-    table.cell(dash, 1, 3, str.tostring(minDisplacementPips) + " pips", text_color=color.silver)
-    table.cell(dash, 0, 4, "Invalidation", text_color=color.white)
-    table.cell(dash, 1, 4, invalidationMode + " +" + str.tostring(invalidationBufferPips), text_color=color.silver)
-    table.cell(dash, 0, 5, "Max age", text_color=color.white)
-    table.cell(dash, 1, 5, str.tostring(maxZoneAge) + " bars", text_color=color.silver)
-    table.cell(dash, 0, 6, "Z2Z min RR", text_color=color.white)
-    table.cell(dash, 1, 6, str.tostring(minZoneTargetRR), text_color=color.silver)
-    table.cell(dash, 0, 7, "Entry / SL", text_color=color.white)
-    table.cell(dash, 1, 7, entryMode + " / " + slMode, text_color=color.silver)
-    table.cell(dash, 0, 8, "TP mode", text_color=color.white)
-    table.cell(dash, 1, 8, takeProfitMode, text_color=color.silver)
+    table.cell(dash, 0, 3, "Plan", text_color=color.white)
+    table.cell(dash, 1, 3, planCellText, text_color=planCellColor)
+    table.cell(dash, 0, 4, "Zone TF", text_color=color.white)
+    table.cell(dash, 1, 4, zoneSourceTimeframe, text_color=color.silver)
+    table.cell(dash, 0, 5, "Direction", text_color=color.white)
+    table.cell(dash, 1, 5, tradeDirection, text_color=color.silver)
+    table.cell(dash, 0, 6, "Session", text_color=color.white)
+    table.cell(dash, 1, 6, useSession ? sessionInput : "Off", text_color=color.silver)
+    table.cell(dash, 0, 7, "TP mode", text_color=color.white)
+    table.cell(dash, 1, 7, takeProfitMode, text_color=color.silver)
 
 if not showDashboard and barstate.islast
-    table.clear(dash, 0, 0, 1, 8)
+    table.clear(dash, 0, 0, 1, 7)
 
 if not showTradePlan and barstate.islast
     clearAllTradePlans()

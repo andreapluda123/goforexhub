@@ -47,7 +47,7 @@ export const LANDING: Record<Locale, Landing> = {
   it: {
     badge: "INDICATORE TRADINGVIEW PER L'ORO",
     heroTitle: "Zone di domanda e offerta sull'oro, con entry, stop e 3 take profit sul grafico",
-    heroSub: "Disegna le zone dopo i movimenti impulsivi, segnala il primo ritorno del prezzo e traccia il piano di trade con stop e tre take profit. Codice sorgente completo, tuo per sempre.",
+    heroSub: "Disegna le zone dopo i movimenti impulsivi sul timeframe che scegli, mostra BUY o SELL quando il prezzo le tocca e traccia il piano di trade con stop e tre take profit. Codice sorgente completo, tuo per sempre.",
     demoLabel: "Esempio dei livelli che l'indicatore disegna",
     demoNote: "Esempio illustrativo (stop da 150 pips, TP3 a rapporto 3:1, TP1 e TP2 a un terzo e due terzi): non è un risultato reale né una previsione.",
     stats: [
@@ -59,17 +59,17 @@ export const LANDING: Record<Locale, Landing> = {
     levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Rischio : Rendimento" },
     howTitle: "Come funziona",
     steps: [
-      { t: "Nasce la zona", d: "Una candela impulsiva (di default con corpo di almeno 150 pips) crea una zona di domanda o offerta sulla candela contraria che la precede." },
-      { t: "Il prezzo ci torna", d: "Al primo ritorno su una zona valida compare un triangolo e puoi ricevere un avviso. La zona decade per età o quando il prezzo la invalida." },
+      { t: "Nasce la zona", d: "Una candela impulsiva sul timeframe sorgente (H4 di default, corpo di almeno 150 pips) crea una zona di domanda o offerta sulla candela contraria che la precede." },
+      { t: "Il prezzo la tocca", d: "Al primo contatto con una zona valida compare l'etichetta BUY o SELL e puoi ricevere un avviso. La zona decade per età o quando il prezzo la invalida." },
       { t: "Leggi il piano", d: "Entry, Stop Loss e Take Profit 1-2-3 sono già sul grafico. Il TP3 è la zona opposta più vicina oppure un RR fisso; TP1 e TP2 stanno a un terzo e due terzi del percorso." },
     ],
     getTitle: "Cosa ottieni",
     get: [
-      { t: "Mappa delle zone", d: "Zone di domanda e offerta con età massima, numero massimo per lato e invalidazione a chiusura o a ombra." },
-      { t: "Avvisi sul ritorno", d: "Triangolo e avvisi pronti per BUY e SELL al primo ritorno del prezzo su una zona valida." },
+      { t: "Mappa delle zone", d: "Zone di domanda e offerta sul timeframe sorgente, con età massima, numero massimo per lato e invalidazione a chiusura o a ombra." },
+      { t: "Segnali e filtri", d: "Etichetta BUY / SELL e avvisi pronti, con filtro di direzione (entrambe, solo acquisti, solo vendite) e di sessione oraria." },
       { t: "Entry, SL e 3 TP", d: "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3. Il piano si chiude quando il prezzo colpisce il TP3 o lo stop." },
       { t: "Modalità take profit", d: "RR fisso, zona su zona o zona su zona con ripiego sull'RR, con RR minimo e margine in pips configurabili." },
-      { t: "Pannello di stato", d: "Zone fresche e mitigate e parametri in uso, sempre visibili sul grafico." },
+      { t: "Grafico pulito", d: "Solo zone, etichetta e piano di trade. Il pannello di stato con zone fresche e mitigate è opzionale." },
       { t: "Codice sorgente completo", d: "Ricevi il .pine subito dopo il pagamento: lo incolli nel Pine Editor. Funziona anche col piano TradingView gratuito." },
     ],
     priceTitle: "Un pagamento, tuo per sempre",
@@ -82,7 +82,7 @@ export const LANDING: Record<Locale, Landing> = {
   en: {
     badge: "TRADINGVIEW INDICATOR FOR GOLD",
     heroTitle: "Gold supply and demand zones, with entry, stop and 3 take profits on your chart",
-    heroSub: "It draws zones after impulsive moves, flags the first return of price and plots the trade plan with stop and three take profits. Full source code, yours forever.",
+    heroSub: "It draws zones after impulsive moves on the timeframe you choose, shows BUY or SELL when price touches them and plots the trade plan with stop and three take profits. Full source code, yours forever.",
     demoLabel: "Example of the levels the indicator draws",
     demoNote: "Illustrative example (150-pip stop, TP3 at a 3:1 ratio, TP1 and TP2 at one third and two thirds): not a real result nor a forecast.",
     stats: [
@@ -94,17 +94,17 @@ export const LANDING: Record<Locale, Landing> = {
     levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Reward : Risk" },
     howTitle: "How it works",
     steps: [
-      { t: "The zone forms", d: "An impulsive candle (by default with a body of at least 150 pips) creates a demand or supply zone on the opposite candle before it." },
-      { t: "Price comes back", d: "On the first return to a valid zone a triangle appears and you can get an alert. The zone expires by age or when price invalidates it." },
+      { t: "The zone forms", d: "An impulsive candle on the source timeframe (H4 by default, body of at least 150 pips) creates a demand or supply zone on the opposite candle before it." },
+      { t: "Price touches it", d: "On the first touch of a valid zone the BUY or SELL label appears and you can get an alert. The zone expires by age or when price invalidates it." },
       { t: "Read the plan", d: "Entry, Stop Loss and Take Profit 1-2-3 are already on the chart. TP3 is the nearest opposite zone or a fixed RR; TP1 and TP2 sit at one third and two thirds of the way." },
     ],
     getTitle: "What you get",
     get: [
-      { t: "Zone map", d: "Demand and supply zones with maximum age, maximum per side and invalidation on close or wick." },
-      { t: "Return alerts", d: "A triangle and ready-made BUY and SELL alerts on the first return of price to a valid zone." },
+      { t: "Zone map", d: "Demand and supply zones on the source timeframe, with maximum age, maximum per side and invalidation on close or wick." },
+      { t: "Signals and filters", d: "BUY / SELL label and ready-made alerts, with a direction filter (both, longs only, shorts only) and a trading-session filter." },
       { t: "Entry, SL and 3 TPs", d: "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3. The plan closes when price hits TP3 or the stop." },
       { t: "Take profit mode", d: "Fixed RR, zone-to-zone or zone-to-zone with RR fallback, with configurable minimum RR and pip buffer." },
-      { t: "Status dashboard", d: "Fresh and mitigated zones and the parameters in use, always visible on the chart." },
+      { t: "Clean chart", d: "Just zones, label and trade plan. The status dashboard with fresh and mitigated zones is optional." },
       { t: "Full source code", d: "You get the .pine right after payment: paste it into the Pine Editor. Works on the free TradingView plan too." },
     ],
     priceTitle: "One payment, yours forever",

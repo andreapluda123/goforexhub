@@ -60,11 +60,11 @@ const UI: Record<
       },
       {
         title: "Aggiungi al grafico",
-        detail: "Clicca il bottone verde \"Aggiungi al grafico\" (o \"Add to chart\") in alto a destra dell'editor. L'indicatore appare subito sul grafico, con le zone di domanda (verdi) e offerta (rosse), i triangoli di ritorno e il pannello in alto a destra. Le zone si formano dopo le candele impulsive: su un grafico dell'oro intraday (es. 5m o 15m) ne vedrai subito alcune.",
+        detail: "Clicca il bottone verde \"Aggiungi al grafico\" (o \"Add to chart\") in alto a destra dell'editor. L'indicatore appare subito sul grafico, con le zone di domanda (verdi) e offerta (rosse) calcolate su H4 e, quando il prezzo ne tocca una, l'etichetta BUY o SELL con il piano di trade. Le zone si formano dopo le candele impulsive: su un grafico dell'oro (per esempio 5m o 15m) ne vedrai subito alcune. Il pannello di stato è disattivato di default (impostazione \"Show dashboard\").",
       },
       {
         title: "Personalizza i parametri (facoltativo)",
-        detail: "Sul grafico, vicino al nome \"ZT XAU Zones\" in alto a sinistra, clicca sull'icona a forma di ingranaggio per aprire le impostazioni: puoi cambiare la dimensione del pip (0,10 per l'oro), la soglia dell'impulso, l'età delle zone, stop e modalità dei take profit. Se lo usi su un altro mercato, adatta prima pip e soglia.",
+        detail: "Sul grafico, vicino al nome \"ZT XAU\" in alto a sinistra, clicca sull'icona a forma di ingranaggio per aprire le impostazioni: puoi cambiare il timeframe sorgente delle zone, la dimensione del pip (0,10 per l'oro), la soglia dell'impulso, l'età delle zone, direzione e sessione dei segnali, stop e modalità dei take profit. Se lo usi su un altro mercato, adatta prima pip e soglia.",
       },
     ],
     note: "Il Pine Editor è disponibile solo da browser desktop o dall'app desktop di TradingView (Windows/Mac), non dall'app per smartphone. Una volta aggiunto, l'indicatore resta sul grafico anche se poi lo controlli da mobile.",
@@ -76,11 +76,11 @@ const UI: Record<
       },
       {
         title: "Scegli la condizione",
-        detail: "Nel menu \"Condizione\" seleziona \"Zone Trader XAU - Zone Map (ZT XAU Zones)\", poi scegli \"Zone Trader BUY retest\" o \"Zone Trader SELL retest\" secondo cosa vuoi monitorare.",
+        detail: "Nel menu \"Condizione\" seleziona \"Zone Trader XAU - Clean Indicator (ZT XAU)\", poi scegli \"BUY signal\" o \"SELL signal\" secondo cosa vuoi monitorare.",
       },
       {
         title: "Scegli come vuoi essere avvisato",
-        detail: "Imposta la frequenza su \"Solo alla chiusura della barra\": il ritorno sulla zona viene valutato anche sulla candela aperta e potrebbe sparire prima della chiusura. Puoi ricevere una notifica pop-up, email, o su app mobile (se hai attivato le notifiche push di TradingView), poi clicca \"Crea\".",
+        detail: "Imposta la frequenza su \"Solo alla chiusura della barra\": il contatto con la zona viene valutato anche sulla candela aperta e il segnale potrebbe cambiare prima della chiusura. Puoi ricevere una notifica pop-up, email, o su app mobile (se hai attivato le notifiche push di TradingView), poi clicca \"Crea\".",
       },
     ],
     copy: "Copia codice",
@@ -120,11 +120,11 @@ const UI: Record<
       },
       {
         title: "Add to chart",
-        detail: "Click the green \"Add to chart\" button in the top right of the editor. The indicator appears immediately on the chart, with the demand (green) and supply (red) zones, the return triangles and the status panel in the top right. Zones form after impulsive candles: on an intraday gold chart (e.g. 5m or 15m) you will see some right away.",
+        detail: "Click the green \"Add to chart\" button in the top right of the editor. The indicator appears immediately on the chart, with the demand (green) and supply (red) zones calculated on H4 and, when price touches one, the BUY or SELL label with the trade plan. Zones form after impulsive candles: on a gold chart (e.g. 5m or 15m) you will see some right away. The status panel is off by default (\"Show dashboard\" setting).",
       },
       {
         title: "Customize the settings (optional)",
-        detail: "On the chart, next to the \"ZT XAU Zones\" name in the top left, click the gear icon to open the settings: you can change the pip size (0.10 for gold), the impulse threshold, zone age, stop and take profit mode. If you use it on another market, adapt pip size and threshold first.",
+        detail: "On the chart, next to the \"ZT XAU\" name in the top left, click the gear icon to open the settings: you can change the zone source timeframe, the pip size (0.10 for gold), the impulse threshold, zone age, signal direction and session, stop and take profit mode. If you use it on another market, adapt pip size and threshold first.",
       },
     ],
     note: "The Pine Editor is only available from a desktop browser or the TradingView desktop app (Windows/Mac), not from the phone app. Once added, the indicator stays on the chart even when you later check it from mobile.",
@@ -136,11 +136,11 @@ const UI: Record<
       },
       {
         title: "Choose the condition",
-        detail: "In the \"Condition\" dropdown select \"Zone Trader XAU - Zone Map (ZT XAU Zones)\", then choose \"Zone Trader BUY retest\" or \"Zone Trader SELL retest\" depending on what you want to monitor.",
+        detail: "In the \"Condition\" dropdown select \"Zone Trader XAU - Clean Indicator (ZT XAU)\", then choose \"BUY signal\" or \"SELL signal\" depending on what you want to monitor.",
       },
       {
         title: "Choose how you want to be notified",
-        detail: "Set the frequency to \"Once per bar close\": the return to a zone is also evaluated on the open candle and could disappear before it closes. You can get a pop-up, email, or mobile push notification (if TradingView push notifications are enabled), then click \"Create\".",
+        detail: "Set the frequency to \"Once per bar close\": the touch of a zone is also evaluated on the open candle and the signal could change before it closes. You can get a pop-up, email, or mobile push notification (if TradingView push notifications are enabled), then click \"Create\".",
       },
     ],
     copy: "Copy code",
