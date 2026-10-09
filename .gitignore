@@ -45,3 +45,4 @@ scripts/smc-backtest/xau1m.json
 
 # chiavi dedicate al canale italiano (non vanno nel repository)
 chiavi-canale-italiano.txt
+scripts/smc-backtest/btc5m.json
