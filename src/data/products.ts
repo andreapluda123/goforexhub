@@ -86,7 +86,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "I segnali possono cambiare mentre la candela è aperta?",
-          a: "Sì: il contatto con la zona e il piano di trade sono valutati anche sulla candela in formazione, quindi un segnale può comparire, cambiare o non coincidere con ciò che si vede ricaricando il grafico finché la candela non chiude. Per avvisi più stabili, quando crei l'avviso scegli la frequenza \"Una volta per chiusura barra\" e verifica sempre il grafico a candela chiusa.",
+          a: "No: il segnale e il piano di trade vengono creati solo a candela chiusa e poi restano fissi, quindi non cambiano e non spariscono quando ricarichi il grafico. Quando crei l'avviso scegli la frequenza \"Una volta per chiusura barra\".",
         },
         {
           q: "Come funziona il filtro Volume profile?",
@@ -139,7 +139,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Can signals change while the candle is open?",
-          a: "Yes: the touch of a zone and the trade plan are also evaluated on the forming candle, so a signal can appear, change or differ from what you see after reloading the chart until the candle closes. For steadier alerts, when you create the alert choose the \"Once per bar close\" frequency and always confirm on the closed candle.",
+          a: "No: the signal and the trade plan are only created on a closed candle and then stay fixed, so they don't change or disappear when you reload the chart. When you create the alert choose the \"Once per bar close\" frequency.",
         },
         {
           q: "How does the Volume profile filter work?",

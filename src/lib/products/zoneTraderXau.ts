@@ -5,6 +5,7 @@
 // v3 (2026-10-09): il piano di trade si chiude (e le linee spariscono) anche quando viene colpito lo stop, non solo il TP3.
 // v4 (2026-10-10): "Clean Indicator": zone calcolate su un timeframe sorgente (H4), filtri direzione e sessione, segnale al contatto con la zona.
 // v5 (2026-10-11): filtro opzionale Volume profile (HVN/POC) sulle zone, con linea e etichetta "SUPPORT + POC" / "RESISTANCE + POC".
+// v6 (2026-10-12): il segnale e il piano di trade nascono solo a candela chiusa (barstate.isconfirmed), quindi non cambiano piu' dopo il ricaricamento del grafico.
 export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
 
 //@version=6
@@ -88,6 +89,9 @@ var array<label> planLabels = array.new<label>()
 var int sourceBarCounter = 0
 var bool activePlan = false
 var bool activePlanIsBuy = false
+var float activePlanEntry = na
+var float activePlanTp1 = na
+var float activePlanTp2 = na
 var float activePlanTp3 = na
 var float activePlanSl = na
 var int activePlanStartBar = 0
@@ -460,6 +464,9 @@ if activePlan and bar_index > activePlanStartBar and not na(activePlanTp3) and n
             markZoneMitigated(activePlanTargetIsBuy, activePlanTargetZoneId)
         clearAllTradePlans()
         activePlan := false
+        activePlanEntry := na
+        activePlanTp1 := na
+        activePlanTp2 := na
         activePlanTp3 := na
         activePlanSl := na
         activePlanStartBar := 0
@@ -472,8 +479,10 @@ bool buySignal = false
 bool sellSignal = false
 flat = not activePlan
 sessionOk = inTradingSession()
+// Freeze trade plans by creating them only after the signal candle is confirmed.
+signalBarConfirmed = barstate.isconfirmed
 
-if flat and sessionOk and canTradeLong() and array.size(buyBoxes) > 0
+if signalBarConfirmed and flat and sessionOk and canTradeLong() and array.size(buyBoxes) > 0
     for i = array.size(buyBoxes) - 1 to 0
         top = array.get(buyTops, i)
         bottom = array.get(buyBottoms, i)
@@ -497,6 +506,9 @@ if flat and sessionOk and canTradeLong() and array.size(buyBoxes) > 0
                     drawSetupPlan(true, entry, sl, tp1, tp2, tp3)
                     activePlan := true
                     activePlanIsBuy := true
+                    activePlanEntry := entry
+                    activePlanTp1 := tp1
+                    activePlanTp2 := tp2
                     activePlanTp3 := tp3
                     activePlanSl := sl
                     activePlanStartBar := bar_index
@@ -504,7 +516,7 @@ if flat and sessionOk and canTradeLong() and array.size(buyBoxes) > 0
                     activePlanTargetIsBuy := false
                     break
 
-if flat and sessionOk and not buySignal and canTradeShort() and array.size(sellBoxes) > 0
+if signalBarConfirmed and flat and sessionOk and not buySignal and canTradeShort() and array.size(sellBoxes) > 0
     for i = array.size(sellBoxes) - 1 to 0
         top = array.get(sellTops, i)
         bottom = array.get(sellBottoms, i)
@@ -528,6 +540,9 @@ if flat and sessionOk and not buySignal and canTradeShort() and array.size(sellB
                     drawSetupPlan(false, entry, sl, tp1, tp2, tp3)
                     activePlan := true
                     activePlanIsBuy := false
+                    activePlanEntry := entry
+                    activePlanTp1 := tp1
+                    activePlanTp2 := tp2
                     activePlanTp3 := tp3
                     activePlanSl := sl
                     activePlanStartBar := bar_index
