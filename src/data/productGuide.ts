@@ -32,7 +32,7 @@ export const GUIDE: Record<Locale, GuideCopy> = {
     tocTitle: "In questa pagina",
     quickTitle: "In breve",
     quick: [
-      "Hai acquistato Zone Trader XAU: un indicatore Pine Script v6 per TradingView, pensato per l'oro (XAUUSD).",
+      "Hai acquistato Zone Trader XAU v1.0: un indicatore Pine Script v6 per TradingView, pensato per l'oro (XAUUSD). Non apre ordini: mostra zone, segnale, entry, stop loss e TP1/TP2/TP3.",
       "Il codice completo è più in basso: lo copi, lo incolli nel Pine Editor di TradingView e lo aggiungi al grafico. Ci vogliono circa 5 minuti, anche partendo da zero.",
       "Questa pagina resta valida (il link è anche nell'email): puoi tornare a rivedere il codice e la guida quando vuoi.",
     ],
@@ -42,13 +42,14 @@ export const GUIDE: Record<Locale, GuideCopy> = {
         title: "1. Cosa fa l'indicatore",
         intro: [
           "Zone Trader XAU non apre operazioni e non è un sistema automatico: disegna sul grafico delle aree di prezzo (zone) e, quando il prezzo le tocca, ti mostra un'etichetta BUY o SELL con un piano di trade già calcolato (entry, stop loss e tre take profit). Le decisioni restano tue.",
-          "Il ragionamento è sempre lo stesso, in quattro passaggi:",
+          "Il ragionamento è sempre lo stesso, in cinque passaggi:",
         ],
         steps: [
           { t: "Cerca un movimento impulsivo", d: "Guarda le candele del timeframe sorgente (H4 di default, anche se sul grafico hai un timeframe più piccolo). Se l'ultima candela chiusa ha un corpo di almeno 150 pips (cioè 15 $ sull'oro, perché 1 pip = 0,10 $), la considera un impulso." },
           { t: "Disegna la zona", d: "Risale alla candela di segno opposto più vicina prima dell'impulso (entro le ultime 5 candele): è la base da cui è partito il movimento. Dopo un impulso rialzista la base è l'ultima candela ribassista e nasce una zona di domanda (verde, per i BUY). Dopo un impulso ribassista la base è l'ultima candela rialzista e nasce una zona di offerta (rossa, per i SELL). Per la domanda la zona va dal minimo della candela base al massimo del suo corpo; per l'offerta dal minimo del corpo al massimo della candela." },
-          { t: "Aspetta che il prezzo la tocchi", d: "Finché la zona è valida, appena il prezzo (sul tuo grafico) entra nella zona compare l'etichetta BUY (zona verde) o SELL (zona rossa) e, se vuoi, scatta l'avviso. Per default ogni zona genera un solo segnale e il segnale arriva solo quando non c'è già un piano attivo." },
-          { t: "Traccia il piano", d: "Disegna entry, stop loss e tre take profit. Il piano resta sul grafico finché il prezzo non raggiunge il TP3 o lo stop: a quel punto le linee spariscono e l'indicatore è pronto per un nuovo segnale." },
+          { t: "Aspetta che il prezzo la tocchi", d: "Finché la zona è valida, quando una candela del tuo grafico tocca la zona e chiude compare l'etichetta BUY (zona verde) o SELL (zona rossa) e, se vuoi, scatta l'avviso. Per default ogni zona genera un solo segnale e il segnale arriva solo quando non c'è già un piano attivo." },
+          { t: "Traccia il piano", d: "Disegna entry, stop loss e tre take profit. Il piano viene creato solo a candela chiusa: poi entry, stop e TP restano fissi, con le linee estese verso destra. Resta sul grafico finché il prezzo non raggiunge il TP3 o lo stop: a quel punto le linee spariscono e l'indicatore è pronto per un nuovo segnale. Una sola operazione grafica è attiva alla volta." },
+          { t: "Ritira le zone vecchie", d: "Una zona smette di valere quando scade (50 candele del timeframe sorgente di default), quando viene rotta (a chiusura o a ombra, a scelta) oppure quando viene mitigata, cioè usata come bersaglio finale di un piano andato a segno." },
         ],
       },
       {
@@ -69,37 +70,52 @@ export const GUIDE: Record<Locale, GuideCopy> = {
         ],
       },
       {
+        id: "setup-consigliato",
+        title: "3. Setup consigliato",
+        intro: ["Questi sono i valori con cui l'indicatore è pensato per essere usato. Sono già quelli predefiniti, quindi non devi cambiare nulla per partire."],
+        bullets: [
+          "Mercato: XAUUSD.",
+          "Timeframe del grafico: H1 o H4.",
+          "Timeframe delle zone: 4H (impostazione \"Zone source timeframe\" = 240, il valore predefinito).",
+          "Take profit: \"Zone-to-zone or RR\" (predefinito).",
+          "Dashboard: spenta di default, per tenere il grafico pulito.",
+          "Filtro Volume profile: spento di default. Attivalo solo se vuoi filtrare le zone usando i nodi di volume.",
+          "Prima di usarlo con soldi veri, provalo sul simbolo, sul broker/feed dati e sul timeframe che userai davvero: quotazioni e orari possono differire tra un feed e l'altro.",
+        ],
+      },
+      {
         id: "installazione",
-        title: "3. Installazione passo passo (anche se parti da zero)",
+        title: "4. Installazione passo passo (anche se parti da zero)",
         intro: ["Ti serve solo un browser (o l'app desktop di TradingView) su computer. Il Pine Editor non c'è nell'app per smartphone: sul telefono vedrai l'indicatore già installato, ma l'installazione si fa da computer."],
         steps: [
           { t: "Crea o apri il tuo account TradingView", d: "Vai su tradingview.com. Se non hai un account clicca \"Registrati\" in alto a destra e creane uno gratuito (basta un'email). Non serve nessun piano a pagamento." },
           { t: "Apri il grafico dell'oro", d: "Clicca \"Grafici\" (o il logo) per aprire un grafico. In alto a sinistra clicca sul nome dello strumento e cerca XAUUSD. Scegli quello del broker che usi (per esempio OANDA:XAUUSD) oppure, per un'analisi generica, TVC:GOLD. I valori predefiniti dell'indicatore sono tarati sull'oro quotato in dollari, con 1 pip = 0,10 $." },
-          { t: "Scegli un timeframe", d: "In alto, vicino al nome dello strumento, scegli il timeframe del grafico. Le zone si calcolano su H4 in ogni caso; per vedere i contatti con le zone con più precisione di solito si usa un grafico più piccolo, per esempio 5, 15 o 30 minuti." },
+          { t: "Scegli un timeframe", d: "In alto, vicino al nome dello strumento, scegli il timeframe del grafico. Il timeframe consigliato per il grafico è H1 o H4. Le zone si calcolano su H4 in ogni caso." },
           { t: "Apri il Pine Editor", d: "In fondo alla pagina del grafico c'è una barra di schede (Pine Editor, Strategy Tester, Trading Panel...). Clicca \"Pine Editor\". Se non la vedi, clicca la freccia in basso al centro o i tre puntini per aprire il pannello. Il Pine Editor si apre con un piccolo script di esempio." },
           { t: "Cancella il codice di esempio", d: "Clicca dentro l'editor, seleziona tutto (Ctrl+A su Windows, Cmd+A su Mac) e premi Canc/Backspace. L'editor deve essere completamente vuoto." },
           { t: "Copia il codice qui sotto e incollalo", d: "Clicca \"Copia codice\" nel riquadro più in basso (oppure scarica il file .pine e aprilo con un editor di testo). Poi torna nel Pine Editor e incolla (Ctrl+V o Cmd+V). La prima riga deve essere un commento con il copyright e subito dopo \"//@version=6\"." },
           { t: "Salva lo script", d: "Clicca l'icona del dischetto (\"Salva\") in alto a destra dell'editor. Puoi tenere il nome proposto o chiamarlo \"Zone Trader XAU\"." },
-          { t: "Aggiungilo al grafico", d: "Clicca \"Aggiungi al grafico\" (\"Add to chart\"), il pulsante in alto a destra dell'editor. Se tutto è andato bene l'indicatore compare subito sul grafico con il nome \"ZT XAU\" in alto a sinistra." },
+          { t: "Aggiungilo al grafico", d: "Clicca \"Aggiungi al grafico\" (\"Add to chart\"), il pulsante in alto a destra dell'editor. Se tutto è andato bene l'indicatore compare subito sul grafico con il nome \"ZT XAU v1\" in alto a sinistra." },
           { t: "Controlla di vedere le zone", d: "Scorri il grafico all'indietro (trascina verso destra) fino a vedere rettangoli verdi e rossi: sono le zone calcolate su H4. Se non ne vedi, guarda la sezione \"Problemi comuni\" qui sotto." },
         ],
         note: "Una volta aggiunto, l'indicatore resta sul tuo layout di TradingView: la prossima volta basta riaprire il grafico. Se cambi simbolo o timeframe l'indicatore si ricalcola da solo.",
       },
       {
         id: "avvisi",
-        title: "4. Ricevere una notifica quando compare un segnale",
+        title: "5. Ricevere una notifica quando compare un segnale",
         steps: [
           { t: "Apri il pannello degli avvisi", d: "Clic destro in un punto qualsiasi del grafico e scegli \"Aggiungi avviso\", oppure clicca l'icona a forma di sveglia nella barra a destra." },
-          { t: "Scegli la condizione", d: "Nel menu \"Condizione\" seleziona \"Zone Trader XAU - Clean Indicator (ZT XAU)\", poi scegli \"BUY signal\" oppure \"SELL signal\". Per avere entrambi crea due avvisi." },
+          { t: "Scegli la condizione", d: "Nel menu \"Condizione\" seleziona \"Zone Trader XAU v1.0 - Clean Indicator (ZT XAU v1)\", poi scegli \"BUY signal\" oppure \"SELL signal\". Per avere entrambi crea due avvisi." },
           { t: "Imposta la frequenza", d: "Scegli \"Una volta per chiusura barra\" (in inglese \"Once per bar close\"). Il segnale nasce solo a candela chiusa, quindi l'avviso arriva una volta sola, alla chiusura della candela che ha toccato la zona." },
           { t: "Scegli come essere avvisato", d: "Puoi ricevere un pop-up, un suono, un'email o una notifica sull'app mobile di TradingView (se le notifiche push sono attive). Poi clicca \"Crea\". Gli avvisi su TradingView hanno un numero massimo e una scadenza in base al piano: se smettono di arrivare controlla che non siano scaduti." },
         ],
+        note: "TradingView sul telefono: se salvi lo script sul tuo account da computer, lo stesso indicatore funziona anche nell'app mobile con lo stesso account. Gli avvisi li gestisce TradingView, quindi arrivano anche sul telefono se hai attivato le notifiche.",
       },
       {
         id: "esempio",
-        title: "5. Come leggere un segnale: un esempio con numeri",
+        title: "6. Come leggere un segnale: un esempio con numeri",
         intro: [
-          "Impostazioni predefinite, grafico dell'oro a 15 minuti. Una candela H4 rialzista con corpo di oltre 15 $ ha creato una zona di domanda che va da 4.100,00 a 4.112,00. Più tardi il prezzo scende e tocca la zona: la candela da 15 minuti del contatto chiude a 4.108,00.",
+          "Impostazioni predefinite, grafico dell'oro a 1 ora. Una candela H4 rialzista con corpo di oltre 15 $ ha creato una zona di domanda che va da 4.100,00 a 4.112,00. Più tardi il prezzo scende e tocca la zona: la candela da 1 ora del contatto chiude a 4.108,00.",
         ],
         bullets: [
           "Compare l'etichetta BUY verde e l'entry è 4.108,00 (modello \"Close\": chiusura della candela del segnale).",
@@ -113,8 +129,8 @@ export const GUIDE: Record<Locale, GuideCopy> = {
       },
       {
         id: "impostazioni",
-        title: "6. Tutte le impostazioni spiegate",
-        intro: ["Clicca l'ingranaggio accanto al nome \"ZT XAU\" sul grafico. I nomi sono in inglese come in TradingView; tra parentesi il valore predefinito."],
+        title: "7. Tutte le impostazioni spiegate",
+        intro: ["Clicca l'ingranaggio accanto al nome \"ZT XAU v1\" sul grafico. I nomi sono in inglese come in TradingView; tra parentesi il valore predefinito."],
         collapsed: true,
         rowHeads: ["Impostazione", "Predefinito", "A cosa serve"],
         rows: [
@@ -157,7 +173,7 @@ export const GUIDE: Record<Locale, GuideCopy> = {
       },
       {
         id: "filtro-volume",
-        title: "7. Il filtro Volume profile (opzionale)",
+        title: "8. Il filtro Volume profile (opzionale)",
         intro: [
           "Il filtro costruisce un profilo di volume approssimato: prende le ultime candele del timeframe sorgente (120 di default), divide il range di prezzo in 24 fasce, somma in ogni fascia il volume delle candele e individua i nodi ad alto volume, cioè le fasce con almeno il 70% del volume della più scambiata. Una zona viene tenuta solo se è entro 50 pips (5 $) da uno di questi nodi.",
           "Attenzione: usa il volume del tuo feed dati. Sull'oro CFD di solito è volume a tick (numero di variazioni di prezzo), non volume realmente scambiato, quindi il filtro è un'approssimazione. Non è un filtro collaudato: provalo e valuta tu se ti serve. Per default è spento.",
@@ -165,7 +181,7 @@ export const GUIDE: Record<Locale, GuideCopy> = {
       },
       {
         id: "problemi",
-        title: "8. Problemi comuni e soluzioni",
+        title: "9. Problemi comuni e soluzioni",
         collapsed: true,
         rowHeads: ["Problema", "Cosa controllare"],
         rows: [
@@ -181,6 +197,18 @@ export const GUIDE: Record<Locale, GuideCopy> = {
           { a: "Come aggiorno o recupero il codice", b: "Questa pagina e il link nell'email restano validi: riapri il link, copia di nuovo il codice, incollalo nello stesso script del Pine Editor sostituendo tutto e salva." },
         ],
       },
+      {
+        id: "novita-v1",
+        title: "10. Novità e limiti della versione 1.0",
+        collapsed: true,
+        bullets: [
+          "Il motore operativo è quello di sempre: zone da candele di impulso, zone di domanda verdi e di offerta rosse, TP3 zone-to-zone quando c'è una zona opposta valida, rapporto fisso come riserva, TP1 e TP2 a un terzo e a due terzi del percorso, una sola operazione grafica attiva alla volta.",
+          "Il piano di trade viene creato solo su candela confermata. Entry, stop e TP restano fissi dopo la comparsa del segnale e il piano si cancella solo a TP3 o stop.",
+          "Tolti gli elementi da strategia TradingView: niente etichette EXIT, niente marker di backtest.",
+          "Dashboard, filtro Volume profile e filtro di sessione ci sono ma sono spenti di default, per un grafico più pulito.",
+          "Limiti: è un indicatore, non un esecutore automatico; non garantisce profitti; va provato sul simbolo, sul broker/feed e sul timeframe che usi tu.",
+        ],
+      },
     ],
     disclaimerTitle: "Cosa NON fa e avvertenze",
     disclaimer: [
@@ -194,7 +222,7 @@ export const GUIDE: Record<Locale, GuideCopy> = {
     tocTitle: "On this page",
     quickTitle: "In short",
     quick: [
-      "You bought Zone Trader XAU: a Pine Script v6 indicator for TradingView, built for gold (XAUUSD).",
+      "You bought Zone Trader XAU v1.0: a Pine Script v6 indicator for TradingView, built for gold (XAUUSD). It does not place orders: it shows zones, signal, entry, stop loss and TP1/TP2/TP3.",
       "The full code is further down: copy it, paste it into TradingView's Pine Editor and add it to your chart. It takes about 5 minutes, even starting from zero.",
       "This page stays valid (the link is also in your email): you can come back to the code and the guide any time.",
     ],
@@ -204,13 +232,14 @@ export const GUIDE: Record<Locale, GuideCopy> = {
         title: "1. What the indicator does",
         intro: [
           "Zone Trader XAU does not open trades and is not an automated system: it draws price areas (zones) on the chart and, when price touches them, shows a BUY or SELL label with a ready-made trade plan (entry, stop loss and three take profits). The decisions stay yours.",
-          "The logic is always the same, in four steps:",
+          "The logic is always the same, in five steps:",
         ],
         steps: [
           { t: "It looks for an impulsive move", d: "It watches the candles of the source timeframe (H4 by default, even if your chart is on a smaller timeframe). If the last closed candle has a body of at least 150 pips (that is $15 on gold, because 1 pip = $0.10), it counts as an impulse." },
           { t: "It draws the zone", d: "It goes back to the nearest opposite-colour candle before the impulse (within the last 5 candles): the base the move started from. After a bullish impulse the base is the last bearish candle and a demand zone is created (green, for BUYs). After a bearish impulse the base is the last bullish candle and a supply zone is created (red, for SELLs). For demand the zone spans from the base candle's low to the top of its body; for supply from the bottom of its body to its high." },
-          { t: "It waits for price to touch it", d: "While the zone is valid, as soon as price (on your chart) enters it, the BUY label (green zone) or SELL label (red zone) appears and, if you want, the alert fires. By default each zone gives one signal only, and a signal only comes when no plan is already active." },
-          { t: "It plots the plan", d: "It draws entry, stop loss and three take profits. The plan stays on the chart until price reaches TP3 or the stop: then the lines disappear and the indicator is ready for a new signal." },
+          { t: "It waits for price to touch it", d: "While the zone is valid, when a candle on your chart touches it and closes, the BUY label (green zone) or SELL label (red zone) appears and, if you want, the alert fires. By default each zone gives one signal only, and a signal only comes when no plan is already active." },
+          { t: "It plots the plan", d: "It draws entry, stop loss and three take profits. The plan is only created on a closed candle: then entry, stop and TPs stay fixed, with the lines extended to the right. It stays on the chart until price reaches TP3 or the stop: then the lines disappear and the indicator is ready for a new signal. Only one chart trade is active at a time." },
+          { t: "It retires old zones", d: "A zone stops being valid when it expires (50 source-timeframe candles by default), when it is broken (on close or on wick, your choice) or when it is mitigated, i.e. used as the final target of a plan that reached it." },
         ],
       },
       {
@@ -231,37 +260,52 @@ export const GUIDE: Record<Locale, GuideCopy> = {
         ],
       },
       {
+        id: "recommended-setup",
+        title: "3. Recommended setup",
+        intro: ["These are the values the indicator is designed to be used with. They are already the defaults, so you don't need to change anything to start."],
+        bullets: [
+          "Market: XAUUSD.",
+          "Chart timeframe: H1 or H4.",
+          "Zone timeframe: 4H (the \"Zone source timeframe\" setting = 240, the default).",
+          "Take profit: \"Zone-to-zone or RR\" (default).",
+          "Dashboard: off by default, to keep the chart clean.",
+          "Volume profile filter: off by default. Turn it on only if you want to filter zones using volume nodes.",
+          "Before using it with real money, test it on the symbol, broker/data feed and timeframe you will actually use: quotes and trading hours can differ between feeds.",
+        ],
+      },
+      {
         id: "install",
-        title: "3. Step-by-step installation (even if you start from zero)",
+        title: "4. Step-by-step installation (even if you start from zero)",
         intro: ["You only need a browser (or the TradingView desktop app) on a computer. The Pine Editor is not in the smartphone app: on your phone you will see the indicator once installed, but installation is done from a computer."],
         steps: [
           { t: "Create or open your TradingView account", d: "Go to tradingview.com. If you have no account click \"Sign up\" at the top right and create a free one (just an email). No paid plan is needed." },
           { t: "Open the gold chart", d: "Open a chart. At the top left click the instrument name and search for XAUUSD. Pick the one from the broker you use (for example OANDA:XAUUSD) or, for a generic view, TVC:GOLD. The indicator's defaults are tuned for gold quoted in dollars, with 1 pip = $0.10." },
-          { t: "Pick a timeframe", d: "At the top, next to the instrument name, choose the chart timeframe. Zones are always calculated on H4; to see zone touches more precisely a smaller chart is usually used, for example 5, 15 or 30 minutes." },
+          { t: "Pick a timeframe", d: "At the top, next to the instrument name, choose the chart timeframe. The recommended chart timeframe is H1 or H4. Zones are always calculated on H4 anyway." },
           { t: "Open the Pine Editor", d: "At the bottom of the chart page there's a row of tabs (Pine Editor, Strategy Tester, Trading Panel...). Click \"Pine Editor\". If you don't see it, click the arrow at the bottom centre or the three-dot menu to open the panel. The Pine Editor opens with a small sample script." },
           { t: "Delete the sample code", d: "Click inside the editor, select all (Ctrl+A on Windows, Cmd+A on Mac) and press Delete/Backspace. The editor must be completely empty." },
           { t: "Copy the code below and paste it", d: "Click \"Copy code\" in the box further down (or download the .pine file and open it in a text editor). Then go back to the Pine Editor and paste (Ctrl+V or Cmd+V). The first line should be a copyright comment, right followed by \"//@version=6\"." },
           { t: "Save the script", d: "Click the floppy-disk icon (\"Save\") at the top right of the editor. You can keep the suggested name or call it \"Zone Trader XAU\"." },
-          { t: "Add it to the chart", d: "Click \"Add to chart\", the button at the top right of the editor. If all went well the indicator appears on the chart right away with the name \"ZT XAU\" at the top left." },
+          { t: "Add it to the chart", d: "Click \"Add to chart\", the button at the top right of the editor. If all went well the indicator appears on the chart right away with the name \"ZT XAU v1\" at the top left." },
           { t: "Check that you see zones", d: "Scroll the chart back in time (drag to the right) until you see green and red rectangles: those are the zones calculated on H4. If you see none, read the \"Common problems\" section below." },
         ],
         note: "Once added, the indicator stays in your TradingView layout: next time just reopen the chart. If you change symbol or timeframe, the indicator recalculates by itself.",
       },
       {
         id: "alerts",
-        title: "4. Getting notified when a signal appears",
+        title: "5. Getting notified when a signal appears",
         steps: [
           { t: "Open the alerts panel", d: "Right-click anywhere on the chart and choose \"Add alert\", or click the alarm-clock icon in the right sidebar." },
-          { t: "Choose the condition", d: "In the \"Condition\" dropdown select \"Zone Trader XAU - Clean Indicator (ZT XAU)\", then \"BUY signal\" or \"SELL signal\". Create two alerts to get both." },
+          { t: "Choose the condition", d: "In the \"Condition\" dropdown select \"Zone Trader XAU v1.0 - Clean Indicator (ZT XAU v1)\", then \"BUY signal\" or \"SELL signal\". Create two alerts to get both." },
           { t: "Set the frequency", d: "Choose \"Once per bar close\". The signal is only created on a closed candle, so the alert arrives once, when the candle that touched the zone closes." },
           { t: "Choose how to be notified", d: "You can get a pop-up, a sound, an email or a notification on TradingView's mobile app (if push notifications are on). Then click \"Create\". TradingView alerts have a maximum number and an expiry depending on your plan: if they stop arriving, check they haven't expired." },
         ],
+        note: "TradingView on your phone: if you save the script to your TradingView account from a computer, the same indicator also works in the mobile app with the same account. Alerts are handled by TradingView, so they also reach your phone if notifications are enabled.",
       },
       {
         id: "example",
-        title: "5. How to read a signal: an example with numbers",
+        title: "6. How to read a signal: an example with numbers",
         intro: [
-          "Default settings, gold on a 15-minute chart. A bullish H4 candle with a body of over $15 has created a demand zone from 4,100.00 to 4,112.00. Later price drops and touches the zone: the 15-minute candle of the touch closes at 4,108.00.",
+          "Default settings, gold on a 1-hour chart. A bullish H4 candle with a body of over $15 has created a demand zone from 4,100.00 to 4,112.00. Later price drops and touches the zone: the 1-hour candle of the touch closes at 4,108.00.",
         ],
         bullets: [
           "The green BUY label appears and the entry is 4,108.00 (\"Close\" model: close of the signal candle).",
@@ -275,8 +319,8 @@ export const GUIDE: Record<Locale, GuideCopy> = {
       },
       {
         id: "settings",
-        title: "6. Every setting explained",
-        intro: ["Click the gear next to the \"ZT XAU\" name on the chart. Names are in English, as in TradingView; the default is in brackets."],
+        title: "7. Every setting explained",
+        intro: ["Click the gear next to the \"ZT XAU v1\" name on the chart. Names are in English, as in TradingView; the default is in brackets."],
         collapsed: true,
         rowHeads: ["Setting", "Default", "What it does"],
         rows: [
@@ -319,7 +363,7 @@ export const GUIDE: Record<Locale, GuideCopy> = {
       },
       {
         id: "volume-filter",
-        title: "7. The Volume profile filter (optional)",
+        title: "8. The Volume profile filter (optional)",
         intro: [
           "The filter builds an approximate volume profile: it takes the latest candles of the source timeframe (120 by default), splits the price range into 24 bands, sums the candles' volume into each band and finds the high-volume nodes, i.e. bands with at least 70% of the volume of the most traded one. A zone is kept only if it is within 50 pips ($5) of one of these nodes.",
           "Note: it uses your data feed's volume. On CFD gold that is usually tick volume (number of price changes), not truly traded volume, so the filter is an approximation. It is not a tested filter: try it and decide whether you need it. It is off by default.",
@@ -327,7 +371,7 @@ export const GUIDE: Record<Locale, GuideCopy> = {
       },
       {
         id: "problems",
-        title: "8. Common problems and fixes",
+        title: "9. Common problems and fixes",
         collapsed: true,
         rowHeads: ["Problem", "What to check"],
         rows: [
@@ -341,6 +385,18 @@ export const GUIDE: Record<Locale, GuideCopy> = {
           { a: "The indicator is slow", b: "Keep the Volume profile filter off, lower \"Maximum zones per side\" or use a chart with less history." },
           { a: "I want to use it on another market", b: "Change \"Pip size\" (for example 0.0001 on 5-decimal forex, 1 on Bitcoin) and the impulse threshold and stop in pips so they are proportional to the instrument's volatility. The defaults are not suited to markets other than gold." },
           { a: "How do I update or get the code again", b: "This page and the link in your email stay valid: reopen the link, copy the code again, paste it into the same Pine Editor script replacing everything and save." },
+        ],
+      },
+      {
+        id: "v1-notes",
+        title: "10. What's new and limits of version 1.0",
+        collapsed: true,
+        bullets: [
+          "The operating engine is the same as ever: zones from impulse candles, green demand zones and red supply zones, zone-to-zone TP3 when a valid opposite zone exists, fixed ratio as fallback, TP1 and TP2 at one third and two thirds of the way, one active chart trade at a time.",
+          "The trade plan is only created on a confirmed candle. Entry, stop and TPs stay fixed after the signal appears and the plan is only cleared at TP3 or the stop.",
+          "TradingView strategy elements removed: no EXIT labels, no backtest markers.",
+          "Dashboard, Volume profile filter and session filter are there but off by default, for a cleaner chart.",
+          "Limits: it is an indicator, not an automatic executor; it does not guarantee profit; test it on the symbol, broker/data feed and timeframe you use.",
         ],
       },
     ],

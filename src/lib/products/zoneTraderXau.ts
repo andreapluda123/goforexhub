@@ -6,10 +6,14 @@
 // v4 (2026-10-10): "Clean Indicator": zone calcolate su un timeframe sorgente (H4), filtri direzione e sessione, segnale al contatto con la zona.
 // v5 (2026-10-11): filtro opzionale Volume profile (HVN/POC) sulle zone, con linea e etichetta "SUPPORT + POC" / "RESISTANCE + POC".
 // v6 (2026-10-12): il segnale e il piano di trade nascono solo a candela chiusa (barstate.isconfirmed), quindi non cambiano piu' dopo il ricaricamento del grafico.
+// v1.0 (2026-10-12): versione di rilascio "Zone Trader XAU v1.0": nome e titolo aggiornati, linee del piano estese verso destra (extend.right).
 export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
 
 //@version=6
-indicator("Zone Trader XAU - Clean Indicator", "ZT XAU", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+// Zone Trader XAU v1.0
+// Clean TradingView indicator release.
+// Trade plans are created only on confirmed candles and stay fixed until TP3 or SL.
+indicator("Zone Trader XAU v1.0 - Clean Indicator", "ZT XAU v1", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500)
 
 //------------------------------------------------------------------------------
 // Inputs
@@ -401,7 +405,7 @@ clearAllTradePlans() =>
 
 drawPlanLine(string title, float price, color lineColor, int width) =>
     if showTradePlan and not na(price)
-        ln = line.new(bar_index, price, bar_index + 28, price, xloc=xloc.bar_index, extend=extend.none, color=lineColor, width=width)
+        ln = line.new(bar_index, price, bar_index + 28, price, xloc=xloc.bar_index, extend=extend.right, color=lineColor, width=width)
         array.push(planLines, ln)
         lb = label.new(bar_index + 28, price, title + " " + str.tostring(price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=lineColor, size=size.small)
         array.push(planLabels, lb)

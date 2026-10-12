@@ -78,7 +78,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Su quale mercato e timeframe funziona?",
-          a: "I valori predefiniti sono tarati sull'oro (XAUUSD, 1 pip = 0,10 $): le zone si calcolano su H4 (modificabile) e puoi guardare il grafico che preferisci, di solito uno più piccolo per i segnali. Su altri mercati devi adattare la dimensione del pip e la soglia dell'impulso dalle impostazioni, altrimenti le zone non si formano o sono troppo numerose.",
+          a: "I valori predefiniti sono tarati sull'oro (XAUUSD, 1 pip = 0,10 $): le zone si calcolano su H4 (modificabile) e il timeframe consigliato per il grafico è H1 o H4. Su altri mercati devi adattare la dimensione del pip e la soglia dell'impulso dalle impostazioni, altrimenti le zone non si formano o sono troppo numerose.",
         },
         {
           q: "Serve TradingView a pagamento?",
@@ -131,7 +131,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Which market and timeframe does it work on?",
-          a: "The defaults are tuned for gold (XAUUSD, 1 pip = $0.10): zones are calculated on H4 (adjustable) and you can watch any chart you like, usually a smaller one for the signals. On other markets you need to adapt the pip size and the impulse threshold in the settings, otherwise zones won't form or will be too many.",
+          a: "The defaults are tuned for gold (XAUUSD, 1 pip = $0.10): zones are calculated on H4 (adjustable) and the recommended chart timeframe is H1 or H4. On other markets you need to adapt the pip size and the impulse threshold in the settings, otherwise zones won't form or will be too many.",
         },
         {
           q: "Do I need a paid TradingView plan?",
