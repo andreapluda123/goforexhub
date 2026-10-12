@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyze } from "@/lib/smc/engine";
 import { describe } from "@/lib/smc/describe";
+import { volumeProfile } from "@/lib/smc/volumeProfile";
 import { getCandles } from "@/lib/smc/data";
 import { SYMBOLS, isClosed, parseSymbol } from "@/lib/smc/symbols";
 import { isLocale } from "@/i18n/config";
@@ -54,6 +55,8 @@ export async function GET(req: NextRequest) {
   }
   // Volatilità anomala (festività, dati piatti): non significativa, non consuma un uso.
   if (result.atr < sym.minAtr) return NextResponse.json({ ...status, closed: true }, { headers: NO_STORE });
+
+  result.volumeProfile = await volumeProfile(sym, "daily", candles, result.atr).catch(() => null);
 
   let remaining: number | null = null;
   if (!unlimited) {

@@ -33,6 +33,11 @@ export interface SmcResult {
   zone: Zone;
   plan: { type: "limit" | "market"; entry: number; sl: number; tp: number; risk: number; rr: 2; validUntil: string; invalidation: number };
   target: { label: string; level: number } | null;
+  // Lettura ICT dello stesso scenario (non entra nel punteggio dei 6 controlli): MSS = rottura di struttura contro il
+  // trend precedente (CHoCH), displacement = candela di rottura con corpo ampio, OTE = zona nel 62-79% del range.
+  ict: { mss: "MSS" | "BOS" | null; displacement: boolean; ote: boolean };
+  // Profilo di volume (POC e area di valore): lo aggiunge chi chiama (dati esterni), il motore resta senza rete.
+  volumeProfile?: import("./volumeProfile").VolumeProfile | null;
   chart: { candles: Candle[]; pdh: number | null; pdl: number | null };
 }
 
@@ -377,6 +382,21 @@ export function analyze(all: Candle[], tf: Timeframe = "H1"): SmcResult | { erro
   const score = checks.filter((c) => c.ok).length;
   const quality: Quality = score >= 5 ? "high" : score >= 3 ? "medium" : "low";
 
+  // ICT: MSS = CHoCH nella direzione del trade; displacement = una delle candele da quella di rottura in poi
+  // (al massimo 2 dopo) ha un corpo > 1,2 ATR nel verso del trade; OTE = punto medio della zona nel 62-79% del range.
+  const ictAligned = ext.last && ((biasDir === 1 && ext.last.dir === "up") || (biasDir === -1 && ext.last.dir === "down")) && N - 1 - ext.lastEventIdx <= 60;
+  let displacement = false;
+  if (ictAligned) {
+    for (let j = ext.lastEventIdx; j <= Math.min(N - 1, ext.lastEventIdx + 2); j++) {
+      const body = cs[j].c - cs[j].o;
+      if ((biasDir === 1 ? body : -body) > 1.2 * (atrs[j] || atr)) displacement = true;
+    }
+  }
+  const rangeSize = rHi - rLo;
+  const oteLo = biasDir === 1 ? rHi - 0.79 * rangeSize : rLo + 0.62 * rangeSize;
+  const oteHi = biasDir === 1 ? rHi - 0.62 * rangeSize : rLo + 0.79 * rangeSize;
+  const ict = { mss: ictAligned && ext.last ? (ext.last.kind === "CHoCH" ? ("MSS" as const) : ("BOS" as const)) : null, displacement, ote: zmid >= oteLo && zmid <= oteHi };
+
   const lastT = cs[N - 1].t;
   return {
     dir,
@@ -406,6 +426,7 @@ export function analyze(all: Candle[], tf: Timeframe = "H1"): SmcResult | { erro
       invalidation: sl,
     },
     target,
+    ict,
     chart: { candles: cs.slice(-72), pdh, pdl },
   };
 }

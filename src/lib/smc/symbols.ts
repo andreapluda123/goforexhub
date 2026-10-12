@@ -16,11 +16,12 @@ export interface SmcSymbol {
   minAtr: number; // sotto questa ATR i dati sono piatti/anomali: nessun segnale
   mergeGap: number; // livelli piu' vicini di cosi' contano come uno solo (TP1/TP2)
   alwaysOpen: boolean; // mercato 24/7 (crypto)
+  futures?: string; // future perpetuo Binance da cui prendere i volumi per il profilo (assente = profilo per tempo)
 }
 
 export const SYMBOLS: Record<SymbolId, SmcSymbol> = {
-  XAUUSD: { id: "XAUUSD", td: "XAU/USD", name: "XAUUSD", asset: "GOLD", desc: "oro", decimals: 2, axisDecimals: 0, keyDecimals: 2, pip: 0.1, minAtr: 2, mergeGap: 0.5, alwaysOpen: false },
-  BTCUSD: { id: "BTCUSD", td: "BTC/USD", name: "BTCUSD", asset: "BITCOIN", desc: "Bitcoin", decimals: 0, axisDecimals: 0, keyDecimals: 0, pip: 1, minAtr: 50, mergeGap: 150, alwaysOpen: true },
+  XAUUSD: { id: "XAUUSD", td: "XAU/USD", name: "XAUUSD", asset: "GOLD", desc: "oro", decimals: 2, axisDecimals: 0, keyDecimals: 2, pip: 0.1, minAtr: 2, mergeGap: 0.5, alwaysOpen: false, futures: "XAUUSDT" },
+  BTCUSD: { id: "BTCUSD", td: "BTC/USD", name: "BTCUSD", asset: "BITCOIN", desc: "Bitcoin", decimals: 0, axisDecimals: 0, keyDecimals: 0, pip: 1, minAtr: 50, mergeGap: 150, alwaysOpen: true, futures: "BTCUSDT" },
   GBPUSD: { id: "GBPUSD", td: "GBP/USD", name: "GBPUSD", asset: "STERLINA", desc: "sterlina contro dollaro", decimals: 5, axisDecimals: 5, keyDecimals: 4, pip: 0.0001, minAtr: 0.0008, mergeGap: 0.0005, alwaysOpen: false },
 };
 

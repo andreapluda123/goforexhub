@@ -80,12 +80,13 @@ function factSheet(r: SmcResult, d: Described, kind: AnalysisKind, sym: SmcSymbo
     `Take profit: ${r.plan.tp.toFixed(dp)} (rapporto 1:2)`,
     r.target ? `Prossima area di liquidità nella direzione del trade: ${r.target.label} a ${r.target.level.toFixed(dp)}` : "",
     `Livello di invalidazione (oltre il quale l'idea è annullata): ${r.plan.invalidation.toFixed(dp)}`,
+    r.volumeProfile ? `Punto di controllo del volume (POC, livello più scambiato${r.volumeProfile.source === "time" ? ", calcolato sul tempo di permanenza" : ""}): ${r.volumeProfile.poc.toFixed(dp)}; area di valore ${r.volumeProfile.val.toFixed(dp)}–${r.volumeProfile.vah.toFixed(dp)}` : "",
     r.sweep ? `Sweep recente: liquidità presa ${r.sweep.side === "buy-side" ? "sopra" : "sotto"} ${r.sweep.level.toFixed(dp)}` : "",
   ].filter(Boolean);
   return lines.join("\n");
 }
 
-function buildPrompt(r: SmcResult, d: Described, kind: AnalysisKind, sym: SmcSymbol): string {
+function buildPrompt(r: SmcResult, d: Described, kind: AnalysisKind, sym: SmcSymbol, maxChars: number): string {
   const k = KIND[kind];
   return `Sei un trader discrezionale che ${k.role} su ${sym.name} (${sym.desc}) per la sua community VIP su Telegram, in italiano. Guardi il ${k.chart}.
 
@@ -105,13 +106,13 @@ Scrivi il post di oggi. Regole:
 - Gli scenari e i livelli sono per l'orizzonte ${k.horizon}: ragiona e scrivi su quell'orizzonte, non su un'unica seduta.
 - Italiano naturale, da trader esperto che argomenta perché guarda quei livelli, non un elenco freddo.
 - Usa la struttura "scenario rialzista" / "scenario ribassista" con la logica: uno scenario è la conferma del bias (tenuta della zona operativa verso entry/target/take profit), l'altro è l'invalidazione (rottura verso lo stop loss/il livello di liquidità opposto).
-- Massimo 800 caratteri totali, spazi inclusi (regola rigida, non sforare). Vai dritto al punto, frasi brevi.
+- Massimo ${maxChars} caratteri totali, spazi inclusi (regola rigida, non sforare). Vai dritto al punto, frasi brevi.
 - Emoji con moderazione, nello stile dell'esempio (📊🎯🟢🔴🥇), non esagerare.
 - NON iniziare con un saluto (niente "Buongiorno", "Ciao", ecc.): parti direttamente con l'intestazione dell'analisi.
 - Nessun hashtag, nessun link, nessuna firma finale.
 - Non usare formattazione Markdown (niente **, niente #): solo testo semplice con emoji e a capo.
 - Non menzionare "SMC", "Smart Money Concepts", "order block", "FVG" o altro gergo tecnico: traduci tutto in linguaggio naturale da trading discrezionale (es. "zona chiave", "area di domanda/offerta", "liquidità").
-- Non scrivere disclaimer o avvertenze: le aggiungo io dopo.
+- Non scrivere disclaimer o avvertenze, né elenchi di confluenze o "perché qui": le aggiungo io dopo, in un blocco a parte. Puoi citare il livello più scambiato (POC) in linguaggio naturale se è utile.
 
 Scrivi solo il testo del post, senza introduzioni tue.`;
 }
@@ -119,13 +120,14 @@ Scrivi solo il testo del post, senza introduzioni tue.`;
 // Trasforma i dati deterministici dell'analisi in un post naturale, in stile "trader discrezionale",
 // via Gemini. Se la generazione fallisce (quota, timeout, chiave assente), il chiamante deve avere
 // un fallback: qui si propaga l'errore.
-export async function generateNarrative(r: SmcResult, d: Described, kind: AnalysisKind = "daily", sym: SmcSymbol = SYMBOLS.XAUUSD): Promise<string> {
-  const text = await callGemini(buildPrompt(r, d, kind, sym));
+export async function generateNarrative(r: SmcResult, d: Described, kind: AnalysisKind = "daily", sym: SmcSymbol = SYMBOLS.XAUUSD, maxChars = 800): Promise<string> {
+  const text = await callGemini(buildPrompt(r, d, kind, sym, maxChars));
   // Taglio di sicurezza: anche se il modello sfora il limite richiesto, il caption di Telegram
   // ha un tetto fisso di 1024 caratteri (qui si lascia margine per il disclaimer aggiunto dopo).
   // Si taglia all'ultima frase/paragrafo completo prima del limite, non a metà parola.
-  if (text.length <= 900) return text;
-  const cut = text.slice(0, 900);
+  const limit = maxChars + 60;
+  if (text.length <= limit) return text;
+  const cut = text.slice(0, limit);
   const lastBoundary = Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf(". "));
-  return (lastBoundary > 400 ? cut.slice(0, lastBoundary + 1) : cut).trim();
+  return (lastBoundary > limit / 2 ? cut.slice(0, lastBoundary + 1) : cut).trim();
 }

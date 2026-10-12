@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { SmcResult } from "./engine";
 import { SYMBOLS, type SmcSymbol } from "./symbols";
+import { confluence } from "./confluence";
 
 const checkLabelsFor = (locale: Locale, tf: string): Record<Locale, Record<string, string>>["it"] =>
   locale === "it"
@@ -94,6 +95,10 @@ export function describe(r: SmcResult, locale: Locale, timeframe: string = "H1",
       p: it
         ? `${r.plan.type === "market" ? "Il prezzo è già dentro l'area: ingresso a mercato." : `Si attende il ritorno del prezzo nell'area: ordine ${long ? "Buy Limit" : "Sell Limit"}.`} Stop loss oltre l'area${r.sweep ? " e oltre lo sweep" : ""}, con un margine di sicurezza; target a 2 volte il rischio.${r.target ? ` La prossima area di liquidità nella direzione del trade è ${r.target.label} a ${f(r.target.level)}.` : ""}`
         : `${r.plan.type === "market" ? "Price is already inside the area: market entry." : `Wait for price to return into the area: ${long ? "Buy Limit" : "Sell Limit"} order.`} Stop loss beyond the area${r.sweep ? " and the sweep" : ""}, with a safety margin; target at 2 times the risk.${r.target ? ` The next liquidity area in the trade direction is ${r.target.label} at ${f(r.target.level)}.` : ""}`,
+    },
+    {
+      h: it ? "6. Confluenze: ICT, SMC, Volume Profile" : "6. Confluences: ICT, SMC, Volume Profile",
+      p: confluence(r, locale, sym).map((c) => `${c.ok ? "✅" : "▫️"} ${c.name}: ${c.text}.`).join(" "),
     },
   ];
 

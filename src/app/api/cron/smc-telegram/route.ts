@@ -7,6 +7,8 @@ import type { Timeframe } from "@/lib/smc/engine";
 import { renderSmcChartPng } from "@/lib/smc/chartImage";
 import { sendTelegramPhoto } from "@/lib/telegram";
 import { buildFallbackCaption, escapeHtml } from "@/lib/smc/telegramReport";
+import { volumeProfile } from "@/lib/smc/volumeProfile";
+import { confluenceBlock } from "@/lib/smc/confluence";
 import { generateNarrative, type AnalysisKind } from "@/lib/smc/telegramNarrative";
 
 export const dynamic = "force-dynamic";
@@ -59,18 +61,24 @@ async function runOne(sym: SmcSymbol, kind: AnalysisKind, o: { dry: boolean; png
   if ("error" in result) return out({ sent: false, noSetup: result.error === "no fresh setup" });
   if (result.atr < sym.minAtr) return out({ sent: false, closed: true });
 
+  // Profilo di volume (POC): dato esterno, se non c'e' l'analisi esce lo stesso, senza quella confluenza.
+  result.volumeProfile = await volumeProfile(sym, kind, candles, result.atr).catch(() => null);
+
   const d = describe(result, "it", cfg.tf, sym);
+  const block = escapeHtml(confluenceBlock(result, sym));
+  // Il caption di Telegram ha un tetto di 1024 caratteri: il testo naturale usa quello che resta dopo blocco e disclaimer.
+  const budget = Math.max(300, 1024 - block.length - DISCLAIMER.length - 4 - 60);
 
   let narrative: string;
   let usedFallback = false;
   try {
-    narrative = escapeHtml(await generateNarrative(result, d, kind, sym));
+    narrative = escapeHtml(await generateNarrative(result, d, kind, sym, budget));
   } catch {
     // Gemini non disponibile (quota, timeout, chiave assente): meglio un post tecnico che nessun post.
     narrative = buildFallbackCaption(d);
     usedFallback = true;
   }
-  const caption = narrative + DISCLAIMER;
+  const caption = `${narrative}\n\n${block}${DISCLAIMER}`;
 
   // Solo per controllo visivo del grafico durante lo sviluppo: mai usato dalla cron reale.
   if (o.png) return { result: { symbol: sym.id }, png: await renderSmcChartPng(result, cfg.tf, sym) };

@@ -49,6 +49,7 @@ export function specFromResult(r: SmcResult, tfLabel: string, sym: SmcSymbol = S
     { price: r.plan.sl, color: "#dc2626", title: "SL" },
     { price: r.plan.tp, color: "#16a34a", title: "TP" },
   ];
+  if (r.volumeProfile) lines.push({ price: r.volumeProfile.poc, color: "#d97706", title: "POC" });
   return { candles: r.chart.candles, tfLabel, name: sym.name, decimals: d, zones, lines };
 }
 
