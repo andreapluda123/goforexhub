@@ -8,18 +8,20 @@ export type DemoSignal = {
   side: "SELL" | "BUY";
   market: string;
   tf: string;
+  mode: string; // modalita' take profit mostrata nella scheda
   decimals: number;
   entry: number;
   sl: number;
-  tps: [number, number, number];
+  tps: number[]; // 1 solo take profit, oppure 3
 };
 
-// Livelli di esempio costruiti come l'indicatore li disegna con le impostazioni predefinite: stop di 150 pips (15 $ sull'oro)
-// e take profit a 1/3, 2/3 e 3/3 del percorso verso il TP3 (qui TP3 a rapporto 3:1). Sono illustrativi, non risultati.
+// Livelli di esempio costruiti come l'indicatore li disegna con le impostazioni predefinite: stop di 9,2 in prezzo (92 pips sull'oro)
+// e take profit singolo a 3 volte lo stop (27,6); il terzo esempio usa la modalita' "3 TP symmetric" (1x, 2x, 3x lo stop).
+// Sono illustrativi, non risultati.
 export const DEMO_SIGNALS: DemoSignal[] = [
-  { side: "SELL", market: "XAUUSD", tf: "15m", decimals: 2, entry: 4150, sl: 4165, tps: [4135, 4120, 4105] },
-  { side: "BUY", market: "XAUUSD", tf: "5m", decimals: 2, entry: 4120, sl: 4105, tps: [4135, 4150, 4165] },
-  { side: "BUY", market: "XAUUSD", tf: "1h", decimals: 2, entry: 4085, sl: 4070, tps: [4100, 4115, 4130] },
+  { side: "BUY", market: "XAUUSD", tf: "30m", mode: "1 TP", decimals: 2, entry: 4120, sl: 4110.8, tps: [4147.6] },
+  { side: "SELL", market: "XAUUSD", tf: "30m", mode: "1 TP", decimals: 2, entry: 4150, sl: 4159.2, tps: [4122.4] },
+  { side: "BUY", market: "XAUUSD", tf: "30m", mode: "3 TP", decimals: 2, entry: 4085, sl: 4075.8, tps: [4094.2, 4103.4, 4112.6] },
 ];
 
 type Landing = {
@@ -46,30 +48,30 @@ type Landing = {
 export const LANDING: Record<Locale, Landing> = {
   it: {
     badge: "INDICATORE TRADINGVIEW PER L'ORO",
-    heroTitle: "Zone di domanda e offerta sull'oro, con entry, stop e 3 take profit sul grafico",
-    heroSub: "Disegna le zone dopo i movimenti impulsivi sul timeframe che scegli, mostra BUY o SELL quando il prezzo le tocca e traccia il piano di trade con stop e tre take profit. Codice sorgente completo, tuo per sempre.",
+    heroTitle: "Segnali BUY e SELL sull'oro, con il box del trade già disegnato sul grafico",
+    heroSub: "Segue la media adattiva VIDYA e segnala BUY o SELL quando il prezzo la incrocia a candela chiusa. Disegna il trade come lo strumento Long/Short Position di TradingView: zona di rischio, zona di profitto, entry, stop loss e take profit. Codice sorgente completo, tuo per sempre.",
     demoLabel: "Esempio dei livelli che l'indicatore disegna",
-    demoNote: "Esempio illustrativo (stop da 150 pips, TP3 a rapporto 3:1, TP1 e TP2 a un terzo e due terzi): non è un risultato reale né una previsione.",
+    demoNote: "Esempio illustrativo (stop da 9,2 in prezzo, cioè 92 pips sull'oro; take profit a 3 volte lo stop, oppure 1x, 2x e 3x nella modalità a tre TP): non è un risultato reale né una previsione.",
     stats: [
-      { v: "3", l: "TAKE PROFIT SUL GRAFICO" },
-      { v: "150", l: "PIPS DI STOP DI RIFERIMENTO" },
-      { v: "4 + 4", l: "ZONE BUY / SELL VISIBILI (CONFIGURABILE)" },
+      { v: "4", l: "MODALITÀ DI TAKE PROFIT" },
+      { v: "9,2", l: "STOP DI RIFERIMENTO (PREZZO, 92 PIPS SULL'ORO)" },
+      { v: "1 : 3", l: "RISCHIO / RENDIMENTO PREDEFINITO" },
     ],
     statsNote: "Valori predefiniti dell'indicatore, tutti modificabili. Non sono risultati di trading: i risultati passati non garantiscono quelli futuri.",
     levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Rischio : Rendimento" },
     howTitle: "Come funziona",
     steps: [
-      { t: "Nasce la zona", d: "Una candela impulsiva sul timeframe sorgente (H4 di default, corpo di almeno 150 pips) crea una zona di domanda o offerta sulla candela contraria che la precede." },
-      { t: "Il prezzo la tocca", d: "Al primo contatto con una zona valida compare l'etichetta BUY o SELL e puoi ricevere un avviso. La zona decade per età o quando il prezzo la invalida." },
-      { t: "Leggi il piano", d: "Entry, Stop Loss e Take Profit 1-2-3 sono già sul grafico. Il TP3 è la zona opposta più vicina oppure un RR fisso; TP1 e TP2 stanno a un terzo e due terzi del percorso." },
+      { t: "La linea VIDYA", d: "VIDYA (Variable Index Dynamic Average) è una media mobile adattiva a periodo 20: scorre veloce quando il mercato ha direzione e rallenta quando è laterale." },
+      { t: "Il prezzo la incrocia", d: "Quando una candela chiude sopra la linea venendo da sotto compare BUY, quando chiude sotto venendo da sopra compare SELL. Il segnale nasce solo a candela chiusa e puoi ricevere un avviso." },
+      { t: "Leggi il box del trade", d: "Sul grafico trovi entry, stop loss e take profit, con una zona verde di profitto e una rossa di rischio. Il box resta finché il trade, simulato sul grafico, non arriva a stop o a target." },
     ],
     getTitle: "Cosa ottieni",
     get: [
-      { t: "Mappa delle zone", d: "Zone di domanda e offerta sul timeframe sorgente, con età massima, numero massimo per lato e invalidazione a chiusura o a ombra." },
-      { t: "Segnali e filtri", d: "Etichetta BUY / SELL e avvisi pronti, con filtro di direzione (entrambe, solo acquisti, solo vendite) e di sessione oraria. Filtro opzionale sul profilo di volume (HVN/POC)." },
-      { t: "Entry, SL e 3 TP", d: "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3. Il piano si chiude quando il prezzo colpisce il TP3 o lo stop." },
-      { t: "Modalità take profit", d: "RR fisso, zona su zona o zona su zona con ripiego sull'RR, con RR minimo e margine in pips configurabili." },
-      { t: "Grafico pulito", d: "Solo zone, etichetta e piano di trade. Il pannello di stato con zone fresche e mitigate è opzionale." },
+      { t: "Position Box in stile TradingView", d: "Zona di profitto verde e zona di rischio rossa che si allungano finché il trade è aperto, con linee e prezzi di entry, SL e TP e una scheda riassuntiva." },
+      { t: "Quattro modalità di take profit", d: "TP singolo (3 volte lo stop di default), tre TP simmetrici (1x, 2x, 3x), tre TP asimmetrici (2x, 3x, 5x) oppure TP singolo con trailing stop. Tutti i moltiplicatori sono modificabili." },
+      { t: "Filtri", d: "Direzione (acquisti e/o vendite), giorni della settimana e fascia oraria, tutto attivabile dalle impostazioni." },
+      { t: "Pannello di statistiche", d: "Operazioni, esiti completi, parziali e perdenti, percentuale di successo, aspettativa e risultato totale in R. Sono una simulazione sul grafico, non un backtest affidabile." },
+      { t: "Avvisi pronti", d: "Condizioni BUY e SELL per gli avvisi di TradingView, con un messaggio in formato JSON (simbolo, timeframe, entry, SL, TP) utilizzabile con un webhook." },
       { t: "Codice sorgente completo", d: "Ricevi il .pine subito dopo il pagamento: lo incolli nel Pine Editor. Funziona anche col piano TradingView gratuito." },
     ],
     priceTitle: "Un pagamento, tuo per sempre",
@@ -81,30 +83,30 @@ export const LANDING: Record<Locale, Landing> = {
   },
   en: {
     badge: "TRADINGVIEW INDICATOR FOR GOLD",
-    heroTitle: "Gold supply and demand zones, with entry, stop and 3 take profits on your chart",
-    heroSub: "It draws zones after impulsive moves on the timeframe you choose, shows BUY or SELL when price touches them and plots the trade plan with stop and three take profits. Full source code, yours forever.",
+    heroTitle: "BUY and SELL signals on gold, with the trade box already drawn on your chart",
+    heroSub: "It follows the VIDYA adaptive average and signals BUY or SELL when price crosses it on a closed candle. It draws the trade like TradingView's Long/Short Position tool: risk zone, profit zone, entry, stop loss and take profit. Full source code, yours forever.",
     demoLabel: "Example of the levels the indicator draws",
-    demoNote: "Illustrative example (150-pip stop, TP3 at a 3:1 ratio, TP1 and TP2 at one third and two thirds): not a real result nor a forecast.",
+    demoNote: "Illustrative example (9.2 stop in price, i.e. 92 pips on gold; take profit at 3 times the stop, or 1x, 2x and 3x in the three-TP mode): not a real result nor a forecast.",
     stats: [
-      { v: "3", l: "TAKE PROFITS ON THE CHART" },
-      { v: "150", l: "PIPS REFERENCE STOP" },
-      { v: "4 + 4", l: "BUY / SELL ZONES SHOWN (CONFIGURABLE)" },
+      { v: "4", l: "TAKE PROFIT MODES" },
+      { v: "9.2", l: "REFERENCE STOP (PRICE, 92 PIPS ON GOLD)" },
+      { v: "1 : 3", l: "DEFAULT RISK / REWARD" },
     ],
     statsNote: "Default values of the indicator, all adjustable. These are not trading results: past performance does not guarantee future results.",
-    levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Reward : Risk" },
+    levels: { sl: "Stop Loss", entry: "Entry", tp: "Take Profit", rr: "Risk : Reward" },
     howTitle: "How it works",
     steps: [
-      { t: "The zone forms", d: "An impulsive candle on the source timeframe (H4 by default, body of at least 150 pips) creates a demand or supply zone on the opposite candle before it." },
-      { t: "Price touches it", d: "On the first touch of a valid zone the BUY or SELL label appears and you can get an alert. The zone expires by age or when price invalidates it." },
-      { t: "Read the plan", d: "Entry, Stop Loss and Take Profit 1-2-3 are already on the chart. TP3 is the nearest opposite zone or a fixed RR; TP1 and TP2 sit at one third and two thirds of the way." },
+      { t: "The VIDYA line", d: "VIDYA (Variable Index Dynamic Average) is a 20-period adaptive moving average: it runs fast when the market is trending and slows down when it is sideways." },
+      { t: "Price crosses it", d: "When a candle closes above the line coming from below, BUY appears; when it closes below coming from above, SELL appears. The signal is only created on a closed candle and you can get an alert." },
+      { t: "Read the trade box", d: "On the chart you get entry, stop loss and take profit, with a green profit zone and a red risk zone. The box stays until the trade, simulated on the chart, reaches the stop or a target." },
     ],
     getTitle: "What you get",
     get: [
-      { t: "Zone map", d: "Demand and supply zones on the source timeframe, with maximum age, maximum per side and invalidation on close or wick." },
-      { t: "Signals and filters", d: "BUY / SELL label and ready-made alerts, with a direction filter (both, longs only, shorts only) and a trading-session filter. Optional volume-profile filter (HVN/POC)." },
-      { t: "Entry, SL and 3 TPs", d: "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3. The plan closes when price hits TP3 or the stop." },
-      { t: "Take profit mode", d: "Fixed RR, zone-to-zone or zone-to-zone with RR fallback, with configurable minimum RR and pip buffer." },
-      { t: "Clean chart", d: "Just zones, label and trade plan. The status dashboard with fresh and mitigated zones is optional." },
+      { t: "TradingView-style Position Box", d: "Green profit zone and red risk zone that extend while the trade is open, with lines and prices for entry, SL and TP and a summary card." },
+      { t: "Four take profit modes", d: "Single TP (3 times the stop by default), three symmetric TPs (1x, 2x, 3x), three asymmetric TPs (2x, 3x, 5x) or a single TP with a trailing stop. Every multiplier is adjustable." },
+      { t: "Filters", d: "Direction (buys and/or sells), weekdays and trading hours, all switchable in the settings." },
+      { t: "Statistics panel", d: "Trades, full, partial and losing outcomes, win rate, expectancy and total result in R. It is a simulation on the chart, not a reliable backtest." },
+      { t: "Ready-made alerts", d: "BUY and SELL conditions for TradingView alerts, with a JSON message (symbol, timeframe, entry, SL, TP) you can use with a webhook." },
       { t: "Full source code", d: "You get the .pine right after payment: paste it into the Pine Editor. Works on the free TradingView plan too." },
     ],
     priceTitle: "One payment, yours forever",

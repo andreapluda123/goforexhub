@@ -7,7 +7,8 @@ export const PRODUCT_SLUGS: Record<ProductKey, Record<Locale, string>> = {
   "zone-trader-xau": { it: "zone-trader-xau", en: "zone-trader-xau" },
 };
 
-// Il vecchio indicatore (Confluence Trend Signals) e' stato sostituito: il suo indirizzo reindirizza al nuovo (vedi next.config.ts).
+// Il prodotto e' ora "VIDYA XAU M30 v4"; la chiave e l'indirizzo "zone-trader-xau" restano gli stessi (link, acquisti gia' registrati).
+// Il vecchio indicatore (Confluence Trend Signals) reindirizza qui (vedi next.config.ts).
 
 export function findProductKeyBySlug(slug: string): ProductKey | undefined {
   return PRODUCT_KEYS.find((key) => PRODUCT_SLUGS[key].it === slug || PRODUCT_SLUGS[key].en === slug);
@@ -50,26 +51,26 @@ export const PRODUCT_CURRENCY = "eur";
 export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
   "zone-trader-xau": {
     it: {
-      title: "Zone Trader XAU — indicatore TradingView per zone sull'oro",
-      shortTitle: "Zone Trader XAU",
+      title: "VIDYA XAU M30 v4 — indicatore TradingView per l'oro con Position Box",
+      shortTitle: "VIDYA XAU M30 v4",
       description:
-        "Indicatore Pine Script v6 per TradingView che disegna sull'oro (XAUUSD) le zone di domanda e offerta nate da candele impulsive, mostra un'etichetta BUY o SELL quando il prezzo le tocca e traccia entry, stop loss e tre take profit. Codice sorgente completo.",
+        "Indicatore Pine Script v6 per TradingView che segnala BUY e SELL quando il prezzo incrocia la media adattiva VIDYA sull'oro (XAUUSD, pensato per il grafico a 30 minuti) e disegna il trade come lo strumento Long/Short Position: box di rischio e profitto, entry, stop loss e take profit. Codice sorgente completo.",
       intro: [
-        "Zone Trader XAU cerca le candele impulsive su un timeframe sorgente a scelta (H4 di default; di default con corpo di almeno 150 pips, cioè 15 $ sull'oro) e disegna la zona di domanda o di offerta formata dall'ultima candela contraria che le precede. Le zone si calcolano sul timeframe sorgente anche se guardi un grafico più piccolo, restano valide per un numero di candele configurabile e vengono rimosse quando il prezzo le invalida.",
-        "Quando il prezzo tocca una zona valida compare un'etichetta BUY o SELL e puoi ricevere un avviso. Insieme all'etichetta l'indicatore traccia il piano di trade: entry, stop loss (fisso in pips oppure oltre la zona) e tre take profit. Il bersaglio finale (TP3) può essere la zona opposta più vicina oppure un rapporto rischio/rendimento fisso (3 di default); TP1 e TP2 stanno a un terzo e a due terzi del percorso verso il TP3.",
-        "Puoi limitare i segnali alla sola direzione che ti interessa (solo acquisti o solo vendite) e a una fascia oraria. Un filtro opzionale sul profilo di volume tiene solo le zone vicine a un nodo ad alto volume e lo segna sul grafico. Al pagamento ricevi subito il codice sorgente completo (.pine): lo incolli nel Pine Editor di TradingView e lo applichi al grafico. I valori predefiniti sono pensati per XAUUSD (1 pip = 0,10 $); per altri mercati si adattano dalle impostazioni.",
+        "VIDYA (Variable Index Dynamic Average) è una media mobile adattiva: calcolata sul momentum delle chiusure (periodo 20 di default), scorre veloce quando il mercato ha direzione e rallenta quando è laterale. Quando una candela chiude sopra la linea venendo da sotto compare un segnale BUY, quando chiude sotto venendo da sopra compare un segnale SELL. Il segnale nasce solo a candela chiusa, quindi non cambia dopo aver ricaricato il grafico.",
+        "Insieme al segnale l'indicatore disegna il trade come lo strumento Long/Short Position di TradingView: una zona verde di profitto e una rossa di rischio che si allungano finché il trade è aperto, con le linee e i prezzi di entry, stop loss e take profit e una scheda riassuntiva. Lo stop loss è a distanza fissa in prezzo (9,2 di default, cioè 92 pips sull'oro) e ci sono quattro modalità di take profit: singolo (3 volte lo stop di default), tre TP simmetrici, tre TP asimmetrici, oppure singolo con trailing stop.",
+        "Puoi limitare i segnali a una direzione (solo acquisti o solo vendite), ai giorni della settimana e a una fascia oraria, e ricevere avvisi di TradingView con un messaggio in formato JSON. Un pannello mostra le statistiche di una simulazione sul grafico. Al pagamento ricevi subito il codice sorgente completo (.pine): lo incolli nel Pine Editor di TradingView e lo applichi al grafico. I valori predefiniti sono pensati per XAUUSD a 30 minuti; per altri mercati si adatta la distanza dello stop dalle impostazioni.",
       ],
       features: [
-        "Zone di domanda e offerta calcolate su un timeframe sorgente a scelta (H4 di default)",
-        "Soglia dell'impulso in pips configurabile; base della zona scelta tra le ultime candele contrarie",
-        "Età massima, numero massimo di zone per lato e invalidazione a chiusura o a ombra, con margine opzionale",
-        "Etichetta BUY / SELL al primo contatto con la zona (un segnale per zona, opzionale) e avvisi pronti",
-        "Filtro di direzione (entrambe, solo acquisti, solo vendite) e filtro di sessione oraria",
-        "Filtro opzionale Volume profile: tiene solo le zone vicine a un nodo ad alto volume (HVN/POC) e lo segna sul grafico (\"SUPPORT + POC\" / \"RESISTANCE + POC\")",
-        "Piano di trade sul grafico: entry (chiusura, metà zona o bordo), stop fisso o oltre la zona, TP1 / TP2 / TP3",
-        "Modalità take profit: RR fisso, zona su zona, oppure zona su zona con ripiego sull'RR (predefinita)",
-        "Il piano si chiude quando il prezzo colpisce il TP3 o lo stop; se il TP3 era una zona opposta, quella zona diventa mitigata (grigia)",
-        "Pannello di stato opzionale (disattivato di default)",
+        "Media adattiva VIDYA (periodo e traslazione configurabili) tracciata sul grafico",
+        "Segnale BUY / SELL all'incrocio tra la chiusura e la linea VIDYA, solo a candela chiusa",
+        "Position Box in stile TradingView: zona di profitto verde e zona di rischio rossa, con linee e prezzi di entry, SL e TP e una scheda riassuntiva",
+        "Stop loss a distanza fissa in prezzo (9,2 di default, 92 pips sull'oro)",
+        "Quattro modalità di take profit: singolo (3 volte lo stop), 3 TP simmetrici (1x, 2x, 3x), 3 TP asimmetrici (2x, 3x, 5x), singolo con trailing stop; moltiplicatori modificabili",
+        "Filtri: direzione (acquisti e/o vendite), giorni della settimana e fascia oraria",
+        "Una sola operazione alla volta: finché il trade non arriva a stop o a target non parte un nuovo segnale",
+        "Pannello di statistiche con operazioni, esiti completi / parziali / perdenti, percentuale di successo, aspettativa e risultato totale in R (simulazione sul grafico)",
+        "Avvisi BUY e SELL pronti, con messaggio JSON (simbolo, timeframe, modalità, entry, SL, TP) utilizzabile con un webhook",
+        "Colori e visualizzazioni (box, linee, etichette, scheda, pannello) attivabili e personalizzabili",
       ],
       faq: [
         {
@@ -78,7 +79,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Su quale mercato e timeframe funziona?",
-          a: "I valori predefiniti sono tarati sull'oro (XAUUSD, 1 pip = 0,10 $): le zone si calcolano su H4 (modificabile) e il timeframe consigliato per il grafico è H1 o H4. Su altri mercati devi adattare la dimensione del pip e la soglia dell'impulso dalle impostazioni, altrimenti le zone non si formano o sono troppo numerose.",
+          a: "È pensato per XAUUSD sul grafico a 30 minuti, con lo stop a 9,2 in prezzo (92 pips sull'oro). Puoi usarlo su altri timeframe o strumenti, ma lo stop è una distanza fissa in prezzo: su un mercato con prezzi e volatilità diversi devi adattarla dalle impostazioni.",
         },
         {
           q: "Serve TradingView a pagamento?",
@@ -86,15 +87,23 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "I segnali possono cambiare mentre la candela è aperta?",
-          a: "No: il segnale e il piano di trade vengono creati solo a candela chiusa e poi restano fissi, quindi non cambiano e non spariscono quando ricarichi il grafico. Quando crei l'avviso scegli la frequenza \"Una volta per chiusura barra\".",
+          a: "No: il segnale nasce solo a candela chiusa, quando la chiusura incrocia la linea VIDYA, e poi non cambia. Quando crei l'avviso scegli la frequenza \"Una volta per chiusura barra\".",
         },
         {
-          q: "Come funziona il filtro Volume profile?",
-          a: "È spento di default. Se lo attivi, sulle ultime candele del timeframe sorgente (120 di default) costruisce un profilo di volume approssimato e tiene solo le zone che si trovano entro una distanza configurabile (50 pips di default) da un nodo ad alto volume. Usa il volume del tuo feed dati: sull'oro CFD di solito è volume a tick, non volume reale scambiato, quindi è un'approssimazione. Non è un filtro collaudato: valuta tu se ti serve.",
+          q: "Che cosa sono le quattro modalità di take profit?",
+          a: "\"Single TP\": un solo take profit a 3 volte lo stop (1:3). \"3 TP symmetric\": tre take profit a 1, 2 e 3 volte lo stop. \"3 TP asymmetric\": tre take profit a 2, 3 e 5 volte lo stop. \"Single TP + trailing\": un take profit singolo con uno stop mobile che si attiva a 1,5 volte lo stop e segue il prezzo a distanza pari allo stop. I moltiplicatori si possono cambiare.",
+        },
+        {
+          q: "Le statistiche del pannello sono un backtest?",
+          a: "No. Sono una simulazione eseguita sul grafico con lo storico che TradingView carica: non tiene conto di spread, commissioni e slippage, dipende dal numero di candele disponibili e dal tuo piano TradingView. Non sono una prova che l'indicatore sia redditizio e non vanno lette come un risultato.",
+        },
+        {
+          q: "Posso collegare gli avvisi a un bot o a un webhook?",
+          a: "Gli avvisi dell'indicatore inviano un messaggio in formato JSON con simbolo, timeframe, modalità, direzione, entry, stop loss e take profit, che puoi usare con un webhook di TradingView (serve un piano TradingView che li consenta). L'indicatore non apre ordini: l'esecuzione resta a te.",
         },
         {
           q: "È un segnale garantito?",
-          a: "No. È uno strumento che disegna zone e livelli secondo regole oggettive, non una promessa di profitto né consulenza finanziaria. I risultati passati non garantiscono quelli futuri e il trading comporta il rischio di perdere il capitale.",
+          a: "No. È uno strumento che disegna segnali e livelli secondo regole oggettive, non una promessa di profitto né consulenza finanziaria. I risultati passati non garantiscono quelli futuri e il trading comporta il rischio di perdere il capitale.",
         },
         {
           q: "Posso chiedere un rimborso?",
@@ -103,26 +112,26 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
       ],
     },
     en: {
-      title: "Zone Trader XAU — TradingView indicator for gold zones",
-      shortTitle: "Zone Trader XAU",
+      title: "VIDYA XAU M30 v4 — TradingView indicator for gold with Position Box",
+      shortTitle: "VIDYA XAU M30 v4",
       description:
-        "Pine Script v6 indicator for TradingView that draws demand and supply zones born from impulsive gold (XAUUSD) candles, shows a BUY or SELL label when price touches them and plots entry, stop loss and three take profits. Full source code.",
+        "Pine Script v6 indicator for TradingView that signals BUY and SELL when price crosses the VIDYA adaptive average on gold (XAUUSD, built for the 30-minute chart) and draws the trade like the Long/Short Position tool: risk and profit boxes, entry, stop loss and take profit. Full source code.",
       intro: [
-        "Zone Trader XAU looks for impulsive candles on a source timeframe of your choice (H4 by default; by default with a body of at least 150 pips, i.e. $15 on gold) and draws the demand or supply zone formed by the last opposite candle before them. Zones are calculated on the source timeframe even if you watch a smaller chart, stay valid for a configurable number of bars and are removed when price invalidates them.",
-        "When price touches a valid zone a BUY or SELL label appears and you can get an alert. Along with the label the indicator plots the trade plan: entry, stop loss (fixed in pips or beyond the zone) and three take profits. The final target (TP3) can be the nearest opposite zone or a fixed risk/reward ratio (3 by default); TP1 and TP2 sit at one third and two thirds of the way to TP3.",
-        "You can limit signals to the direction you care about (longs only or shorts only) and to a time window. An optional volume-profile filter keeps only zones close to a high-volume node and marks it on the chart. As soon as you pay you get the full source code (.pine): paste it into TradingView's Pine Editor and apply it to your chart. Defaults are tuned for XAUUSD (1 pip = $0.10); for other markets adjust them in the settings.",
+        "VIDYA (Variable Index Dynamic Average) is an adaptive moving average: calculated from the momentum of closes (20 periods by default), it runs fast when the market is trending and slows down when it is sideways. When a candle closes above the line coming from below a BUY signal appears; when it closes below coming from above a SELL signal appears. The signal is only created on a closed candle, so it doesn't change after you reload the chart.",
+        "Along with the signal the indicator draws the trade like TradingView's Long/Short Position tool: a green profit zone and a red risk zone that extend while the trade is open, with lines and prices for entry, stop loss and take profit and a summary card. The stop loss is a fixed distance in price (9.2 by default, i.e. 92 pips on gold) and there are four take profit modes: single (3 times the stop by default), three symmetric TPs, three asymmetric TPs, or single with a trailing stop.",
+        "You can limit signals to one direction (longs only or shorts only), to weekdays and to a time window, and get TradingView alerts with a JSON message. A panel shows the statistics of a simulation on the chart. As soon as you pay you get the full source code (.pine): paste it into TradingView's Pine Editor and apply it to your chart. Defaults are built for XAUUSD on 30 minutes; for other markets adjust the stop distance in the settings.",
       ],
       features: [
-        "Demand and supply zones calculated on a source timeframe of your choice (H4 by default)",
-        "Impulse threshold in pips, configurable; zone base picked from the last opposite candles",
-        "Maximum age, maximum zones per side and invalidation on close or wick, with an optional buffer",
-        "BUY / SELL label on the first touch of the zone (one signal per zone, optional) and ready-made alerts",
-        "Direction filter (both, longs only, shorts only) and trading-session filter",
-        "Optional Volume profile filter: keeps only zones close to a high-volume node (HVN/POC) and marks it on the chart (\"SUPPORT + POC\" / \"RESISTANCE + POC\")",
-        "Trade plan on the chart: entry (close, zone midpoint or edge), fixed or beyond-zone stop, TP1 / TP2 / TP3",
-        "Take profit mode: fixed RR, zone-to-zone, or zone-to-zone with RR fallback (default)",
-        "The plan closes when price hits TP3 or the stop; if TP3 was an opposite zone, that zone becomes mitigated (grey)",
-        "Optional status dashboard (off by default)",
+        "VIDYA adaptive average (period and shift configurable) plotted on the chart",
+        "BUY / SELL signal when the close crosses the VIDYA line, on a closed candle only",
+        "TradingView-style Position Box: green profit zone and red risk zone, with lines and prices for entry, SL and TP and a summary card",
+        "Stop loss at a fixed distance in price (9.2 by default, 92 pips on gold)",
+        "Four take profit modes: single (3 times the stop), 3 symmetric TPs (1x, 2x, 3x), 3 asymmetric TPs (2x, 3x, 5x), single with trailing stop; multipliers adjustable",
+        "Filters: direction (buys and/or sells), weekdays and trading hours",
+        "One trade at a time: until the trade reaches the stop or a target no new signal starts",
+        "Statistics panel with trades, full / partial / losing outcomes, win rate, expectancy and total result in R (simulation on the chart)",
+        "Ready-made BUY and SELL alerts, with a JSON message (symbol, timeframe, mode, entry, SL, TP) usable with a webhook",
+        "Colours and visuals (boxes, lines, labels, card, panel) switchable and customisable",
       ],
       faq: [
         {
@@ -131,7 +140,7 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Which market and timeframe does it work on?",
-          a: "The defaults are tuned for gold (XAUUSD, 1 pip = $0.10): zones are calculated on H4 (adjustable) and the recommended chart timeframe is H1 or H4. On other markets you need to adapt the pip size and the impulse threshold in the settings, otherwise zones won't form or will be too many.",
+          a: "It is built for XAUUSD on the 30-minute chart, with the stop at 9.2 in price (92 pips on gold). You can use it on other timeframes or instruments, but the stop is a fixed distance in price: on a market with different prices and volatility you need to adapt it in the settings.",
         },
         {
           q: "Do I need a paid TradingView plan?",
@@ -139,15 +148,23 @@ export const PRODUCTS: Record<ProductKey, Record<Locale, ProductCopy>> = {
         },
         {
           q: "Can signals change while the candle is open?",
-          a: "No: the signal and the trade plan are only created on a closed candle and then stay fixed, so they don't change or disappear when you reload the chart. When you create the alert choose the \"Once per bar close\" frequency.",
+          a: "No: the signal is only created on a closed candle, when the close crosses the VIDYA line, and then it doesn't change. When you create the alert choose the \"Once per bar close\" frequency.",
         },
         {
-          q: "How does the Volume profile filter work?",
-          a: "It is off by default. If you turn it on, over the latest candles of the source timeframe (120 by default) it builds an approximate volume profile and keeps only zones within a configurable distance (50 pips by default) of a high-volume node. It uses your data feed's volume: on CFD gold that is usually tick volume, not real traded volume, so it is an approximation. It is not a tested filter: decide for yourself whether you need it.",
+          q: "What are the four take profit modes?",
+          a: "\"Single TP\": one take profit at 3 times the stop (1:3). \"3 TP symmetric\": three take profits at 1, 2 and 3 times the stop. \"3 TP asymmetric\": three take profits at 2, 3 and 5 times the stop. \"Single TP + trailing\": a single take profit with a trailing stop that activates at 1.5 times the stop and follows price at a distance equal to the stop. Multipliers can be changed.",
+        },
+        {
+          q: "Are the panel statistics a backtest?",
+          a: "No. They are a simulation run on the chart with the history TradingView loads: it ignores spread, commissions and slippage, and depends on how many candles are available and on your TradingView plan. They are not proof that the indicator is profitable and should not be read as a result.",
+        },
+        {
+          q: "Can I connect the alerts to a bot or a webhook?",
+          a: "The indicator's alerts send a JSON message with symbol, timeframe, mode, direction, entry, stop loss and take profit, which you can use with a TradingView webhook (you need a TradingView plan that allows them). The indicator does not place orders: execution is up to you.",
         },
         {
           q: "Is it a guaranteed signal?",
-          a: "No. It's a tool that draws zones and levels from objective rules, not a promise of profit nor financial advice. Past results do not guarantee future results and trading involves the risk of losing your capital.",
+          a: "No. It's a tool that draws signals and levels from objective rules, not a promise of profit nor financial advice. Past results do not guarantee future results and trading involves the risk of losing your capital.",
         },
         {
           q: "Can I get a refund?",

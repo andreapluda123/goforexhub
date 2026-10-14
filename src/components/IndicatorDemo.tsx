@@ -15,7 +15,7 @@ export default function IndicatorDemo({ labels, note, title }: { labels: Labels;
   const rows = [
     { label: labels.sl, value: s.sl, cls: "bg-danger text-white" },
     { label: labels.entry, value: s.entry, cls: "bg-violet-600 text-white" },
-    ...s.tps.map((tp, k) => ({ label: `${labels.tp} ${k + 1}`, value: tp, cls: "bg-accent text-black" })),
+    ...s.tps.map((tp, k) => ({ label: s.tps.length === 1 ? labels.tp : `${labels.tp} ${k + 1}`, value: tp, cls: "bg-accent text-black" })),
   ];
 
   return (
@@ -31,14 +31,14 @@ export default function IndicatorDemo({ labels, note, title }: { labels: Labels;
             className={`px-2 py-3 transition ${k === i ? (d.side === "SELL" ? "bg-danger/15 text-danger" : "bg-accent/15 text-accent-2") : "text-muted hover:text-foreground"}`}
           >
             <span className="block font-bold">{d.side}</span>
-            <span className="block">{d.market} · {d.tf}</span>
+            <span className="block">{d.market} · {d.tf} · {d.mode}</span>
           </button>
         ))}
       </div>
 
       <div className="p-4">
         <p className="mb-3 text-xs text-muted">
-          {s.market} · {s.tf} · {labels.rr.split(" : ")[0].toLowerCase()} {f(risk)}
+          {s.market} · {s.tf} · {s.mode} · {labels.rr.split(" : ")[0].toLowerCase()} {f(risk)}
         </p>
         <ul className="space-y-2">
           {rows.map((r) => (
@@ -50,7 +50,7 @@ export default function IndicatorDemo({ labels, note, title }: { labels: Labels;
         </ul>
         <div className="mt-4 flex items-center justify-between text-xs text-muted">
           <span>{labels.rr}</span>
-          <span className="font-semibold text-foreground">3.0 : 1</span>
+          <span className="font-semibold text-foreground">1 : {(Math.abs(s.tps[s.tps.length - 1] - s.entry) / risk).toFixed(1)}</span>
         </div>
         <div className="mt-1.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
           <span className="w-1/4 bg-danger" />
