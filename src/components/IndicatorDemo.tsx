@@ -23,7 +23,7 @@ export default function IndicatorDemo({ labels, note, title }: { labels: Labels;
       <div role="tablist" aria-label={title} className="grid grid-cols-3 border-b border-border text-center text-xs">
         {DEMO_SIGNALS.map((d, k) => (
           <button
-            key={`${d.side}-${d.market}-${d.tf}`}
+            key={`${d.side}-${d.market}-${d.tf}-${d.mode}`}
             type="button"
             role="tab"
             aria-selected={k === i}
