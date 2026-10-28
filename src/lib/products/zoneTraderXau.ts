@@ -1,6 +1,8 @@
 // Codice sorgente venduto dopo il pagamento. Importato SOLO da route/pagine server
 // (mai da un componente "use client"): non deve finire nel bundle JS pubblico.
 // Il codice Pine e' quello fornito da Andrea, invariato (qui solo con l'escape per la stringa TypeScript).
+// ATTENZIONE (2026-10-28): il codice attuale e' un derivato di "Range Profile Structure" di BOSWaves, licenza MPL 2.0: NON aggiungere
+// righe di copyright davanti e non togliere l'avviso di licenza e l'attribuzione presenti in testa al sorgente.
 // v2 (2026-10-08): modalita' take profit (Fixed RR / Zone-to-zone / Zone-to-zone or RR); TP1 e TP2 a 1/3 e 2/3 del percorso verso TP3.
 // v3 (2026-10-09): il piano di trade si chiude (e le linee spariscono) anche quando viene colpito lo stop, non solo il TP3.
 // v4 (2026-10-10): "Clean Indicator": zone calcolate su un timeframe sorgente (H4), filtri direzione e sessione, segnale al contatto con la zona.
@@ -8,496 +10,812 @@
 // v6 (2026-10-12): il segnale e il piano di trade nascono solo a candela chiusa (barstate.isconfirmed), quindi non cambiano piu' dopo il ricaricamento del grafico.
 // v1.0 (2026-10-12): versione di rilascio "Zone Trader XAU v1.0": nome e titolo aggiornati, linee del piano estese verso destra (extend.right).
 // 2026-10-14: il prodotto e' ora "VIDYA XAU M30 v4" (Position Box Edition): incrocio prezzo/VIDYA, SL 9,2 in prezzo, quattro modalita' di take profit.
-export const ZONE_TRADER_XAU_PINE = `// © GoForexHub (goforexhub.com)
+// 2026-10-28: il prodotto e' ora "XAUUSD VIP Domination · Range Profile" (rotture di range con profilo di volume, derivato MPL 2.0 di BOSWaves).
+export const ZONE_TRADER_XAU_PINE = `// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// Basato su "Range Profile Structure" di BOSWaves (licenza MPL 2.0).
+// Versione modificata da XAUUSD VIP Domination: marchio, link Telegram e
+// dashboard con il conteggio dei risultati delle rotture.
 
 //@version=6
-// VIDYA XAU M30 v4 - Position Box Edition
-// Disegna il trade stile TradingView Long/Short Position Tool
-indicator("VIDYA XAU M30 v4", "VIDYA XAU v4", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500)
+indicator("XAUUSD VIP Domination · Range Profile", shorttitle = "VIP Range", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500, max_bars_back=2000)
 
-//------------------------------------------------------------------------------
-// INPUTS
-//------------------------------------------------------------------------------
-groupVidya = "VIDYA"
-vidyaPeriod = input.int(20, "VIDYA period", minval=2, group=groupVidya)
-vidyaShift  = input.int(0, "VIDYA shift", minval=0, maxval=100, group=groupVidya)
-vidyaColor  = input.color(#ffb74d, "VIDYA color", group=groupVidya)
-vidyaWidth  = input.int(2, "VIDYA width", minval=1, maxval=5, group=groupVidya)
+// ┌────────────────────────────── Costanti ──────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-groupTrade = "Trade - Risk"
-slDist = input.float(9.2, "Stop loss distance (price)", minval=0.0, step=0.1, group=groupTrade)
 
-groupTP = "Take profit mode"
-tpMode = input.string("Single TP", "TP mode", options=["Single TP", "3 TP symmetric", "3 TP asymmetric", "Single TP + trailing"], group=groupTP)
-singleTPMult = input.float(3.0, "Single TP multiplier (x SL)", minval=0.5, step=0.1, group=groupTP)
-tp1Mult = input.float(1.0, "TP1 multiplier", minval=0.5, step=0.1, group=groupTP)
-tp2Mult = input.float(2.0, "TP2 multiplier", minval=0.5, step=0.1, group=groupTP)
-tp3Mult = input.float(3.0, "TP3 multiplier", minval=0.5, step=0.1, group=groupTP)
-tpA1Mult = input.float(2.0, "TP-A1 multiplier", minval=0.5, step=0.1, group=groupTP)
-tpA2Mult = input.float(3.0, "TP-A2 multiplier", minval=0.5, step=0.1, group=groupTP)
-tpA3Mult = input.float(5.0, "TP-A3 multiplier", minval=0.5, step=0.1, group=groupTP)
-trailTriggerMult = input.float(1.5, "Trailing trigger (x SL)", minval=0.5, step=0.1, group=groupTP)
-trailDistMult    = input.float(1.0, "Trailing distance (x SL)", minval=0.5, step=0.1, group=groupTP)
+const string g1 = "Swing Engine"
+const string g2 = "Range Detection"
+const string g3 = "Volume Profile"
+const string g4 = "Breakout Structure"
+const string g5 = "Position Tool"
+const string g6 = "Display"
+const string g7 = "XAUUSD VIP Domination"
 
-groupFilters = "Filters"
-useHours = input.bool(false, "Use hours filter", group=groupFilters)
-hourSession = input.session("0800-2000", "Trading session", group=groupFilters)
-tradeMon = input.bool(true,  "Mon", group=groupFilters)
-tradeTue = input.bool(true,  "Tue", group=groupFilters)
-tradeWed = input.bool(true,  "Wed", group=groupFilters)
-tradeThu = input.bool(true,  "Thu", group=groupFilters)
-tradeFri = input.bool(true,  "Fri", group=groupFilters)
-tradeSat = input.bool(false, "Sat", group=groupFilters)
-tradeSun = input.bool(false, "Sun", group=groupFilters)
-allowBuy  = input.bool(true, "Allow BUY",  group=groupFilters)
-allowSell = input.bool(true, "Allow SELL", group=groupFilters)
+const color BULL = #00FF66
+const color BEAR = #FF0066
+const color RANGE = #A0A0A0
+const color GOLD = #D4AF37
 
-groupVis = "Visual"
-showPositionBox = input.bool(true, "Show position boxes (TV style)", group=groupVis)
-showSlTpLines = input.bool(true, "Show SL / TP / Entry lines", group=groupVis)
-showPriceLabels = input.bool(true, "Show price labels on right", group=groupVis)
-showTradeCard = input.bool(true, "Show trade card label", group=groupVis)
-showDash   = input.bool(true, "Show dashboard", group=groupVis)
-profitColor = input.color(color.new(#26a69a, 85), "Profit zone fill", group=groupVis)
-riskColor   = input.color(color.new(#ef5350, 85), "Risk zone fill", group=groupVis)
-profitBorder = input.color(color.new(#26a69a, 40), "Profit zone border", group=groupVis)
-riskBorder   = input.color(color.new(#ef5350, 40), "Risk zone border", group=groupVis)
-slColor    = input.color(#ef5350, "SL line", group=groupVis)
-tpColor    = input.color(#26a69a, "TP line", group=groupVis)
-tp2Color   = input.color(#66bb6a, "TP2 line", group=groupVis)
-tp3Color   = input.color(#a5d6a7, "TP3 line", group=groupVis)
-entryColor = input.color(#2962ff, "Entry line", group=groupVis)
-dashText   = input.color(#d1d4dc, "Dashboard text", group=groupVis)
-dashBg     = input.color(color.new(#131722, 20), "Dashboard bg", group=groupVis)
+// ┌────────────────────────────── Inputs ────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-//------------------------------------------------------------------------------
-// VIDYA
-//------------------------------------------------------------------------------
-src = close
-change_ = ta.change(src)
-up = change_ > 0 ? change_ : 0.0
-dn = change_ < 0 ? -change_ : 0.0
-upSum = math.sum(up, vidyaPeriod)
-dnSum = math.sum(dn, vidyaPeriod)
-cmo = (upSum + dnSum) == 0 ? 0.0 : 100.0 * (upSum - dnSum) / (upSum + dnSum)
-k = 2.0 / (vidyaPeriod + 1.0)
-var float vidyaRaw = na
-vidyaRaw := na(vidyaRaw[1]) ? src : vidyaRaw[1] + k * math.abs(cmo / 100.0) * (src - vidyaRaw[1])
-vidya = vidyaShift > 0 ? vidyaRaw[vidyaShift] : vidyaRaw
 
-plot(vidya, "VIDYA", color=vidyaColor, linewidth=vidyaWidth)
+// Swing Engine
+int swingLen            = input.int(5, "Swing Length", minval = 2, maxval = 30, group = g1,
+     tooltip = "Number of bars on each side required to confirm a swing high or low used to detect ranges.")
+int swingMemory         = input.int(10, "Swing Memory", minval = 4, maxval = 20, group = g1,
+     tooltip = "Number of recent alternating swing points stored and evaluated for range detection. Consecutive swings on the same side merge into the more extreme one.")
+int atrLen              = input.int(14, "ATR Length", minval = 2, group = g1,
+     tooltip = "Number of bars used to calculate the Average True Range, used for range width limits, edge stability, and the break buffer.")
 
-//------------------------------------------------------------------------------
-// FILTERS
-//------------------------------------------------------------------------------
-inSession = not useHours or not na(time(timeframe.period, hourSession))
-dayOk = switch dayofweek
-    dayofweek.monday    => tradeMon
-    dayofweek.tuesday   => tradeTue
-    dayofweek.wednesday => tradeWed
-    dayofweek.thursday  => tradeThu
-    dayofweek.friday    => tradeFri
-    dayofweek.saturday  => tradeSat
-    dayofweek.sunday    => tradeSun
-    => false
-filtersOk = inSession and dayOk and barstate.isconfirmed
+// Range Detection
+int minTouches          = input.int(2, "Touches Per Edge", minval = 2, maxval = 5, group = g2,
+     tooltip = "Minimum number of swing highs and swing lows each required to form a range.")
+int minRotations        = input.int(3, "Minimum Rotations", minval = 3, maxval = 10, group = g2,
+     tooltip = "Minimum number of alternating swings between the range high and range low required before a range is confirmed.")
+int minRangeBars        = input.int(8, "Minimum Range Span", minval = 3, maxval = 100, group = g2,
+     tooltip = "Minimum number of bars between the oldest and newest swing in a range candidate.")
+float clusterATR        = input.float(0.30, "Edge Stability ATR", minval = 0.05, maxval = 1.0, step = 0.05, group = g2,
+     tooltip = "Tolerance, as a multiple of ATR, for how tightly swings must cluster to form an edge. Also sets how close a new swing must be to an active edge to count as a touch.")
+float minWidthATR       = input.float(1.0, "Minimum Width ATR", minval = 0.25, maxval = 5.0, step = 0.25, inline = "W", group = g2,
+     tooltip = "Minimum and maximum range height, as multiples of ATR. Ranges outside these limits are ignored.")
+float maxWidthATR       = input.float(6.0, "Maximum", minval = 1.0, maxval = 15.0, step = 0.25, inline = "W", group = g2,
+     tooltip = "Minimum and maximum range height, as multiples of ATR. Ranges outside these limits are ignored.")
+float edgeAdapt         = input.float(0.20, "Edge Adaptation", minval = 0.0, maxval = 0.50, step = 0.05, group = g2,
+     tooltip = "How far an active range edge shifts toward each new swing that touches it. A value of 0 keeps the edges fixed after detection.")
+int maxRangeAge         = input.int(0, "Maximum Range Age", minval = 0, maxval = 2000, group = g2,
+     tooltip = "Maximum number of bars a range stays active before it is closed without a breakout. A value of 0 disables the limit.")
 
-crossUp   = ta.crossover(close, vidya)
-crossDown = ta.crossunder(close, vidya)
+// Volume Profile
+bool showProfile        = input.bool(true, "Range Volume Profile", group = g3,
+     tooltip = "Toggles visibility of the volume profile inside each range.")
+int profileBins         = input.int(14, "Profile Rows", minval = 8, maxval = 16, group = g3,
+     tooltip = "Number of horizontal rows the range volume is distributed into. Higher values produce a more detailed profile.")
+int profileWidth        = input.int(40, "Profile Width %", minval = 15, maxval = 60, group = g3,
+     tooltip = "Width of the highest-volume profile row, as a percentage of the range's length in bars. Other rows scale relative to it.")
+bool showPOC            = input.bool(true, "Point of Control", group = g3,
+     tooltip = "Toggles the line at the price row with the highest traded volume inside the range.")
 
-//------------------------------------------------------------------------------
-// RESOLVE TP DISTANCES
-//------------------------------------------------------------------------------
-isMultiTp = tpMode == "3 TP symmetric" or tpMode == "3 TP asymmetric"
-useTrailing = tpMode == "Single TP + trailing"
+// Breakout Structure
+float breakBuffer       = input.float(0.10, "Break Buffer ATR", minval = 0.0, maxval = 2.0, step = 0.05, group = g4,
+     tooltip = "Distance beyond the range edge, as a multiple of ATR, that price must close to count as outside the range.")
+int breakCloses         = input.int(2, "Break Acceptance Closes", minval = 1, maxval = 5, group = g4,
+     tooltip = "Number of consecutive closes beyond the break buffer required to confirm a breakout or breakdown.")
+bool showBreakLabel     = input.bool(true, "Breakout Tag", group = g4,
+     tooltip = "Toggles the BREAKOUT and BREAKDOWN labels on confirmed range breaks.")
+bool showDeviations     = input.bool(true, "Range Deviations", group = g4,
+     tooltip = "Toggles diamond markers at the extreme of moves that closed outside the range and then closed back inside.")
+int deviationHistory    = input.int(30, "Deviation History", minval = 5, maxval = 100, group = g4,
+     tooltip = "Maximum number of deviation markers kept on the chart. The oldest marker is removed first.")
 
-tp1Dist = tpMode == "3 TP symmetric" ? slDist * tp1Mult : tpMode == "3 TP asymmetric" ? slDist * tpA1Mult : slDist * singleTPMult
-tp2Dist = tpMode == "3 TP symmetric" ? slDist * tp2Mult : tpMode == "3 TP asymmetric" ? slDist * tpA2Mult : na
-tp3Dist = tpMode == "3 TP symmetric" ? slDist * tp3Mult : tpMode == "3 TP asymmetric" ? slDist * tpA3Mult : na
-finalTpDist = isMultiTp ? tp3Dist : tp1Dist
+// Position Tool
+bool showPosition       = input.bool(true, "Breakout Position Tool", group = g5,
+     tooltip = "Toggles the position tool drawn on each confirmed breakout, with entry at the broken edge and stop at the opposite edge.")
+int positionBars        = input.int(10, "Position Width", minval = 3, maxval = 40, group = g5,
+     tooltip = "Number of bars the position tool extends forward from the breakout bar.")
+float tp1Mult           = input.float(0.50, "TP1", minval = 0.10, maxval = 3.0, step = 0.10, inline = "TP", group = g5,
+     tooltip = "Take profit distances from entry, as multiples of the range height.")
+float tp2Mult           = input.float(1.00, "TP2", minval = 0.10, maxval = 4.0, step = 0.10, inline = "TP", group = g5,
+     tooltip = "Take profit distances from entry, as multiples of the range height.")
+float tp3Mult           = input.float(2.00, "TP3", minval = 0.10, maxval = 5.0, step = 0.10, inline = "TP", group = g5,
+     tooltip = "Take profit distances from entry, as multiples of the range height.")
+bool showPositionLabels = input.bool(true, "Position Labels", group = g5,
+     tooltip = "Toggles the ENTRY, SL, TP1, TP2, and TP3 labels on the position tool.")
 
-//------------------------------------------------------------------------------
-// TRADE STATE
-//------------------------------------------------------------------------------
-var float entryPrice = na
-var float slPrice = na
-var float tp1Price = na
-var float tp2Price = na
-var float tp3Price = na
-var bool  isBuyTrade = false
-var bool  inTrade = false
-var int   entryBar = -1
-var int   exitBar = -1
-var int   part1Filled = 0
-var int   part2Filled = 0
-var int   part3Filled = 0
-var float trailStopPrice = na
+// Display
+int gradientRows        = input.int(22, "Gradient Smoothness", minval = 12, maxval = 24, group = g6,
+     tooltip = "Number of layers used to draw the range gradient. Higher values produce a smoother fade.")
+int historyCount        = input.int(10, "Completed Ranges", minval = 1, maxval = 10, group = g6,
+     tooltip = "Number of completed ranges kept on the chart. The oldest range is removed first.")
+bool paintCandles       = input.bool(true, "Range Candle Colors", group = g6,
+     tooltip = "Toggles candle coloring while a range is active. Candles shift from the bullish color near the range low to the bearish color near the range high, and take the full color once they close outside the range.")
+int candleTransparency  = input.int(10, "Candle Transparency", minval = 0, maxval = 70, group = g6,
+     tooltip = "Transparency applied to candles colored inside an active range.")
+bool showMidline        = input.bool(false, "Equilibrium", group = g6,
+     tooltip = "Toggles the dotted line at the midpoint of each range.")
+int cooldownBars        = input.int(4, "New Range Cooldown", minval = 0, maxval = 50, group = g6,
+     tooltip = "Number of bars to wait after a range resolves before a new range can be detected.")
+color rangeCol          = input.color(RANGE, "Profile", group = g6,
+     tooltip = "Color used for the active range profile, the candle color at mid-range, and ranges that close without a breakout.")
+color bullCol           = input.color(BULL, "Bullish", inline = "COL", group = g6,
+     tooltip = "Colors used for range edges, gradients, breakouts, deviations, and candles. Bullish applies to the lower half and upward breaks, Bearish to the upper half and downward breaks.")
+color bearCol           = input.color(BEAR, "Bearish", inline = "COL", group = g6,
+     tooltip = "Colors used for range edges, gradients, breakouts, deviations, and candles. Bullish applies to the lower half and upward breaks, Bearish to the upper half and downward breaks.")
 
-// Stats
-var int   wins = 0
-var int   partialWins = 0
-var int   losses = 0
-var int   totalTrades = 0
-var float totalR = 0.0
+// XAUUSD VIP Domination
+string brandName        = input.string("XAUUSD VIP DOMINATION", "Nome in filigrana", group = g7)
+bool showWatermark      = input.bool(true, "Mostra il nome in filigrana", group = g7)
+string telegramText     = input.string("Telegram: @IL_TUO_CANALE", "Testo del link Telegram (scrivi il tuo @canale)", group = g7)
+bool showTelegram       = input.bool(true, "Mostra il link Telegram", group = g7)
+bool showStats          = input.bool(true, "Mostra la dashboard dei risultati", group = g7)
+string entryMode        = input.string("Prezzo di conferma", "Ingresso usato nel conteggio", options = ["Prezzo di conferma", "Ritorno sul bordo"], group = g7,
+     tooltip = "Prezzo di conferma: entra alla chiusura della candela che conferma la rottura (realistico). Ritorno sul bordo: entra solo se il prezzo torna a toccare il bordo rotto, come disegnato nel position tool; se arriva prima al TP1 il trade non conta.")
 
-// Position box handles (boxes extend as long as trade is live)
-var box profitBox = na
-var box riskBox = na
-// Line handles
-var line slLine = na
-var line entryLine = na
-var line tp1Line = na
-var line tp2Line = na
-var line tp3Line = na
-var line trailLine = na
-// Label handles
-var label slLabel = na
-var label entryLabel = na
-var label tp1Label = na
-var label tp2Label = na
-var label tp3Label = na
-var label cardLabel = na
 
-//------------------------------------------------------------------------------
-// EXIT CHECK
-//------------------------------------------------------------------------------
-if inTrade and bar_index > entryBar
-    if isBuyTrade
-        if low <= slPrice
-            // SL hit
-            filledParts = (part1Filled + part2Filled + part3Filled) / 3.0
-            if filledParts > 0
-                realizedR = (part1Filled/3.0)*1.0 + (part2Filled/3.0)*2.0 + (part3Filled/3.0)*3.0
-                remainingR = -(1.0 - filledParts) * 1.0
-                totalR += realizedR + remainingR
-                if realizedR + remainingR > 0
-                    partialWins += 1
-                else
-                    losses += 1
-            else
-                totalR += -1.0
-                losses += 1
-            inTrade := false
-            exitBar := bar_index
-        else
-            if part1Filled == 0 and high >= tp1Price
-                part1Filled := 1
-            if isMultiTp and part2Filled == 0 and not na(tp2Price) and high >= tp2Price
-                part2Filled := 1
-            if isMultiTp and part3Filled == 0 and not na(tp3Price) and high >= tp3Price
-                part3Filled := 1
-            if part1Filled == 1 and (not isMultiTp or (part2Filled == 1 and part3Filled == 1))
-                wins += 1
-                if isMultiTp
-                    totalR += (1.0/3.0)*tp1Mult + (1.0/3.0)*tp2Mult + (1.0/3.0)*tp3Mult
-                else
-                    totalR += singleTPMult
-                inTrade := false
-                exitBar := bar_index
+// ┌────────────────────────────── Types ─────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+type RangeDraw
+    box shell
+    array<box> gradient
+    array<box> profile
+    line upper
+    line lower
+    line middle
+    line poc
+    label breakTag
+    box rewardBox
+    box riskBox
+    line entryLine
+    line stopLine
+    line tp1Line
+    line tp2Line
+    line tp3Line
+    label entryTag
+    label stopTag
+    label tp1Tag
+    label tp2Tag
+    label tp3Tag
+
+// rottura seguita fino a stop o TP3, per la dashboard
+type Trade
+    int   dir
+    int   bar
+    float entry
+    float sl
+    float tp1
+    float tp2
+    float tp3
+    bool  filled
+    int   maxTP     // TP piu' alto raggiunto prima dello stop (0 = nessuno)
+    bool  done
+
+// ┌────────────────────────────── Storage ───────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+var array<float> swingPrice = array.new_float()
+var array<int> swingBar = array.new_int()
+var array<int> swingSide = array.new_int()
+var array<float> rangeProfile = array.new_float()
+var array<RangeDraw> history = array.new<RangeDraw>()
+var array<label> deviationMarks = array.new<label>()
+var array<Trade> trades = array.new<Trade>()
+
+float atr = ta.atr(atrLen)
+float ph = ta.pivothigh(high, swingLen, swingLen)
+float pl = ta.pivotlow(low, swingLen, swingLen)
+
+// ┌────────────────────────────── Swing Engine ──────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+f_add_swing(array<float> prices, array<int> bars, array<int> sides, float price, int bi, int side) =>
+    if prices.size() > 0 and sides.get(0) == side
+        bool replace = side == 1 ? price >= prices.get(0) : price <= prices.get(0)
+        if replace
+            prices.set(0, price)
+            bars.set(0, bi)
     else
-        if high >= slPrice
-            filledParts = (part1Filled + part2Filled + part3Filled) / 3.0
-            if filledParts > 0
-                realizedR = (part1Filled/3.0)*1.0 + (part2Filled/3.0)*2.0 + (part3Filled/3.0)*3.0
-                remainingR = -(1.0 - filledParts) * 1.0
-                totalR += realizedR + remainingR
-                if realizedR + remainingR > 0
-                    partialWins += 1
+        prices.unshift(price)
+        bars.unshift(bi)
+        sides.unshift(side)
+
+    while prices.size() > swingMemory
+        prices.pop()
+        bars.pop()
+        sides.pop()
+    true
+
+f_find_range(array<float> prices, array<int> bars, array<int> sides, float atrValue) =>
+    bool found = false
+    float bestTop = na
+    float bestBottom = na
+    int bestLeft = na
+    int bestHighTouches = 0
+    int bestLowTouches = 0
+    int n = prices.size()
+    int minEvents = math.max(minTouches * 2, minRotations + 1)
+    float tolerance = atrValue * clusterATR
+
+    if n >= minEvents and atrValue > 0
+        for count = minEvents to n
+            float highSum = 0.0
+            float lowSum = 0.0
+            float highMin = na
+            float highMax = na
+            float lowMin = na
+            float lowMax = na
+            int highCount = 0
+            int lowCount = 0
+            int oldest = bar_index
+            int newest = 0
+
+            for i = 0 to count - 1
+                float p = prices.get(i)
+                int bi = bars.get(i)
+                int side = sides.get(i)
+
+                oldest := math.min(oldest, bi)
+                newest := math.max(newest, bi)
+
+                if side == 1
+                    highSum += p
+                    highCount += 1
+                    highMin := na(highMin) ? p : math.min(highMin, p)
+                    highMax := na(highMax) ? p : math.max(highMax, p)
                 else
-                    losses += 1
-            else
-                totalR += -1.0
-                losses += 1
-            inTrade := false
-            exitBar := bar_index
+                    lowSum += p
+                    lowCount += 1
+                    lowMin := na(lowMin) ? p : math.min(lowMin, p)
+                    lowMax := na(lowMax) ? p : math.max(lowMax, p)
+
+            if highCount >= minTouches and lowCount >= minTouches
+                float top = highSum / highCount
+                float bottom = lowSum / lowCount
+                float width = top - bottom
+                bool stable = highMax - highMin <= tolerance * 2.0 and lowMax - lowMin <= tolerance * 2.0
+                bool widthOK = width >= atrValue * minWidthATR and width <= atrValue * math.max(maxWidthATR, minWidthATR)
+                bool spanOK = newest - oldest >= minRangeBars
+                bool rotationsOK = count - 1 >= minRotations
+
+                if top > bottom and stable and widthOK and spanOK and rotationsOK
+                    found := true
+                    bestTop := top
+                    bestBottom := bottom
+                    bestLeft := oldest
+                    bestHighTouches := highCount
+                    bestLowTouches := lowCount
+
+    [found, bestTop, bestBottom, bestLeft, bestHighTouches, bestLowTouches]
+
+// ┌────────────────────────────── Volume Profile ────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+f_reset_profile(array<float> profile) =>
+    profile.clear()
+    for i = 0 to profileBins - 1
+        profile.push(0.0)
+    true
+
+f_add_profile_bar(array<float> profile, float barLow, float barHigh, float barVolume, float bottom, float top) =>
+    float height = top - bottom
+
+    if height > 0 and barVolume > 0
+        if barHigh == barLow
+            if barHigh >= bottom and barHigh <= top
+                int idx = int(math.floor((barHigh - bottom) / height * profileBins))
+                idx := math.max(0, math.min(profileBins - 1, idx))
+                profile.set(idx, profile.get(idx) + barVolume)
         else
-            if part1Filled == 0 and low <= tp1Price
-                part1Filled := 1
-            if isMultiTp and part2Filled == 0 and not na(tp2Price) and low <= tp2Price
-                part2Filled := 1
-            if isMultiTp and part3Filled == 0 and not na(tp3Price) and low <= tp3Price
-                part3Filled := 1
-            if part1Filled == 1 and (not isMultiTp or (part2Filled == 1 and part3Filled == 1))
-                wins += 1
-                if isMultiTp
-                    totalR += (1.0/3.0)*tp1Mult + (1.0/3.0)*tp2Mult + (1.0/3.0)*tp3Mult
-                else
-                    totalR += singleTPMult
-                inTrade := false
-                exitBar := bar_index
+            float candleSpan = math.max(barHigh - barLow, syminfo.mintick)
 
-// Trailing
-if inTrade and useTrailing and bar_index > entryBar
-    if isBuyTrade
-        profitR = (close - entryPrice) / slDist
-        if profitR >= trailTriggerMult
-            newTrail = close - slDist * trailDistMult
-            if na(trailStopPrice) or newTrail > trailStopPrice
-                trailStopPrice := newTrail
-        if not na(trailStopPrice) and low <= trailStopPrice and inTrade
-            wins += 1
-            totalR += (trailStopPrice - entryPrice) / slDist
-            inTrade := false
-            exitBar := bar_index
+            for i = 0 to profileBins - 1
+                float binLow = bottom + height * i / profileBins
+                float binHigh = bottom + height * (i + 1) / profileBins
+                float overlap = math.max(0.0, math.min(barHigh, binHigh) - math.max(barLow, binLow))
+
+                if overlap > 0
+                    profile.set(i, profile.get(i) + barVolume * overlap / candleSpan)
+    true
+
+f_rebuild_profile(array<float> profile, int left, float top, float bottom) =>
+    f_reset_profile(profile)
+    int span = math.min(bar_index - left, 1500)
+
+    if span >= 0
+        for i = 0 to span
+            f_add_profile_bar(profile, low[i], high[i], nz(volume[i], 0.0), bottom, top)
+    true
+
+// ┌────────────────────────────── Objects ───────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+f_new_range(int left, float top, float bottom) =>
+    box shell = box.new(left, top, bar_index, bottom, xloc=xloc.bar_index, border_color=na, bgcolor=na)
+    array<box> gradient = array.new<box>()
+    array<box> profile = array.new<box>()
+
+    for i = 0 to gradientRows - 1
+        gradient.push(box.new(left, top, bar_index, bottom, xloc=xloc.bar_index, border_color=na, bgcolor=na))
+
+    for i = 0 to profileBins - 1
+        profile.push(box.new(left, top, left, bottom, xloc=xloc.bar_index, border_color=na, bgcolor=na))
+
+    line upper = line.new(left, top, bar_index, top, xloc=xloc.bar_index, color=na, width=2)
+    line lower = line.new(left, bottom, bar_index, bottom, xloc=xloc.bar_index, color=na, width=2)
+    line middle = line.new(left, math.avg(top, bottom), bar_index, math.avg(top, bottom), xloc=xloc.bar_index, color=na, width=1, style=line.style_dotted)
+    line poc = line.new(left, math.avg(top, bottom), bar_index, math.avg(top, bottom), xloc=xloc.bar_index, color=na, width=2)
+
+    RangeDraw.new(shell, gradient, profile, upper, lower, middle, poc, na, na, na, na, na, na, na, na, na, na, na, na)
+
+f_delete_range(RangeDraw d) =>
+    box.delete(d.shell)
+    box.delete(d.rewardBox)
+    box.delete(d.riskBox)
+
+    if d.gradient.size() > 0
+        for i = 0 to d.gradient.size() - 1
+            box.delete(d.gradient.get(i))
+
+    if d.profile.size() > 0
+        for i = 0 to d.profile.size() - 1
+            box.delete(d.profile.get(i))
+
+    line.delete(d.upper)
+    line.delete(d.lower)
+    line.delete(d.middle)
+    line.delete(d.poc)
+    line.delete(d.entryLine)
+    line.delete(d.stopLine)
+    line.delete(d.tp1Line)
+    line.delete(d.tp2Line)
+    line.delete(d.tp3Line)
+
+    label.delete(d.breakTag)
+    label.delete(d.entryTag)
+    label.delete(d.stopTag)
+    label.delete(d.tp1Tag)
+    label.delete(d.tp2Tag)
+    label.delete(d.tp3Tag)
+    true
+
+// ┌────────────────────────────── Profile Rendering ─────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+f_render_profile(RangeDraw d, array<float> profile, int left, int right, float top, float bottom, color css, bool completed) =>
+    float maxVol = 0.0
+    int pocIndex = 0
+
+    if profile.size() > 0
+        for i = 0 to profile.size() - 1
+            float v = profile.get(i)
+            if v > maxVol
+                maxVol := v
+                pocIndex := i
+
+    int totalBars = math.max(right - left + 1, 1)
+    int maxProfileBars = math.max(2, int(math.round(totalBars * profileWidth / 100.0)))
+    maxProfileBars := math.min(maxProfileBars, totalBars)
+    float height = top - bottom
+
+    if d.profile.size() > 0
+        for i = 0 to d.profile.size() - 1
+            box b = d.profile.get(i)
+            float v = profile.size() > i ? profile.get(i) : 0.0
+            float ratio = maxVol > 0 ? v / maxVol : 0.0
+            float density = math.pow(ratio, 0.72)
+            float binBottom = bottom + height * i / profileBins
+            float binTop = bottom + height * (i + 1) / profileBins
+
+            if showProfile and ratio > 0
+                int widthBars = math.max(1, int(math.round(maxProfileBars * math.pow(ratio, 0.85))))
+                int alpha = int(math.max(42.0, (completed ? 94.0 : 91.0) - density * (completed ? 30.0 : 42.0)))
+                b.set_lefttop(right - widthBars + 1, binTop)
+                b.set_rightbottom(right, binBottom)
+                b.set_bgcolor(color.new(css, alpha))
+            else
+                b.set_bgcolor(na)
+
+    float pocPrice = bottom + height * (pocIndex + 0.5) / profileBins
+    d.poc.set_xy1(left, pocPrice)
+    d.poc.set_xy2(right, pocPrice)
+    d.poc.set_color(showPOC and maxVol > 0 ? color.new(chart.fg_color, completed ? 52 : 28) : na)
+    true
+
+// ┌────────────────────────────── Range Rendering ───────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+
+f_render_range(RangeDraw d, array<float> profile, int left, int right, float top, float bottom, int highTouches, int lowTouches, color resolvedCol, bool completed) =>
+    float height = math.max(top - bottom, syminfo.mintick)
+
+    d.shell.set_lefttop(left, top)
+    d.shell.set_rightbottom(right, bottom)
+    d.shell.set_border_color(na)
+
+    int rows = d.gradient.size()
+
+    if rows > 0
+        float rowHeight = height / rows
+
+        for i = 0 to rows - 1
+            float rowTop = top - rowHeight * i
+            float rowBottom = rowTop - rowHeight
+            float position = (i + 0.5) / rows
+            float distance = math.abs(position - 0.5) * 2.0
+            float strength = math.pow(distance, 1.55)
+
+            color rowCol = position < 0.5 ? bearCol : bullCol
+            int alpha = int(99.0 - strength * (completed ? 17.0 : 38.0))
+
+            box layer = d.gradient.get(i)
+            layer.set_lefttop(left, rowTop)
+            layer.set_rightbottom(right, rowBottom)
+            layer.set_bgcolor(color.new(rowCol, alpha))
+
+    int upperAlpha = int(math.max(4.0, 43.0 - highTouches * 8.0))
+    int lowerAlpha = int(math.max(4.0, 43.0 - lowTouches * 8.0))
+
+    d.upper.set_xy1(left, top)
+    d.upper.set_xy2(right, top)
+    d.upper.set_color(color.new(bearCol, completed ? 34 : upperAlpha))
+
+    d.lower.set_xy1(left, bottom)
+    d.lower.set_xy2(right, bottom)
+    d.lower.set_color(color.new(bullCol, completed ? 34 : lowerAlpha))
+
+    float mid = math.avg(top, bottom)
+    d.middle.set_xy1(left, mid)
+    d.middle.set_xy2(right, mid)
+    d.middle.set_color(showMidline ? color.new(chart.fg_color, 80) : na)
+
+    f_render_profile(d, profile, left, right, top, bottom, completed ? resolvedCol : rangeCol, completed)
+    true
+
+// ┌────────────────────────────── Position Tool ─────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+f_draw_position(RangeDraw d, int direction, int breakBar, float top, float bottom) =>
+    float height = top - bottom
+    float entry = direction == 1 ? top : bottom
+    float stop = direction == 1 ? bottom : top
+    float tp1 = direction == 1 ? entry + height * tp1Mult : entry - height * tp1Mult
+    float tp2 = direction == 1 ? entry + height * tp2Mult : entry - height * tp2Mult
+    float tp3 = direction == 1 ? entry + height * tp3Mult : entry - height * tp3Mult
+    int right = breakBar + positionBars
+    color css = direction == 1 ? bullCol : bearCol
+
+    if showPosition
+        if direction == 1
+            d.rewardBox := box.new(breakBar, tp3, right, entry, xloc=xloc.bar_index, border_color=na, bgcolor=color.new(bullCol, 88))
+            d.riskBox := box.new(breakBar, entry, right, stop, xloc=xloc.bar_index, border_color=na, bgcolor=color.new(bearCol, 93))
+        else
+            d.rewardBox := box.new(breakBar, entry, right, tp3, xloc=xloc.bar_index, border_color=na, bgcolor=color.new(bearCol, 88))
+            d.riskBox := box.new(breakBar, stop, right, entry, xloc=xloc.bar_index, border_color=na, bgcolor=color.new(bullCol, 93))
+
+        d.entryLine := line.new(breakBar, entry, right, entry, xloc=xloc.bar_index, color=color.new(chart.fg_color, 8), width=2)
+        d.stopLine := line.new(breakBar, stop, right, stop, xloc=xloc.bar_index, color=color.new(chart.fg_color, 52), width=1, style=line.style_dashed)
+        d.tp1Line := line.new(breakBar, tp1, right, tp1, xloc=xloc.bar_index, color=color.new(css, 62), width=1, style=line.style_dotted)
+        d.tp2Line := line.new(breakBar, tp2, right, tp2, xloc=xloc.bar_index, color=color.new(css, 42), width=1, style=line.style_dotted)
+        d.tp3Line := line.new(breakBar, tp3, right, tp3, xloc=xloc.bar_index, color=color.new(css, 20), width=1)
+
+        if showPositionLabels
+            d.entryTag := label.new(right, entry, "ENTRY", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=color.new(chart.bg_color, 12), textcolor=chart.fg_color, size=size.tiny)
+            d.stopTag := label.new(right, stop, "SL", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=color.new(chart.bg_color, 12), textcolor=chart.fg_color, size=size.tiny)
+            d.tp1Tag := label.new(right, tp1, "TP1", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=color.new(chart.bg_color, 12), textcolor=chart.fg_color, size=size.tiny)
+            d.tp2Tag := label.new(right, tp2, "TP2", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=color.new(chart.bg_color, 12), textcolor=chart.fg_color, size=size.tiny)
+            d.tp3Tag := label.new(right, tp3, "TP3", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=color.new(chart.bg_color, 12), textcolor=chart.fg_color, size=size.tiny)
+
+    true
+
+// ┌────────────────────────────── Deviations ────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+f_add_deviation(int bi, float price, int direction) =>
+    color css = direction == 1 ? bearCol : bullCol
+    label mark = label.new(bi, price, "◆", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_none, textcolor=css, size=size.small)
+    deviationMarks.unshift(mark)
+
+    while deviationMarks.size() > deviationHistory
+        label.delete(deviationMarks.pop())
+    true
+
+// ┌────────────────────────────── Pivot Capture ─────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+if not na(ph)
+    f_add_swing(swingPrice, swingBar, swingSide, ph, bar_index - swingLen, 1)
+
+if not na(pl)
+    f_add_swing(swingPrice, swingBar, swingSide, pl, bar_index - swingLen, -1)
+
+// ┌────────────────────────────── State ─────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+var bool rangeActive = false
+var float rangeTop = na
+var float rangeBottom = na
+var int rangeLeft = na
+var int rangeOpened = na
+var int highTouches = 0
+var int lowTouches = 0
+var RangeDraw activeDraw = na
+var int profileLastBar = na
+var int breakUpCount = 0
+var int breakDownCount = 0
+var int cooldown = 0
+
+var int deviationDir = 0
+var float deviationExtreme = na
+var int deviationExtremeBar = na
+
+bool signalBreakUp = false
+bool signalBreakDown = false
+bool signalDeviationHigh = false
+bool signalDeviationLow = false
+
+if cooldown > 0
+    cooldown -= 1
+
+// ┌────────────────────────────── Detect Range ──────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+if not rangeActive and cooldown <= 0 and not na(atr)
+    [found, candidateTop, candidateBottom, candidateLeft, candidateHighs, candidateLows] = f_find_range(swingPrice, swingBar, swingSide, atr)
+
+    if found
+        candidateLeft := math.max(candidateLeft, bar_index - 1500)
+        rangeActive := true
+        rangeTop := candidateTop
+        rangeBottom := candidateBottom
+        rangeLeft := candidateLeft
+        rangeOpened := bar_index
+        highTouches := candidateHighs
+        lowTouches := candidateLows
+        activeDraw := f_new_range(rangeLeft, rangeTop, rangeBottom)
+
+        f_rebuild_profile(rangeProfile, rangeLeft, rangeTop, rangeBottom)
+
+        profileLastBar := bar_index
+        breakUpCount := 0
+        breakDownCount := 0
+        deviationDir := 0
+        deviationExtreme := na
+        deviationExtremeBar := na
+
+// ┌────────────────────────────── Refine Range ──────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+if rangeActive
+    float tolerance = atr * clusterATR
+    bool edgesChanged = false
+
+    if not na(ph) and bar_index - swingLen >= rangeLeft and math.abs(ph - rangeTop) <= tolerance
+        rangeTop += (ph - rangeTop) * edgeAdapt
+        highTouches += 1
+        edgesChanged := true
+
+    if not na(pl) and bar_index - swingLen >= rangeLeft and math.abs(pl - rangeBottom) <= tolerance
+        rangeBottom += (pl - rangeBottom) * edgeAdapt
+        lowTouches += 1
+        edgesChanged := true
+
+    if edgesChanged
+        f_rebuild_profile(rangeProfile, rangeLeft, rangeTop, rangeBottom)
+        profileLastBar := bar_index
+    else if bar_index > nz(profileLastBar, bar_index - 1)
+        f_add_profile_bar(rangeProfile, low, high, nz(volume, 0.0), rangeBottom, rangeTop)
+        profileLastBar := bar_index
+
+// ┌────────────────────────────── Breaks & Deviations ───────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+
+int breakDirection = 0
+
+if rangeActive and barstate.isconfirmed
+    float buffer = atr * breakBuffer
+    bool outsideUp = close > rangeTop + buffer
+    bool outsideDown = close < rangeBottom - buffer
+
+    breakUpCount := outsideUp ? breakUpCount + 1 : 0
+    breakDownCount := outsideDown ? breakDownCount + 1 : 0
+
+    if deviationDir == 0
+        if outsideUp
+            deviationDir := 1
+            deviationExtreme := high
+            deviationExtremeBar := bar_index
+        else if outsideDown
+            deviationDir := -1
+            deviationExtreme := low
+            deviationExtremeBar := bar_index
     else
-        profitR = (entryPrice - close) / slDist
-        if profitR >= trailTriggerMult
-            newTrail = close + slDist * trailDistMult
-            if na(trailStopPrice) or newTrail < trailStopPrice
-                trailStopPrice := newTrail
-        if not na(trailStopPrice) and high >= trailStopPrice and inTrade
-            wins += 1
-            totalR += (entryPrice - trailStopPrice) / slDist
-            inTrade := false
-            exitBar := bar_index
+        if deviationDir == 1 and high > deviationExtreme
+            deviationExtreme := high
+            deviationExtremeBar := bar_index
 
-//------------------------------------------------------------------------------
-// ENTRY
-//------------------------------------------------------------------------------
-buySignal  = crossUp   and filtersOk and not inTrade and allowBuy
-sellSignal = crossDown and filtersOk and not inTrade and allowSell
+        if deviationDir == -1 and low < deviationExtreme
+            deviationExtreme := low
+            deviationExtremeBar := bar_index
 
-modeLabel = tpMode == "3 TP symmetric" ? "3TP sym" : tpMode == "3 TP asymmetric" ? "3TP asym" : tpMode == "Single TP + trailing" ? "1TP+trail" : "1TP"
+        bool backInside = close <= rangeTop and close >= rangeBottom
 
-buildCardText(bool isBuy, float entry, float sl, float tp1, float tp2, float tp3, string mode) =>
-    side = isBuy ? "BUY" : "SELL"
-    base = side + "  " + syminfo.ticker + "  " + timeframe.period + "  [" + mode + "]\\n" +
-           "Entry  " + str.tostring(entry, format.mintick) + "\\n" +
-           "SL     " + str.tostring(sl, format.mintick) + "\\n" +
-           "TP1    " + str.tostring(tp1, format.mintick) + "  (1:" + str.tostring(tp1Dist / slDist, "#.#") + ")"
-    base2 = isMultiTp and not na(tp2) ? base + "\\nTP2    " + str.tostring(tp2, format.mintick) + "  (1:" + str.tostring(tp2Dist / slDist, "#.#") + ")" : base
-    base3 = isMultiTp and not na(tp3) ? base2 + "\\nTP3    " + str.tostring(tp3, format.mintick) + "  (1:" + str.tostring(tp3Dist / slDist, "#.#") + ")" : base2
-    base3
+        if backInside
+            if showDeviations
+                f_add_deviation(deviationExtremeBar, deviationExtreme, deviationDir)
 
-// Clear previous draw
-clearTradeDrawings() =>
-    box.delete(profitBox)
-    box.delete(riskBox)
-    line.delete(slLine)
-    line.delete(entryLine)
-    line.delete(tp1Line)
-    line.delete(tp2Line)
-    line.delete(tp3Line)
-    line.delete(trailLine)
-    label.delete(slLabel)
-    label.delete(entryLabel)
-    label.delete(tp1Label)
-    label.delete(tp2Label)
-    label.delete(tp3Label)
+            signalDeviationHigh := deviationDir == 1
+            signalDeviationLow := deviationDir == -1
+            deviationDir := 0
+            deviationExtreme := na
+            deviationExtremeBar := na
 
-if buySignal or sellSignal
-    clearTradeDrawings()
+    if breakUpCount >= breakCloses
+        breakDirection := 1
 
-// --- BUY ENTRY
-if buySignal
-    entryPrice := close
-    slPrice := entryPrice - slDist
-    tp1Price := entryPrice + tp1Dist
-    tp2Price := isMultiTp ? entryPrice + tp2Dist : na
-    tp3Price := isMultiTp ? entryPrice + tp3Dist : na
-    isBuyTrade := true
-    inTrade := true
-    entryBar := bar_index
-    exitBar := -1
-    part1Filled := 0
-    part2Filled := 0
-    part3Filled := 0
-    trailStopPrice := na
-    totalTrades += 1
+    if breakDownCount >= breakCloses
+        breakDirection := -1
 
-    if showPositionBox
-        // Profit zone: from entry up to final TP
-        profitBox := box.new(left=bar_index, top=entryPrice + finalTpDist, right=bar_index + 1, bottom=entryPrice, xloc=xloc.bar_index, bgcolor=profitColor, border_color=profitBorder, border_width=1)
-        // Risk zone: from entry down to SL
-        riskBox := box.new(left=bar_index, top=entryPrice, right=bar_index + 1, bottom=slPrice, xloc=xloc.bar_index, bgcolor=riskColor, border_color=riskBorder, border_width=1)
+    if maxRangeAge > 0 and bar_index - rangeOpened >= maxRangeAge
+        breakDirection := 2
 
-    if showSlTpLines
-        entryLine := line.new(bar_index, entryPrice, bar_index + 25, entryPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(entryColor, 0), width=2, style=line.style_solid)
-        slLine := line.new(bar_index, slPrice, bar_index + 25, slPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(slColor, 0), width=1, style=line.style_dashed)
-        tp1Line := line.new(bar_index, tp1Price, bar_index + 25, tp1Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(tpColor, 0), width=1, style=line.style_dashed)
-        if isMultiTp
-            tp2Line := line.new(bar_index, tp2Price, bar_index + 25, tp2Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(tp2Color, 0), width=1, style=line.style_dashed)
-            tp3Line := line.new(bar_index, tp3Price, bar_index + 25, tp3Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(tp3Color, 0), width=1, style=line.style_dashed)
+// ┌────────────────────────────── Results (dashboard) ───────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
+// Segue ogni rottura sulle candele successive: prima lo stop, poi TP1, TP2, TP3.
+// Se nella stessa candela vengono toccati stop e TP conta lo stop.
 
-    if showPriceLabels
-        entryLabel := label.new(bar_index + 25, entryPrice, "ENTRY  " + str.tostring(entryPrice, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(entryColor, 10), size=size.small)
-        slLabel := label.new(bar_index + 25, slPrice, "SL  " + str.tostring(slPrice, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(slColor, 10), size=size.small)
-        tp1Label := label.new(bar_index + 25, tp1Price, "TP1  " + str.tostring(tp1Price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(tpColor, 10), size=size.small)
-        if isMultiTp
-            tp2Label := label.new(bar_index + 25, tp2Price, "TP2  " + str.tostring(tp2Price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(tp2Color, 10), size=size.small)
-            tp3Label := label.new(bar_index + 25, tp3Price, "TP3  " + str.tostring(tp3Price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(tp3Color, 10), size=size.small)
+if barstate.isconfirmed and trades.size() > 0
+    for i = 0 to trades.size() - 1
+        Trade t = trades.get(i)
+        if not t.done and bar_index > t.bar
+            bool up = t.dir == 1
+            if not t.filled
+                // modalita' "ritorno sul bordo": entra solo se il prezzo torna sul bordo rotto
+                if up ? low <= t.entry : high >= t.entry
+                    t.filled := true
+                else if up ? high >= t.tp1 : low <= t.tp1
+                    t.done := true
+            if t.filled and not t.done
+                if up ? low <= t.sl : high >= t.sl
+                    t.done := true
+                else
+                    if t.maxTP < 1 and (up ? high >= t.tp1 : low <= t.tp1)
+                        t.maxTP := 1
+                    if t.maxTP < 2 and (up ? high >= t.tp2 : low <= t.tp2)
+                        t.maxTP := 2
+                    if t.maxTP < 3 and (up ? high >= t.tp3 : low <= t.tp3)
+                        t.maxTP := 3
+                        t.done := true
 
-    if showTradeCard
-        cardLabel := label.new(bar_index, low, buildCardText(true, entryPrice, slPrice, tp1Price, tp2Price, tp3Price, modeLabel), xloc=xloc.bar_index, yloc=yloc.belowbar, style=label.style_label_up, textcolor=color.white, color=color.new(#26a69a, 10), size=size.normal, textalign=text.align_left)
+// ┌────────────────────────────── Resolve Range ─────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-// --- SELL ENTRY
-if sellSignal
-    entryPrice := close
-    slPrice := entryPrice + slDist
-    tp1Price := entryPrice - tp1Dist
-    tp2Price := isMultiTp ? entryPrice - tp2Dist : na
-    tp3Price := isMultiTp ? entryPrice - tp3Dist : na
-    isBuyTrade := false
-    inTrade := true
-    entryBar := bar_index
-    exitBar := -1
-    part1Filled := 0
-    part2Filled := 0
-    part3Filled := 0
-    trailStopPrice := na
-    totalTrades += 1
+if rangeActive and breakDirection != 0
+    color resolvedCol = breakDirection == 1 ? bullCol : breakDirection == -1 ? bearCol : rangeCol
 
-    if showPositionBox
-        // Profit zone: from entry down to final TP
-        profitBox := box.new(left=bar_index, top=entryPrice, right=bar_index + 1, bottom=entryPrice - finalTpDist, xloc=xloc.bar_index, bgcolor=profitColor, border_color=profitBorder, border_width=1)
-        // Risk zone: from entry up to SL
-        riskBox := box.new(left=bar_index, top=slPrice, right=bar_index + 1, bottom=entryPrice, xloc=xloc.bar_index, bgcolor=riskColor, border_color=riskBorder, border_width=1)
+    f_render_range(activeDraw, rangeProfile, rangeLeft, bar_index, rangeTop, rangeBottom, highTouches, lowTouches, resolvedCol, true)
 
-    if showSlTpLines
-        entryLine := line.new(bar_index, entryPrice, bar_index + 25, entryPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(entryColor, 0), width=2, style=line.style_solid)
-        slLine := line.new(bar_index, slPrice, bar_index + 25, slPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(slColor, 0), width=1, style=line.style_dashed)
-        tp1Line := line.new(bar_index, tp1Price, bar_index + 25, tp1Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(tpColor, 0), width=1, style=line.style_dashed)
-        if isMultiTp
-            tp2Line := line.new(bar_index, tp2Price, bar_index + 25, tp2Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(tp2Color, 0), width=1, style=line.style_dashed)
-            tp3Line := line.new(bar_index, tp3Price, bar_index + 25, tp3Price, xloc=xloc.bar_index, extend=extend.right, color=color.new(tp3Color, 0), width=1, style=line.style_dashed)
+    if breakDirection == 1 or breakDirection == -1
+        bool bullishBreak = breakDirection == 1
+        float entry = bullishBreak ? rangeTop : rangeBottom
 
-    if showPriceLabels
-        entryLabel := label.new(bar_index + 25, entryPrice, "ENTRY  " + str.tostring(entryPrice, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(entryColor, 10), size=size.small)
-        slLabel := label.new(bar_index + 25, slPrice, "SL  " + str.tostring(slPrice, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(slColor, 10), size=size.small)
-        tp1Label := label.new(bar_index + 25, tp1Price, "TP1  " + str.tostring(tp1Price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(tpColor, 10), size=size.small)
-        if isMultiTp
-            tp2Label := label.new(bar_index + 25, tp2Price, "TP2  " + str.tostring(tp2Price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(tp2Color, 10), size=size.small)
-            tp3Label := label.new(bar_index + 25, tp3Price, "TP3  " + str.tostring(tp3Price, format.mintick), xloc=xloc.bar_index, style=label.style_label_left, textcolor=color.white, color=color.new(tp3Color, 10), size=size.small)
+        if showBreakLabel
+            activeDraw.breakTag := label.new(bar_index, entry, bullishBreak ? "BREAKOUT  ↑" : "BREAKDOWN  ↓", xloc=xloc.bar_index, yloc=yloc.price, style=label.style_label_left, color=color.new(resolvedCol, 88), textcolor=chart.fg_color, size=size.small)
 
-    if showTradeCard
-        cardLabel := label.new(bar_index, high, buildCardText(false, entryPrice, slPrice, tp1Price, tp2Price, tp3Price, modeLabel), xloc=xloc.bar_index, yloc=yloc.abovebar, style=label.style_label_down, textcolor=color.white, color=color.new(#ef5350, 10), size=size.normal, textalign=text.align_left)
+        f_draw_position(activeDraw, breakDirection, bar_index, rangeTop, rangeBottom)
 
-//------------------------------------------------------------------------------
-// EXTEND BOXES & LINES WHILE TRADE IS LIVE
-//------------------------------------------------------------------------------
-if inTrade and bar_index > entryBar
-    if showPositionBox
-        if not na(profitBox)
-            box.set_right(profitBox, bar_index + 1)
-        if not na(riskBox)
-            box.set_right(riskBox, bar_index + 1)
-    if showSlTpLines
-        if not na(entryLine)
-            line.set_x2(entryLine, bar_index + 25)
-        if not na(slLine)
-            line.set_x2(slLine, bar_index + 25)
-        if not na(tp1Line)
-            line.set_x2(tp1Line, bar_index + 25)
-        if not na(tp2Line)
-            line.set_x2(tp2Line, bar_index + 25)
-        if not na(tp3Line)
-            line.set_x2(tp3Line, bar_index + 25)
-    if showPriceLabels
-        if not na(entryLabel)
-            label.set_x(entryLabel, bar_index + 25)
-        if not na(slLabel)
-            label.set_x(slLabel, bar_index + 25)
-        if not na(tp1Label)
-            label.set_x(tp1Label, bar_index + 25)
-        if not na(tp2Label)
-            label.set_x(tp2Label, bar_index + 25)
-        if not na(tp3Label)
-            label.set_x(tp3Label, bar_index + 25)
+        // trade per il conteggio: stessi stop e TP del position tool
+        float h = rangeTop - rangeBottom
+        float edge = bullishBreak ? rangeTop : rangeBottom
+        float sgn = bullishBreak ? 1.0 : -1.0
+        bool atClose = entryMode == "Prezzo di conferma"
+        trades.push(Trade.new(breakDirection, bar_index, atClose ? close : edge, bullishBreak ? rangeBottom : rangeTop, edge + sgn * h * tp1Mult, edge + sgn * h * tp2Mult, edge + sgn * h * tp3Mult, atClose, 0, false))
 
-// Update trailing line
-if inTrade and useTrailing and not na(trailStopPrice)
-    line.delete(trailLine)
-    trailLine := line.new(bar_index, trailStopPrice, bar_index + 10, trailStopPrice, xloc=xloc.bar_index, extend=extend.right, color=color.new(#ffb74d, 0), width=2, style=line.style_dotted)
+        signalBreakUp := bullishBreak
+        signalBreakDown := not bullishBreak
 
-// Freeze boxes when trade closes
-if not inTrade and inTrade[1]
-    if showPositionBox and not na(profitBox)
-        box.set_right(profitBox, bar_index)
-    if showPositionBox and not na(riskBox)
-        box.set_right(riskBox, bar_index)
+    history.unshift(activeDraw)
 
-//------------------------------------------------------------------------------
-// ARROWS
-//------------------------------------------------------------------------------
-plotshape(buySignal,  title="BUY",  style=shape.triangleup,   location=location.belowbar, color=color.new(#26a69a, 0), size=size.small, text="BUY",  textcolor=color.white)
-plotshape(sellSignal, title="SELL", style=shape.triangledown, location=location.abovebar, color=color.new(#ef5350, 0), size=size.small, text="SELL", textcolor=color.white)
+    while history.size() > historyCount
+        RangeDraw old = history.pop()
+        f_delete_range(old)
 
-//------------------------------------------------------------------------------
-// ALERTS
-//------------------------------------------------------------------------------
-alertcondition(buySignal,  title="BUY signal",  message="VIDYA XAU BUY signal")
-alertcondition(sellSignal, title="SELL signal", message="VIDYA XAU SELL signal")
+    rangeActive := false
+    activeDraw := na
 
-buildAlertJson(string side, float entry, float sl, float tp1, float tp2, float tp3, string mode) =>
-    base = '{"symbol":"' + syminfo.ticker + '","tf":"' + timeframe.period + '","strategy":"VIDYA-XAU","mode":"' + mode + '","side":"' + side + '","entry":' + str.tostring(entry, format.mintick) + ',"sl":' + str.tostring(sl, format.mintick) + ',"tp1":' + str.tostring(tp1, format.mintick)
-    mid = isMultiTp and not na(tp2) ? ',"tp2":' + str.tostring(tp2, format.mintick) : ''
-    end = isMultiTp and not na(tp3) ? ',"tp3":' + str.tostring(tp3, format.mintick) + '}' : '}'
-    base + mid + end
+    swingPrice.clear()
+    swingBar.clear()
+    swingSide.clear()
 
-if buySignal
-    alert(buildAlertJson("BUY", entryPrice, slPrice, tp1Price, tp2Price, tp3Price, modeLabel), alert.freq_once_per_bar_close)
-if sellSignal
-    alert(buildAlertJson("SELL", entryPrice, slPrice, tp1Price, tp2Price, tp3Price, modeLabel), alert.freq_once_per_bar_close)
+    breakUpCount := 0
+    breakDownCount := 0
+    deviationDir := 0
+    deviationExtreme := na
+    deviationExtremeBar := na
+    cooldown := cooldownBars
 
-//------------------------------------------------------------------------------
-// DASHBOARD
-//------------------------------------------------------------------------------
-var table dash = table.new(position.bottom_left, 2, 14, border_width=1, border_color=color.new(#363a45, 0), frame_color=color.new(#363a45, 0), frame_width=1, bgcolor=dashBg)
+// ┌────────────────────────────── Active Rendering ──────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-ct(int c, int r, string t) => table.cell(dash, c, r, t, text_color=dashText, text_size=size.small, bgcolor=dashBg)
-cv(int c, int r, string t, color col) => table.cell(dash, c, r, t, text_color=col, text_size=size.small, bgcolor=dashBg)
+if rangeActive
+    f_render_range(activeDraw, rangeProfile, rangeLeft, bar_index, rangeTop, rangeBottom, highTouches, lowTouches, rangeCol, false)
 
-if showDash and barstate.islast
-    total = wins + partialWins + losses
-    winRate = total > 0 ? (wins + partialWins) * 100.0 / total : 0.0
-    cleanRate = total > 0 ? wins * 100.0 / total : 0.0
-    expectancyR = total > 0 ? totalR / total : 0.0
+// ┌────────────────────────────── Candle Coloring ───────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-    stateText = inTrade ? (isBuyTrade ? "BUY ACTIVE" : "SELL ACTIVE") : "flat"
-    stateCol  = inTrade ? (isBuyTrade ? #26a69a : #ef5350) : #787b86
+color candleCol = na
 
-    ct(0, 0, "VIDYA XAU v4")
-    cv(1, 0, timeframe.period + " · " + modeLabel, #b2b5be)
+if paintCandles and rangeActive and rangeTop > rangeBottom
+    float pos = math.max(0.0, math.min(1.0, (close - rangeBottom) / (rangeTop - rangeBottom)))
+    candleCol := pos <= 0.5 ? color.from_gradient(pos, 0.0, 0.5, bullCol, rangeCol) : color.from_gradient(pos, 0.5, 1.0, rangeCol, bearCol)
+    candleCol := color.new(candleCol, candleTransparency)
 
-    ct(0, 1, "State")
-    cv(1, 1, stateText, stateCol)
+    if close > rangeTop
+        candleCol := bullCol
+    else if close < rangeBottom
+        candleCol := bearCol
 
-    ct(0, 2, "Entry")
-    cv(1, 2, na(entryPrice) ? "-" : str.tostring(entryPrice, format.mintick), #2962ff)
+barcolor(candleCol)
 
-    ct(0, 3, "SL")
-    cv(1, 3, na(slPrice) ? "-" : str.tostring(slPrice, format.mintick), slColor)
+// ┌────────────────────────────── Data Window ───────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-    ct(0, 4, "TP1")
-    cv(1, 4, na(tp1Price) ? "-" : str.tostring(tp1Price, format.mintick) + (part1Filled == 1 ? " OK" : ""), tpColor)
+plot(rangeActive ? rangeTop : na, "Active Range High", display=display.data_window)
+plot(rangeActive ? rangeBottom : na, "Active Range Low", display=display.data_window)
 
-    ct(0, 5, "TP2")
-    cv(1, 5, na(tp2Price) ? "-" : str.tostring(tp2Price, format.mintick) + (part2Filled == 1 ? " OK" : ""), tp2Color)
+// ┌────────────────────────────── Alerts ────────────────────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-    ct(0, 6, "TP3")
-    cv(1, 6, na(tp3Price) ? "-" : str.tostring(tp3Price, format.mintick) + (part3Filled == 1 ? " OK" : ""), tp3Color)
+alertcondition(signalBreakUp, "Range Breakout", "XAUUSD VIP Domination · rottura al rialzo | {{exchange}}:{{ticker}}")
+alertcondition(signalBreakDown, "Range Breakdown", "XAUUSD VIP Domination · rottura al ribasso | {{exchange}}:{{ticker}}")
+alertcondition(signalDeviationHigh, "Range High Deviation", "XAUUSD VIP Domination · falsa rottura sopra il range | {{exchange}}:{{ticker}}")
+alertcondition(signalDeviationLow, "Range Low Deviation", "XAUUSD VIP Domination · falsa rottura sotto il range | {{exchange}}:{{ticker}}")
 
-    ct(0, 7, "Trades")
-    cv(1, 7, str.tostring(totalTrades), #b2b5be)
+// ┌────────────────────────────── Marchio XAUUSD VIP Domination ─────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-    ct(0, 8, "Full / Partial / Loss")
-    cv(1, 8, str.tostring(wins) + " / " + str.tostring(partialWins) + " / " + str.tostring(losses), wins >= losses ? #26a69a : #ef5350)
+var table brandTable = table.new(position.bottom_right, 1, 2)
+if barstate.islast and showWatermark
+    table.cell(brandTable, 0, 0, brandName, text_color = color.new(GOLD, 55), text_size = size.large, text_halign = text.align_right)
+    table.cell(brandTable, 0, 1, "basato su Range Profile Structure di BOSWaves", text_color = color.new(chart.fg_color, 82), text_size = size.tiny, text_halign = text.align_right)
 
-    ct(0, 9, "Win rate")
-    cv(1, 9, str.tostring(winRate, "#.#") + "% (" + str.tostring(cleanRate, "#.#") + "% clean)", winRate >= 50 ? #26a69a : #ffb74d)
+var table tgTable = table.new(position.top_center, 1, 1, border_width = 1, frame_color = color.new(GOLD, 40), frame_width = 1, bgcolor = color.new(#131722, 10))
+if barstate.islast and showTelegram
+    table.cell(tgTable, 0, 0, "✈ " + telegramText, text_color = GOLD, text_size = size.normal)
 
-    ct(0, 10, "Expectancy (R)")
-    cv(1, 10, str.tostring(expectancyR, "#.##") + " R/trade", expectancyR > 0 ? #26a69a : #ef5350)
+// ┌────────────────────────────── Dashboard risultati ───────────────────────────────┐
+// └──────────────────────────────────────────────────────────────────────────────────┘
 
-    ct(0, 11, "Total R")
-    cv(1, 11, str.tostring(totalR, "#.##") + " R", totalR > 0 ? #26a69a : #ef5350)
+var table stats = table.new(position.top_right, 2, 9, bgcolor = color.new(#1e222d, 5), border_color = #2a2e39, border_width = 1, frame_color = color.new(GOLD, 40), frame_width = 1)
 
-    ct(0, 12, "Session")
-    cv(1, 12, inSession ? "OPEN" : "CLOSED", inSession ? #26a69a : #ef5350)
+f_row(int r, string a, string b, color cb) =>
+    table.cell(stats, 0, r, a, text_color = #9598a1, text_size = size.small, text_halign = text.align_left)
+    table.cell(stats, 1, r, b, text_color = cb, text_size = size.small, text_halign = text.align_right)
 
-    ct(0, 13, "Day")
-    cv(1, 13, dayOk ? "OK" : "filtered", dayOk ? #26a69a : #787b86)
+f_pct(int k, int n) => n > 0 ? str.tostring(100.0 * k / n, "#") + "%" : "-"
 
-if not showDash and barstate.islast
-    table.clear(dash, 0, 0, 1, 13)
+if barstate.islast and showStats
+    int n = 0
+    int sl0 = 0
+    int r1 = 0
+    int r2 = 0
+    int r3 = 0
+    int open_ = 0
+    float e1 = 0.0   // risultato in R chiudendo tutto al TP1
+    float e2 = 0.0
+    float e3 = 0.0
+    if trades.size() > 0
+        for i = 0 to trades.size() - 1
+            Trade t = trades.get(i)
+            if not t.filled
+                continue
+            if not t.done
+                open_ += 1
+                continue
+            float risk = math.abs(t.entry - t.sl)
+            if risk <= 0
+                continue
+            n += 1
+            sl0 += t.maxTP == 0 ? 1 : 0
+            r1 += t.maxTP >= 1 ? 1 : 0
+            r2 += t.maxTP >= 2 ? 1 : 0
+            r3 += t.maxTP >= 3 ? 1 : 0
+            e1 += t.maxTP >= 1 ? math.abs(t.tp1 - t.entry) / risk : -1.0
+            e2 += t.maxTP >= 2 ? math.abs(t.tp2 - t.entry) / risk : -1.0
+            e3 += t.maxTP >= 3 ? math.abs(t.tp3 - t.entry) / risk : -1.0
+    table.cell(stats, 0, 0, brandName, text_color = GOLD, text_size = size.small, text_halign = text.align_left, bgcolor = #131722)
+    table.cell(stats, 1, 0, "rotture del range", text_color = #9598a1, text_size = size.small, text_halign = text.align_right, bgcolor = #131722)
+    f_row(1, "Rotture concluse", str.tostring(n) + (open_ > 0 ? "  (+" + str.tostring(open_) + " in corso)" : ""), #d1d4dc)
+    f_row(2, "Stop prima del TP1", f_pct(sl0, n), bearCol)
+    f_row(3, "Arrivate al TP1", f_pct(r1, n), bullCol)
+    f_row(4, "Arrivate al TP2", f_pct(r2, n), bullCol)
+    f_row(5, "Arrivate al TP3", f_pct(r3, n), bullCol)
+    f_row(6, "Chiudendo tutto al TP1", n > 0 ? (e1 >= 0 ? "+" : "") + str.tostring(e1, "#.#") + " R" : "-", e1 >= 0 ? bullCol : bearCol)
+    f_row(7, "Chiudendo tutto al TP2", n > 0 ? (e2 >= 0 ? "+" : "") + str.tostring(e2, "#.#") + " R" : "-", e2 >= 0 ? bullCol : bearCol)
+    f_row(8, "Chiudendo tutto al TP3", n > 0 ? (e3 >= 0 ? "+" : "") + str.tostring(e3, "#.#") + " R" : "-", e3 >= 0 ? bullCol : bearCol)
 `;
