@@ -10,11 +10,12 @@
 // v6 (2026-10-12): il segnale e il piano di trade nascono solo a candela chiusa (barstate.isconfirmed), quindi non cambiano piu' dopo il ricaricamento del grafico.
 // v1.0 (2026-10-12): versione di rilascio "Zone Trader XAU v1.0": nome e titolo aggiornati, linee del piano estese verso destra (extend.right).
 // 2026-10-14: il prodotto e' ora "VIDYA XAU M30 v4" (Position Box Edition): incrocio prezzo/VIDYA, SL 9,2 in prezzo, quattro modalita' di take profit.
+// 2026-10-28 (poi): tolta la dashboard dei risultati, sostituita da un pannello informativo su range e livelli dell'ultima rottura.
 // 2026-10-28: il prodotto e' ora "XAUUSD VIP Domination · Range Profile" (rotture di range con profilo di volume, derivato MPL 2.0 di BOSWaves).
 export const ZONE_TRADER_XAU_PINE = `// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
 // Basato su "Range Profile Structure" di BOSWaves (licenza MPL 2.0).
 // Versione modificata da XAUUSD VIP Domination: marchio, link Telegram e
-// dashboard con il conteggio dei risultati delle rotture.
+// pannello informativo sul range e sui livelli dell'ultima rottura.
 
 //@version=6
 indicator("XAUUSD VIP Domination · Range Profile", shorttitle = "VIP Range", overlay=true, max_boxes_count=500, max_lines_count=500, max_labels_count=500, max_bars_back=2000)
@@ -127,9 +128,7 @@ string brandName        = input.string("XAUUSD VIP DOMINATION", "Nome in filigra
 bool showWatermark      = input.bool(true, "Mostra il nome in filigrana", group = g7)
 string telegramText     = input.string("Telegram: @IL_TUO_CANALE", "Testo del link Telegram (scrivi il tuo @canale)", group = g7)
 bool showTelegram       = input.bool(true, "Mostra il link Telegram", group = g7)
-bool showStats          = input.bool(true, "Mostra la dashboard dei risultati", group = g7)
-string entryMode        = input.string("Prezzo di conferma", "Ingresso usato nel conteggio", options = ["Prezzo di conferma", "Ritorno sul bordo"], group = g7,
-     tooltip = "Prezzo di conferma: entra alla chiusura della candela che conferma la rottura (realistico). Ritorno sul bordo: entra solo se il prezzo torna a toccare il bordo rotto, come disegnato nel position tool; se arriva prima al TP1 il trade non conta.")
+bool showInfo           = input.bool(true, "Mostra il pannello informativo del range", group = g7)
 
 
 // ┌────────────────────────────── Types ─────────────────────────────────────────────┐
@@ -158,19 +157,6 @@ type RangeDraw
     label tp2Tag
     label tp3Tag
 
-// rottura seguita fino a stop o TP3, per la dashboard
-type Trade
-    int   dir
-    int   bar
-    float entry
-    float sl
-    float tp1
-    float tp2
-    float tp3
-    bool  filled
-    int   maxTP     // TP piu' alto raggiunto prima dello stop (0 = nessuno)
-    bool  done
-
 // ┌────────────────────────────── Storage ───────────────────────────────────────────┐
 // └──────────────────────────────────────────────────────────────────────────────────┘
 
@@ -181,7 +167,6 @@ var array<int> swingSide = array.new_int()
 var array<float> rangeProfile = array.new_float()
 var array<RangeDraw> history = array.new<RangeDraw>()
 var array<label> deviationMarks = array.new<label>()
-var array<Trade> trades = array.new<Trade>()
 
 float atr = ta.atr(atrLen)
 float ph = ta.pivothigh(high, swingLen, swingLen)
@@ -530,6 +515,14 @@ var int breakUpCount = 0
 var int breakDownCount = 0
 var int cooldown = 0
 
+var int lastBreakDir = 0
+var int lastBreakBar = na
+var float lastEntry = na
+var float lastStop = na
+var float lastTP1 = na
+var float lastTP2 = na
+var float lastTP3 = na
+
 var int deviationDir = 0
 var float deviationExtreme = na
 var int deviationExtremeBar = na
@@ -644,34 +637,6 @@ if rangeActive and barstate.isconfirmed
     if maxRangeAge > 0 and bar_index - rangeOpened >= maxRangeAge
         breakDirection := 2
 
-// ┌────────────────────────────── Results (dashboard) ───────────────────────────────┐
-// └──────────────────────────────────────────────────────────────────────────────────┘
-// Segue ogni rottura sulle candele successive: prima lo stop, poi TP1, TP2, TP3.
-// Se nella stessa candela vengono toccati stop e TP conta lo stop.
-
-if barstate.isconfirmed and trades.size() > 0
-    for i = 0 to trades.size() - 1
-        Trade t = trades.get(i)
-        if not t.done and bar_index > t.bar
-            bool up = t.dir == 1
-            if not t.filled
-                // modalita' "ritorno sul bordo": entra solo se il prezzo torna sul bordo rotto
-                if up ? low <= t.entry : high >= t.entry
-                    t.filled := true
-                else if up ? high >= t.tp1 : low <= t.tp1
-                    t.done := true
-            if t.filled and not t.done
-                if up ? low <= t.sl : high >= t.sl
-                    t.done := true
-                else
-                    if t.maxTP < 1 and (up ? high >= t.tp1 : low <= t.tp1)
-                        t.maxTP := 1
-                    if t.maxTP < 2 and (up ? high >= t.tp2 : low <= t.tp2)
-                        t.maxTP := 2
-                    if t.maxTP < 3 and (up ? high >= t.tp3 : low <= t.tp3)
-                        t.maxTP := 3
-                        t.done := true
-
 // ┌────────────────────────────── Resolve Range ─────────────────────────────────────┐
 // └──────────────────────────────────────────────────────────────────────────────────┘
 
@@ -689,12 +654,16 @@ if rangeActive and breakDirection != 0
 
         f_draw_position(activeDraw, breakDirection, bar_index, rangeTop, rangeBottom)
 
-        // trade per il conteggio: stessi stop e TP del position tool
-        float h = rangeTop - rangeBottom
-        float edge = bullishBreak ? rangeTop : rangeBottom
+        // livelli dell'ultima rottura (gli stessi del position tool), mostrati nel pannello informativo
+        float hgt = rangeTop - rangeBottom
         float sgn = bullishBreak ? 1.0 : -1.0
-        bool atClose = entryMode == "Prezzo di conferma"
-        trades.push(Trade.new(breakDirection, bar_index, atClose ? close : edge, bullishBreak ? rangeBottom : rangeTop, edge + sgn * h * tp1Mult, edge + sgn * h * tp2Mult, edge + sgn * h * tp3Mult, atClose, 0, false))
+        lastBreakDir := breakDirection
+        lastBreakBar := bar_index
+        lastEntry := entry
+        lastStop := bullishBreak ? rangeBottom : rangeTop
+        lastTP1 := entry + sgn * hgt * tp1Mult
+        lastTP2 := entry + sgn * hgt * tp2Mult
+        lastTP3 := entry + sgn * hgt * tp3Mult
 
         signalBreakUp := bullishBreak
         signalBreakDown := not bullishBreak
@@ -768,54 +737,48 @@ var table tgTable = table.new(position.top_center, 1, 1, border_width = 1, frame
 if barstate.islast and showTelegram
     table.cell(tgTable, 0, 0, "✈ " + telegramText, text_color = GOLD, text_size = size.normal)
 
-// ┌────────────────────────────── Dashboard risultati ───────────────────────────────┐
+// ┌────────────────────────────── Pannello informativo ──────────────────────────────┐
 // └──────────────────────────────────────────────────────────────────────────────────┘
+// Descrive il range attivo e i livelli dell'ultima rottura. Non contiene statistiche sui risultati.
 
-var table stats = table.new(position.top_right, 2, 9, bgcolor = color.new(#1e222d, 5), border_color = #2a2e39, border_width = 1, frame_color = color.new(GOLD, 40), frame_width = 1)
+var table info = table.new(position.top_right, 2, 14, bgcolor = color.new(#1e222d, 5), border_color = #2a2e39, border_width = 1, frame_color = color.new(GOLD, 40), frame_width = 1)
 
-f_row(int r, string a, string b, color cb) =>
-    table.cell(stats, 0, r, a, text_color = #9598a1, text_size = size.small, text_halign = text.align_left)
-    table.cell(stats, 1, r, b, text_color = cb, text_size = size.small, text_halign = text.align_right)
+f_info(int r, string a, string b, color cb) =>
+    table.cell(info, 0, r, a, text_color = #9598a1, text_size = size.small, text_halign = text.align_left)
+    table.cell(info, 1, r, b, text_color = cb, text_size = size.small, text_halign = text.align_right)
 
-f_pct(int k, int n) => n > 0 ? str.tostring(100.0 * k / n, "#") + "%" : "-"
+f_px(float v) => na(v) ? "-" : str.tostring(v, format.mintick)
 
-if barstate.islast and showStats
-    int n = 0
-    int sl0 = 0
-    int r1 = 0
-    int r2 = 0
-    int r3 = 0
-    int open_ = 0
-    float e1 = 0.0   // risultato in R chiudendo tutto al TP1
-    float e2 = 0.0
-    float e3 = 0.0
-    if trades.size() > 0
-        for i = 0 to trades.size() - 1
-            Trade t = trades.get(i)
-            if not t.filled
-                continue
-            if not t.done
-                open_ += 1
-                continue
-            float risk = math.abs(t.entry - t.sl)
-            if risk <= 0
-                continue
-            n += 1
-            sl0 += t.maxTP == 0 ? 1 : 0
-            r1 += t.maxTP >= 1 ? 1 : 0
-            r2 += t.maxTP >= 2 ? 1 : 0
-            r3 += t.maxTP >= 3 ? 1 : 0
-            e1 += t.maxTP >= 1 ? math.abs(t.tp1 - t.entry) / risk : -1.0
-            e2 += t.maxTP >= 2 ? math.abs(t.tp2 - t.entry) / risk : -1.0
-            e3 += t.maxTP >= 3 ? math.abs(t.tp3 - t.entry) / risk : -1.0
-    table.cell(stats, 0, 0, brandName, text_color = GOLD, text_size = size.small, text_halign = text.align_left, bgcolor = #131722)
-    table.cell(stats, 1, 0, "rotture del range", text_color = #9598a1, text_size = size.small, text_halign = text.align_right, bgcolor = #131722)
-    f_row(1, "Rotture concluse", str.tostring(n) + (open_ > 0 ? "  (+" + str.tostring(open_) + " in corso)" : ""), #d1d4dc)
-    f_row(2, "Stop prima del TP1", f_pct(sl0, n), bearCol)
-    f_row(3, "Arrivate al TP1", f_pct(r1, n), bullCol)
-    f_row(4, "Arrivate al TP2", f_pct(r2, n), bullCol)
-    f_row(5, "Arrivate al TP3", f_pct(r3, n), bullCol)
-    f_row(6, "Chiudendo tutto al TP1", n > 0 ? (e1 >= 0 ? "+" : "") + str.tostring(e1, "#.#") + " R" : "-", e1 >= 0 ? bullCol : bearCol)
-    f_row(7, "Chiudendo tutto al TP2", n > 0 ? (e2 >= 0 ? "+" : "") + str.tostring(e2, "#.#") + " R" : "-", e2 >= 0 ? bullCol : bearCol)
-    f_row(8, "Chiudendo tutto al TP3", n > 0 ? (e3 >= 0 ? "+" : "") + str.tostring(e3, "#.#") + " R" : "-", e3 >= 0 ? bullCol : bearCol)
+if barstate.islast and showInfo
+    float pocNow = na
+    if rangeActive and rangeProfile.size() > 0 and rangeTop > rangeBottom
+        float best = 0.0
+        int bestIdx = 0
+        for i = 0 to rangeProfile.size() - 1
+            if rangeProfile.get(i) > best
+                best := rangeProfile.get(i)
+                bestIdx := i
+        if best > 0
+            pocNow := rangeBottom + (rangeTop - rangeBottom) * (bestIdx + 0.5) / profileBins
+
+    float rangeHeight = rangeActive ? rangeTop - rangeBottom : na
+    float posInRange = rangeActive and rangeHeight > 0 ? math.max(0.0, math.min(100.0, (close - rangeBottom) / rangeHeight * 100.0)) : na
+    bool hasBreak = not na(lastBreakBar)
+    color dirCol = lastBreakDir == 1 ? bullCol : bearCol
+
+    table.cell(info, 0, 0, brandName, text_color = GOLD, text_size = size.small, text_halign = text.align_left, bgcolor = #131722)
+    table.cell(info, 1, 0, "range e livelli", text_color = #9598a1, text_size = size.small, text_halign = text.align_right, bgcolor = #131722)
+    f_info(1, "Stato", rangeActive ? "Range attivo" : "Nessun range attivo", rangeActive ? #d1d4dc : #9598a1)
+    f_info(2, "Massimo del range", rangeActive ? f_px(rangeTop) : "-", bearCol)
+    f_info(3, "Minimo del range", rangeActive ? f_px(rangeBottom) : "-", bullCol)
+    f_info(4, "Ampiezza", rangeActive and not na(atr) and atr > 0 ? f_px(rangeHeight) + "  (" + str.tostring(rangeHeight / atr, "#.#") + " ATR)" : "-", #d1d4dc)
+    f_info(5, "Prezzo nel range", rangeActive and not na(posInRange) ? str.tostring(posInRange, "#") + "%  (0 = minimo, 100 = massimo)" : "-", #d1d4dc)
+    f_info(6, "Point of Control", rangeActive ? f_px(pocNow) : "-", #d1d4dc)
+    f_info(7, "Tocchi alto / basso", rangeActive ? str.tostring(highTouches) + " / " + str.tostring(lowTouches) : "-", #d1d4dc)
+    f_info(8, "Barre nel range", rangeActive ? str.tostring(bar_index - rangeLeft) : "-", #d1d4dc)
+    f_info(9, "Ultima rottura", hasBreak ? (lastBreakDir == 1 ? "rialzista  ↑" : "ribassista  ↓") + "  (" + str.tostring(bar_index - lastBreakBar) + " barre fa)" : "-", hasBreak ? dirCol : #9598a1)
+    f_info(10, "Entry", hasBreak ? f_px(lastEntry) : "-", #d1d4dc)
+    f_info(11, "Stop loss", hasBreak ? f_px(lastStop) : "-", #d1d4dc)
+    f_info(12, "TP1 / TP2", hasBreak ? f_px(lastTP1) + " / " + f_px(lastTP2) : "-", #d1d4dc)
+    f_info(13, "TP3", hasBreak ? f_px(lastTP3) : "-", #d1d4dc)
 `;
