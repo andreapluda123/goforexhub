@@ -15,7 +15,7 @@ create table if not exists public.room_messages (
   posted_at timestamptz not null,
   text text not null,
   kind text not null check (kind in ('signal', 'lead', 'update', 'comment')),
-  room text check (room in ('gold', 'forex', 'scalping', 'indices')),
+  room text check (room in ('forex', 'smc', 'levels')),
   parsed jsonb,                                -- esito della lettura del testo
   is_test boolean not null default false,      -- messaggi di prova: mai mostrati agli utenti
   created_at timestamptz not null default now(),
@@ -29,7 +29,7 @@ create table if not exists public.room_signals (
   id bigint generated always as identity primary key,
   message_id bigint not null unique references public.room_messages (id) on delete cascade,
   lead_message_id bigint references public.room_messages (id) on delete set null, -- l'avviso primario che l'ha preceduto
-  room text not null check (room in ('gold', 'forex', 'scalping', 'indices')),
+  room text not null check (room in ('forex', 'smc', 'levels')),
   symbol text,
   side text not null check (side in ('buy', 'sell')),
   order_type text not null default 'unspecified',

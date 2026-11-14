@@ -2,7 +2,7 @@ COLLEGARE IL SIGNAL AL SITO goforexhub.com
 
 Cosa fa
   Ogni messaggio che il SIGNAL copia nel canale ANDREA PLUDA VIP viene inoltrato anche al sito (solo testo, gia' ripulito).
-  Il sito lo legge, lo smista nella sala giusta (Gold, Forex, Gold Scalping) e lo trasforma in notifica.
+  Il sito lo legge, lo smista nella sala giusta (Forex, XAU Smart Money, XAU Levels) e lo trasforma in notifica.
   Il copier NON cambia come lavora: l'invio al sito e' in una coda a parte, dopo la copia. Se il sito e' lento o spento il copier non aspetta e non si ferma.
 
 Prima di installare
