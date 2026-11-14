@@ -7,7 +7,7 @@ export function ThemeInitScript() {
   const script = `
     try {
       var t = localStorage.getItem('theme');
-      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
     } catch (e) {}
   `;
   return <script dangerouslySetInnerHTML={{ __html: script }} />;
@@ -17,7 +17,7 @@ function detectInitialTheme(): "light" | "dark" {
   if (typeof document === "undefined") return "dark";
   const current = document.documentElement.getAttribute("data-theme");
   if (current === "light" || current === "dark") return current;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "dark";
 }
 
 export default function ThemeToggle({ label = "Cambia tema" }: { label?: string }) {

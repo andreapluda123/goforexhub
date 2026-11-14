@@ -12,6 +12,8 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || "#";
 
   const NAV = [
+    { href: path("accademia", locale), label: locale === "it" ? "Accademia" : "Academy" },
+    { href: path("sale-segnali", locale), label: locale === "it" ? "Sale segnali" : "Signal rooms" },
     { href: path("calendario", locale), label: dict.header.nav.calendar },
     { href: path("news", locale), label: dict.header.nav.news },
     { href: path("community", locale), label: dict.header.nav.community },
@@ -23,7 +25,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
 
   return (
     <header className="relative sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-4">
         <div className="flex items-center gap-2">
           <MobileNav
             items={NAV}
@@ -38,7 +40,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
               />
             }
           />
-          <Link href={`/${locale}`} className="flex items-center gap-2 font-bold text-lg tracking-tight">
+          <Link href={`/${locale}`} className="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
               <TrendingUp size={18} />
             </span>
@@ -46,7 +48,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
           </Link>
         </div>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
+        <nav className="hidden items-center gap-4 whitespace-nowrap text-sm font-medium text-muted lg:flex xl:gap-6">
           {NAV.map((item) => (
             <Link key={item.href} href={item.href} className="transition hover:text-foreground">
               {item.label}
@@ -54,7 +56,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <LocaleSwitcher currentLocale={locale} />
           <ThemeToggle label={dict.header.themeToggle} />
           <UserMenu
@@ -68,7 +70,7 @@ export default function Header({ locale, dict }: { locale: Locale; dict: Diction
             href={telegramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-black transition hover:opacity-90"
+            className="flex items-center gap-2 rounded-lg bg-accent px-2.5 py-2 text-sm font-semibold text-black sm:px-3 transition hover:opacity-90"
           >
             <Send size={16} />
             <span className="hidden sm:inline">{dict.header.freeSignals}</span>

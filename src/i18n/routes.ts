@@ -19,6 +19,9 @@ export const ROUTE_KEYS = [
   "privacy",
   "termini",
   "login",
+  "sale-segnali",
+  "profilo",
+  "accademia",
 ] as const;
 export type RouteKey = (typeof ROUTE_KEYS)[number];
 
@@ -40,6 +43,9 @@ export const SLUGS: Record<RouteKey, Record<Locale, string>> = {
   privacy: { it: "privacy", en: "privacy-policy" },
   termini: { it: "termini-e-condizioni", en: "terms" },
   login: { it: "login", en: "login" },
+  "sale-segnali": { it: "sale-segnali", en: "signal-rooms" },
+  profilo: { it: "profilo", en: "profile" },
+  accademia: { it: "accademia", en: "academy" },
 };
 
 export function path(key: RouteKey, locale: Locale, suffix: string = ""): string {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Send, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, ShieldCheck, TrendingUp } from "lucide-react";
 import { getLiveQuotes } from "@/lib/providers/quotes";
 import { getEconomicCalendar } from "@/lib/providers/calendar";
 import { getForexNews } from "@/lib/providers/news";
@@ -19,6 +19,7 @@ import { getLatestArticles } from "@/lib/articles/store";
 import { ANALYSIS_UI } from "@/data/analysisUi";
 import { ETHERFI } from "@/data/partners";
 import { COURSE_IDS, COURSE_TEXT, coursePath } from "@/data/course";
+import HomeIntro from "@/components/home/HomeIntro";
 
 export const revalidate = 60;
 
@@ -39,7 +40,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "Broker Partner";
   const brokerUrl = process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || path("broker-partner", locale);
-  const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || path("segnali-telegram", locale);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.goforexhub.com";
   const tgPublic = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL;
@@ -65,35 +65,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <LiveTicker initial={quotes} />
 
-      {/* Hero */}
-      <section className="border-b border-border bg-gradient-to-b from-surface to-background">
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center">
-          <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted">
-            <span className="live-dot h-2 w-2 rounded-full bg-accent" /> {dict.home.liveBadge}
-          </p>
-          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
-            {dict.home.heroTitle}
-            <span className="text-accent-2">{dict.home.heroTitleHighlight}</span>.
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-muted">{dict.home.heroSubtitle}</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href={telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-black transition hover:opacity-90"
-            >
-              <Send size={16} /> {dict.home.ctaSignals}
-            </a>
-            <Link
-              href={`/${locale}/community`}
-              className="flex items-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-semibold transition hover:bg-surface-2"
-            >
-              <Users size={16} /> {dict.home.ctaCommunity}
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HomeIntro locale={locale} />
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 lg:grid-cols-3">
         {/* Colonna principale */}

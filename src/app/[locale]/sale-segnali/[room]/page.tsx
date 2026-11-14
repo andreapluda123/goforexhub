@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { ArrowLeft, Bell, Lock, Unlock } from "lucide-react";
+import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
+import { alternates, path } from "@/i18n/routes";
+import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
+import { depositFor } from "@/lib/rooms/access";
+import { DEMO_SIGNALS, ROOM_META } from "@/data/rooms";
+import SignalCard from "@/components/rooms/SignalCard";
+
+export function generateStaticParams() {
+  return ROOM_IDS.map((room) => ({ room }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; room: string }> }): Promise<Metadata> {
+  const { locale: raw, room } = await params;
+  const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  if (!ROOM_IDS.includes(room as RoomId)) return {};
+  return { title: ROOM_NAMES[room as RoomId], description: ROOM_META[room as RoomId].description[locale], alternates: alternates("sale-segnali", locale) };
+}
+
+// Anteprima del design: con ?stato=sbloccato si vede la sala come la vedrà chi ha l'accesso.
+export default async function RoomPage({ params, searchParams }: { params: Promise<{ locale: string; room: string }>; searchParams: Promise<{ stato?: string }> }) {
+  const { locale: raw, room } = await params;
+  const { stato } = await searchParams;
+  if (!ROOM_IDS.includes(room as RoomId)) notFound();
+  const id = room as RoomId;
+  const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  const t = (it: string, en: string) => (locale === "it" ? it : en);
+  const m = ROOM_META[id];
+  const unlocked = stato === "sbloccato" && m.active;
+  const signals = m.active ? DEMO_SIGNALS.map((s) => ({ ...s, room: id })) : [];
+  const visible = unlocked ? signals : signals.slice(0, 1);
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10">
+      <Link href={path("sale-segnali", locale)} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+        <ArrowLeft size={15} /> {t("Tutte le sale", "All rooms")}
+      </Link>
+
+      <header className="mb-8">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="rounded-md bg-brand/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">{m.instruments}</span>
+          <span className="flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted">
+            {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Room locked")}
+          </span>
+        </div>
+        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{ROOM_NAMES[id]}</h1>
+        <p className="mt-2 max-w-2xl text-muted">{m.description[locale]}</p>
+      </header>
+
+      {!m.active ? (
+        <div className="card p-8 text-center">
+          <p className="text-lg font-semibold">{t("Questa sala apre presto", "This room opens soon")}</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("Stiamo preparando i segnali sugli indici. Con il livello da 1.000 $ la troverai già inclusa.", "We are preparing index signals. With the $1,000 level it will be included.")}</p>
+        </div>
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">{t("Ultimi segnali", "Latest signals")}</h2>
+              <span className="text-xs text-muted">{t("Dati di esempio", "Sample data")}</span>
+            </div>
+            {visible.map((s) => <SignalCard key={s.id} s={s} locale={locale} sample />)}
+
+            {!unlocked && (
+              <div className="relative">
+                <div className="pointer-events-none select-none space-y-4 opacity-60 blur-sm" aria-hidden>
+                  {signals.slice(1, 3).map((s) => <SignalCard key={s.id} s={s} locale={locale} />)}
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center p-4">
+                  <div className="card max-w-sm p-6 text-center shadow-xl">
+                    <Lock size={22} className="mx-auto mb-2 text-accent-2" />
+                    <p className="font-semibold">{t("Sblocca la sala", "Unlock the room")}</p>
+                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${depositFor(id).toLocaleString("it-IT")} $ sul conto uno dei broker partner.`, `With a $${depositFor(id).toLocaleString("en-US")} deposit in your one of the partner brokers account.`)}</p>
+                    <Link href={path("profilo", locale)} className="mt-4 block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">
+                      {t("Come sbloccare", "How to unlock")}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <aside className="space-y-4">
+            <div className="card p-5">
+              <p className="mb-3 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent-2" /> {t("Notifiche", "Notifications")}</p>
+              <p className="text-sm text-muted">{t("Ricevi avvisi, segnali e aggiornamenti sul telefono, come in un'app. Installa il sito dalla schermata Home e attiva le notifiche.", "Get alerts, signals and updates on your phone, like an app. Add the site to your Home screen and turn notifications on.")}</p>
+              <button disabled className="mt-4 w-full cursor-not-allowed rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-muted">
+                {t("Attiva le notifiche (a breve)", "Turn on notifications (soon)")}
+              </button>
+            </div>
+            <div className="card p-5 text-sm">
+              <p className="mb-2 font-semibold">{t("Come usarla", "How to use it")}</p>
+              <ul className="space-y-1.5 text-muted">
+                <li>{t("Leggi l'avviso, poi il segnale completo.", "Read the alert, then the full signal.")}</li>
+                <li>{t("Calcola il lotto in base al tuo rischio.", "Size your lot to your risk.")}</li>
+                <li>{t("Segui gli aggiornamenti fino alla chiusura.", "Follow the updates until the close.")}</li>
+              </ul>
+              <Link href={path("strumenti", locale)} className="mt-3 inline-block text-accent-2 hover:underline">{t("Calcolatore del lotto →", "Position size calculator →")}</Link>
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

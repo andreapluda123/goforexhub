@@ -1,46 +1,49 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f8fa;
+  --background: #f6f4ef;
   --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --border: #e2e5eb;
-  --foreground: #0f1420;
-  --muted: #5b6577;
-  --accent: #16a34a;
-  --accent-2: #0284c7;
-  --danger: #dc2626;
-  --warning: #b45309;
-  --brand: #4f46e5;
+  --surface-2: #efece4;
+  --border: #e3dfd3;
+  --foreground: #0d1220;
+  --muted: #5c6475;
+  --accent: #0f9d6b;
+  --accent-2: #0b78b5;
+  --danger: #d1343a;
+  --warning: #a8660a;
+  --brand: #4338ca;
+  --gold: #a9812f;
 }
 
 :root[data-theme="dark"] {
-  --background: #0b0e14;
-  --surface: #12161f;
-  --surface-2: #191f2b;
-  --border: #232a38;
-  --foreground: #e7ebf3;
-  --muted: #8a93a6;
-  --accent: #22c55e;
-  --accent-2: #38bdf8;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --brand: #6366f1;
+  --background: #070b14;
+  --surface: #0e1424;
+  --surface-2: #141c31;
+  --border: #212c48;
+  --foreground: #eef1f8;
+  --muted: #94a1bb;
+  --accent: #3ddc97;
+  --accent-2: #7cc4ff;
+  --danger: #ff6b72;
+  --warning: #f4b459;
+  --brand: #8b91ff;
+  --gold: #d9b56a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0b0e14;
-    --surface: #12161f;
-    --surface-2: #191f2b;
-    --border: #232a38;
-    --foreground: #e7ebf3;
-    --muted: #8a93a6;
-    --accent: #22c55e;
-    --accent-2: #38bdf8;
-    --danger: #ef4444;
-    --warning: #f59e0b;
-    --brand: #6366f1;
+    --background: #070b14;
+    --surface: #0e1424;
+    --surface-2: #141c31;
+    --border: #212c48;
+    --foreground: #eef1f8;
+    --muted: #94a1bb;
+    --accent: #3ddc97;
+    --accent-2: #7cc4ff;
+    --danger: #ff6b72;
+    --warning: #f4b459;
+    --brand: #8b91ff;
+    --gold: #d9b56a;
   }
 }
 
@@ -56,6 +59,7 @@
   --color-danger: var(--danger);
   --color-warning: var(--warning);
   --color-brand: var(--brand);
+  --color-gold: var(--gold);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -72,8 +76,59 @@ body {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent), 0 12px 32px -18px color-mix(in srgb, #000 55%, transparent);
 }
+
+/* Sfondo della home e delle pagine principali: luce morbida e griglia appena visibile */
+.lux-bg {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 20%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 60%),
+    var(--background);
+}
+.lux-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 25%, transparent 75%);
+}
+.eyebrow {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.text-gradient {
+  background: linear-gradient(100deg, var(--brand), var(--accent-2) 55%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 9999px;
+  padding: 0.95rem 1.25rem 0.95rem 1.6rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.btn-pill:hover { transform: translateY(-1px); }
+.btn-dark {
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+.btn-dark .btn-icon {
+  display: flex; height: 2.25rem; width: 2.25rem; align-items: center; justify-content: center;
+  border-radius: 9999px; background: color-mix(in srgb, var(--background) 18%, transparent);
+}
+details.faq > summary { cursor: pointer; list-style: none; }
+details.faq > summary::-webkit-details-marker { display: none; }
+details.faq[open] .faq-plus { transform: rotate(45deg); }
 
 .scrollbar-thin::-webkit-scrollbar {
   height: 6px;
