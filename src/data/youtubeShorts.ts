@@ -1,0 +1,102 @@
+// Catalogo dei video YouTube (Shorts) di @andreapluda scelti per le lezioni dei moduli educativi.
+// Si usano nel testo di una lezione con:  @@video ID | didascalia
+// ATTENZIONE: i titoli arrivano dall'elenco pubblico del canale, ma i video NON sono stati guardati uno per uno:
+// prima di inserirne uno in una lezione va controllato che il contenuto corrisponda al titolo e non contenga
+// promesse di guadagno (restano esclusi i video promozionali: licenze, copy trading, "senza studiare", profitti).
+// Esclusi anche i post "livelli di oggi" e "trade di oggi" perche' legati a una data.
+// Estratto il 2026-11-14.
+
+export type ShortTopic = "rischio" | "psicologia" | "oro" | "livelli" | "basi" | "avvertenze";
+export interface ShortVideo { id: string; title: string; topic: ShortTopic }
+
+export const SHORTS: ShortVideo[] = [
+  // Rischio e gestione del denaro
+  { id: "_BcHudjLu8Q", title: "Quanto rischi su ogni trade? Fai questo conto", topic: "rischio" },
+  { id: "pI4y2xdKooM", title: "Hai un conto da mille euro? Ecco il rischio giusto", topic: "rischio" },
+  { id: "zWaMEonsh10", title: "Usi tutta la leva che ti dà il broker? È lì che salta il conto", topic: "rischio" },
+  { id: "n_j_kRy84EA", title: "Con cento euro muovi diecimila?", topic: "rischio" },
+  { id: "N7ZmzP-9bO0", title: "Sai cos'è lo stop loss?", topic: "rischio" },
+  { id: "drYPv73BHfo", title: "Usi sempre lo stesso lotto?", topic: "rischio" },
+  { id: "qA6iQnCq82k", title: "Usi sull'oro lo stesso lotto dell'euro dollaro?", topic: "rischio" },
+  { id: "lE3xKCiCmJ4", title: "Puoi sbagliare sei trade su dieci e restare in positivo?", topic: "rischio" },
+  { id: "mV7ZpV1qsC0", title: "Sbagli sei trade su dieci?", topic: "rischio" },
+  { id: "_dKukabP3Bs", title: "Sbagli 6 trade su 10? Puoi guadagnare lo stesso", topic: "rischio" },
+  { id: "We7jnergAJs", title: "Sposti lo stop a pareggio dopo due minuti?", topic: "rischio" },
+  { id: "9FwGVDPOOzk", title: "Sposti lo stop loss? Ecco perché il conto si svuota", topic: "rischio" },
+  { id: "MyWtqCHdWZo", title: "Dopo una vincita alzi i lotti?", topic: "rischio" },
+  { id: "-Pf4rLE3ONQ", title: "Posso finire sotto zero col broker?", topic: "rischio" },
+  { id: "6nwZoIRD0bc", title: "Con quanti soldi si parte nel trading? La risposta sincera", topic: "rischio" },
+  { id: "gxydzHJj91w", title: "Chiudi i trade in guadagno troppo presto?", topic: "rischio" },
+  { id: "eE_w9A7jOJo", title: "Sei in guadagno e sposti il target più lontano?", topic: "rischio" },
+  { id: "ScxZBgXAqbo", title: "Lo stop sul numero tondo? È il primo che viene preso", topic: "rischio" },
+  { id: "nfkEU0wDvzw", title: "Vinci quasi sempre, ma il conto scende?", topic: "rischio" },
+  { id: "pUqnDp3jS-c", title: "Appena entri sei già in perdita?", topic: "rischio" },
+  { id: "CT2MivSmsYE", title: "Quasi tutti ignorano un costo che paghi a ogni trade sull'oro", topic: "rischio" },
+  { id: "OGIE_34FXFg", title: "Entri sull'oro appena esce la notizia? Guarda lo spread", topic: "rischio" },
+  // Psicologia e disciplina
+  { id: "BSpCG5e3_Oc", title: "Hai perso ancora e pensi: non sono portato?", topic: "psicologia" },
+  { id: "6Ul81s21nt0", title: "Prendi uno stop e rientri subito per recuperare?", topic: "psicologia" },
+  { id: "5RgtIdk3uT8", title: "Il trade va contro di te e compri ancora?", topic: "psicologia" },
+  { id: "w13ZFvVahlg", title: "Ultimo trade e poi smetto. Quante volte l'hai detto?", topic: "psicologia" },
+  { id: "dLSlXmB5viY", title: "Quando ti fermi, in una giornata storta?", topic: "psicologia" },
+  { id: "vy-_H_93OPs", title: "Durante il trade guardi quanti euro stai perdendo?", topic: "psicologia" },
+  { id: "KMVSCMXZV70", title: "Fai dieci trade al giorno? Ecco perché perdi", topic: "psicologia" },
+  { id: "-av1oh0ItiE", title: "Apri un trade ogni volta che guardi il grafico? Ne basta uno", topic: "psicologia" },
+  { id: "OQ2tSRSlhuw", title: "Entri prima che la candela chiuda?", topic: "psicologia" },
+  { id: "zM3zanv-zMM", title: "Cambi timeframe ogni cinque minuti?", topic: "psicologia" },
+  { id: "_K2MTEmxUHg", title: "Hai il grafico pieno di indicatori?", topic: "psicologia" },
+  { id: "0tnylkY-_8w", title: "Fai trade da mesi ma non sai cosa funziona?", topic: "psicologia" },
+  { id: "3OQNTAj_st0", title: "Ogni lunedì ti dici: da oggi si cambia. E il venerdì?", topic: "psicologia" },
+  { id: "UfS2m5K6V2E", title: "Lasci un ordine in attesa e poi te ne dimentichi?", topic: "psicologia" },
+  { id: "6qiJMf0NbyI", title: "Fai trading il venerdì pomeriggio?", topic: "psicologia" },
+  { id: "nQADfio7r5Q", title: "Lasci un trade aperto il venerdì sera?", topic: "psicologia" },
+  { id: "spe1jbr3I7k", title: "Entri il lunedì appena riapre il mercato?", topic: "psicologia" },
+  { id: "8KedpkKqQFc", title: "Lo screenshot del trade vincente non ti fa vedere la cosa più importante", topic: "psicologia" },
+  { id: "9VwXXC08Cv8", title: "In demo vinci, e sul conto vero perdi?", topic: "psicologia" },
+  { id: "2gf52ZHX4PQ", title: "Quanto ci vuole per imparare il trading?", topic: "psicologia" },
+  { id: "XBoVZ5d1dWY", title: "Chi perde sull'oro non è stupido. Il motivo è un altro", topic: "psicologia" },
+  { id: "PCJh9p8mURs", title: "I 3 errori che ti bruciano il conto (non farli!)", topic: "psicologia" },
+  // Oro: sessioni, dollaro, notizie
+  { id: "wh53SLXq6QI", title: "Il range asiatico è una calamita", topic: "oro" },
+  { id: "3rM13TwcHio", title: "La trappola di Londra sull'oro", topic: "oro" },
+  { id: "XoiE0QGB8nE", title: "Le uniche ore in cui faccio trading sull'oro", topic: "oro" },
+  { id: "I596QnjwkaI", title: "Alle 9 di mattina perdi quasi sempre. Ecco perché.", topic: "oro" },
+  { id: "aep4bEtKPYw", title: "L'oro non si compra quando è caro", topic: "oro" },
+  { id: "bZ53nFzL0CM", title: "Compri l'oro e scende subito? Forse non hai guardato il dollaro", topic: "oro" },
+  { id: "FZEEuwoRRxY", title: "Guerra e petrolio alle stelle, e l'oro scende?", topic: "oro" },
+  { id: "9GjjFKu94yc", title: "Puoi guadagnare anche se l'oro scende?", topic: "oro" },
+  { id: "_EhyPCCPKcc", title: "Entri prima delle notizie? Ecco cosa rischi", topic: "oro" },
+  { id: "f_TnO5YO5sU", title: "Entri quando l'oro corre? Ecco cosa succede", topic: "oro" },
+  { id: "4UOZFT3dTe0", title: "Fai scalping sull'oro a un minuto?", topic: "oro" },
+  { id: "EyTRFm6ffRk", title: "Lavori tutto il giorno e vuoi fare trading sull'oro?", topic: "oro" },
+  // Livelli, zone, struttura
+  { id: "XEIEUeCaoso", title: "Come si legge la mappa dell'oro", topic: "livelli" },
+  { id: "yf9rb7GeaEM", title: "L'order block che quasi tutti segnano sbagliato", topic: "livelli" },
+  { id: "0PtkhQr-Cfc", title: "Il falso supporto che frega tutti sull'oro", topic: "livelli" },
+  { id: "3rv2Pif4PRk", title: "Due massimi alla stessa altezza?", topic: "livelli" },
+  { id: "4j0RFg3flNM", title: "Quel minimo è messo lì per farti entrare prima", topic: "livelli" },
+  { id: "ZxC4417YpEw", title: "Vedi questo buco nel grafico?", topic: "livelli" },
+  { id: "5Oh954TjYLc", title: "Come capisci che un ribasso è finito?", topic: "livelli" },
+  { id: "t8ItvT02Q_M", title: "Compri appena l'oro rompe il massimo?", topic: "livelli" },
+  { id: "2jD0peLTYo4", title: "Il prezzo arriva sulla tua zona e tu non entri?", topic: "livelli" },
+  { id: "Xd5V7-FKmEQ", title: "Il prezzo non arriva nella tua zona?", topic: "livelli" },
+  { id: "qEjiGkl3drk", title: "Non sai dove può girare l'oro oggi?", topic: "livelli" },
+  { id: "oqZSKUliF1k", title: "Il prezzo si gira poco prima del tuo target?", topic: "livelli" },
+  { id: "Qx8PUDbcZRU", title: "Il prezzo arriva a un passo dal tuo target e torna indietro?", topic: "livelli" },
+  { id: "4EeAjyz3LDc", title: "Ti prende lo stop e poi va dove avevi detto?", topic: "livelli" },
+  { id: "6nxNGH6t2eI", title: "Copi l'idea del primo che trovi su TradingView?", topic: "livelli" },
+  // Le basi
+  { id: "A52WR2lyxMY", title: "Cos'è il trading online? Te lo spiego subito", topic: "basi" },
+  { id: "OJSsuv3niek", title: "CFD trading: facile leva e guadagno con pochi euro", topic: "basi" },
+  { id: "Y-D5bhPEnz0", title: "Trading online: cosa sono i broker e come funzionano", topic: "basi" },
+  { id: "sDVWRMBV2q8", title: "La leva nel trading: pericolo o strumento chiave?", topic: "basi" },
+  { id: "-dk7A5LHDsY", title: "Trading spot: compri davvero oro?", topic: "basi" },
+  { id: "ZMPYmuJuV5A", title: "Trading spot vs futures: quale scegliere?", topic: "basi" },
+  { id: "POUJIopV9xk", title: "Trading vs investimento: quale scegliere?", topic: "basi" },
+  { id: "dqkUNoV0nHo", title: "Il trading è gioco d'azzardo?", topic: "basi" },
+  // Avvertenze
+  { id: "KSA19VxUJrg", title: "Un gruppo ti promette il novanta per cento di vincite? Fermati.", topic: "avvertenze" },
+  { id: "NH2GUBdr8vE", title: "Hai comprato un robot che fa trading da solo?", topic: "avvertenze" },
+  { id: "8iSKCXRnFR8", title: "Hai pagato un corso di trading e sei ancora lì?", topic: "avvertenze" },
+  { id: "gcsDBJv6Dos", title: "Quanti gruppi di trading hai cambiato quest'anno?", topic: "avvertenze" },
+];
