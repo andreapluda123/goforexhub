@@ -8,6 +8,7 @@ import { coursePath, type CourseId } from "@/data/course";
 import Quiz from "./Quiz";
 import { PROGRESS_UI } from "@/data/progressUi";
 import TradingViewWidget from "./TradingViewWidget";
+import YouTubeLesson from "./YouTubeLesson";
 
 const CALLOUT = {
   tip: { it: "Consiglio", en: "Tip", cls: "border-sky-500/40 bg-sky-500/5" },
@@ -106,6 +107,17 @@ function Block({ n, locale, course }: { n: Node; locale: Locale; course: CourseI
           locale={locale}
           caption={n.caption}
           credit={locale === "it" ? "Grafico fornito da TradingView." : "Chart provided by TradingView."}
+        />
+      );
+    case "video":
+      return (
+        <YouTubeLesson
+          id={n.id}
+          caption={n.caption}
+          vertical={n.vertical}
+          labels={locale === "it"
+            ? { play: "Guarda la lezione video", privacy: "Il video si carica da YouTube solo quando lo avvii.", open: "Apri su YouTube" }
+            : { play: "Watch the video lesson", privacy: "The video only loads from YouTube when you start it.", open: "Open on YouTube" }}
         />
       );
     case "code":

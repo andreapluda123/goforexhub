@@ -7,6 +7,7 @@
 //   ~~~python ... ~~~        (codice)
 //   @@chart FX:EURUSD | 60 | STD;RSI,STD;EMA | didascalia     (grafico TradingView reale)
 //   @@crossrates | didascalia                                  (tabella cambi TradingView)
+//   @@video LINK_O_ID_YOUTUBE | didascalia | verticale         (video YouTube; "verticale" per gli Shorts, scelto da solo se il link contiene /shorts/)
 //   ?? domanda || A | B | C || 2 || spiegazione     (quiz, risposta 1-based)
 // Nel testo: **grassetto**, *corsivo*, [testo](tool:chiave) [testo](lesson:chiave) [testo](guide:chiave)
 
@@ -19,7 +20,8 @@ export type Node =
   | { t: "callout"; kind: "tip" | "warning" | "example" | "key"; title: string; paras: string[] }
   | { t: "table"; head: string[]; rows: string[][] }
   | { t: "code"; lang: string; text: string }
-  | { t: "widget"; kind: "chart" | "crossrates"; symbol: string; interval: string; studies: string[]; caption: string };
+  | { t: "widget"; kind: "chart" | "crossrates"; symbol: string; interval: string; studies: string[]; caption: string }
+  | { t: "video"; id: string; caption: string; vertical: boolean };
 
 export interface QuizItem {
   q: string;
@@ -37,6 +39,14 @@ export interface Parsed {
 
 function slug(s: string) {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+// Estrae l'ID di 11 caratteri da un link YouTube (watch, youtu.be, shorts, embed) o da un ID scritto da solo.
+export function youtubeId(src: string): string | null {
+  const s = src.trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
 }
 
 export function parseBody(src: string): Parsed {
@@ -95,6 +105,12 @@ export function parseBody(src: string): Parsed {
       }
       nodes.push({ t: "table", head: rows[0] ?? [], rows: rows.slice(1) });
       continue;
+    }
+    if (line.startsWith("@@video ")) {
+      const [src, caption, fmt] = line.slice(8).split("|").map((x) => x.trim());
+      const id = youtubeId(src ?? "");
+      if (id) nodes.push({ t: "video", id, caption: caption ?? "", vertical: /shorts\//.test(src ?? "") || /^vertic|^short/i.test(fmt ?? "") });
+      i++; continue;
     }
     if (line.startsWith("@@chart ") || line.startsWith("@@crossrates")) {
       const isChart = line.startsWith("@@chart ");
