@@ -51,3 +51,6 @@ scripts/smc-backtest/btc5m.json
 scripts/mql5/Liquidity_Sweep_XAUUSD_M15_GFH.mq5
 
 chiavi-segnali-ea.txt
+
+# chiavi (non vanno nel repository)
+chiavi-*.txt

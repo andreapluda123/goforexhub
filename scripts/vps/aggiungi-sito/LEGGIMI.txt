@@ -1,0 +1,27 @@
+COLLEGARE IL SIGNAL AL SITO goforexhub.com
+
+Cosa fa
+  Ogni messaggio che il SIGNAL copia nel canale ANDREA PLUDA VIP viene inoltrato anche al sito (solo testo, gia' ripulito).
+  Il sito lo legge, lo smista nella sala giusta (Gold, Forex, Gold Scalping) e lo trasforma in notifica.
+  Il copier NON cambia come lavora: l'invio al sito e' in una coda a parte, dopo la copia. Se il sito e' lento o spento il copier non aspetta e non si ferma.
+
+Prima di installare
+  1. Le tabelle del sito devono essere create (file supabase/rooms.sql eseguito in Supabase).
+  2. Tieni a portata di mano la chiave ROOMS_INGEST_API_KEY che ti ho dato nella chat.
+
+Installazione (sul VPS)
+  1. Estrai questa cartella sul Desktop del VPS.
+  2. Tasto destro su INSTALLA.ps1 > Esegui con PowerShell. Incolla la chiave quando la chiede.
+  3. Nella finestra SIGNAL deve comparire:  [sito] collegamento al sito attivo
+     e, a ogni messaggio copiato:  [sito] inviato #1234
+
+Cosa viene modificato
+  - signal_copier.py: 3 punti piccoli (import, un inoltro in save_map, un'attivazione dopo client.start). Il resto e' identico.
+  - nuovo file site_push.py, e 2 righe nel .env (SITE_INGEST_KEY).
+  - Prima di toccare qualunque cosa fa un backup in backup-sito-AAAAMMGG-HHMMSS e, se la sintassi non torna, lo rimette.
+
+Per togliere il collegamento
+  Copia i file della cartella backup-sito-... dentro la cartella del copier (sovrascrivi) e riavvia.
+
+Prova di collegamento senza riavviare niente
+  cd nella cartella del copier, poi:  .venv\Scripts\python.exe site_push.py --selftest

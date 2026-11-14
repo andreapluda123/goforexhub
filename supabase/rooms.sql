@@ -1,0 +1,73 @@
+-- ============================================================
+-- GoForexHub — Sale segnali: messaggi ricevuti dai canali, segnali e aggiornamenti
+-- Esegui questo file in: Supabase Dashboard -> SQL Editor -> New query
+-- (si puo' rieseguire senza problemi)
+-- Le tabelle NON sono leggibili dal pubblico: ci accede solo il server del sito (chiave di servizio).
+-- ============================================================
+
+-- Ogni messaggio ricevuto dallo script sul VPS (gia' ripulito: solo testo, senza link ne' pubblicita').
+create table if not exists public.room_messages (
+  id bigint generated always as identity primary key,
+  dest_message_id bigint not null unique,      -- ID del messaggio nel canale VIP: e' lo spazio di ID usato dalle risposte
+  source_title text not null,                  -- nome del canale sorgente (resta interno, non si mostra mai agli utenti)
+  source_message_id bigint,
+  reply_to_dest_id bigint,                     -- se e' una risposta: ID (nel canale VIP) del messaggio a cui risponde
+  posted_at timestamptz not null,
+  text text not null,
+  kind text not null check (kind in ('signal', 'lead', 'update', 'comment')),
+  room text check (room in ('gold', 'forex', 'scalping', 'indices')),
+  parsed jsonb,                                -- esito della lettura del testo
+  is_test boolean not null default false,      -- messaggi di prova: mai mostrati agli utenti
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+create index if not exists room_messages_posted_idx on public.room_messages (posted_at desc);
+create index if not exists room_messages_kind_idx on public.room_messages (kind, source_title, posted_at desc);
+
+-- Un segnale completo (strumento, direzione, entry, stop, take profit).
+create table if not exists public.room_signals (
+  id bigint generated always as identity primary key,
+  message_id bigint not null unique references public.room_messages (id) on delete cascade,
+  lead_message_id bigint references public.room_messages (id) on delete set null, -- l'avviso primario che l'ha preceduto
+  room text not null check (room in ('gold', 'forex', 'scalping', 'indices')),
+  symbol text,
+  side text not null check (side in ('buy', 'sell')),
+  order_type text not null default 'unspecified',
+  entry_low double precision,
+  entry_high double precision,
+  stop_loss double precision,
+  take_profits double precision[] not null default '{}',
+  tags text[] not null default '{}',
+  declared_rr text,
+  consistent boolean,
+  status text not null default 'open' check (status in ('open', 'tp', 'breakeven', 'closed', 'target', 'stopped')),
+  tp_reached int not null default 0,           -- quanti take profit risultano presi
+  opened_at timestamptz not null,
+  last_update_at timestamptz,
+  is_test boolean not null default false
+);
+create index if not exists room_signals_room_idx on public.room_signals (room, opened_at desc);
+
+-- Un aggiornamento di un segnale (TP preso, stop a pareggio, chiusura, stop colpito).
+create table if not exists public.room_updates (
+  id bigint generated always as identity primary key,
+  message_id bigint not null unique references public.room_messages (id) on delete cascade,
+  signal_id bigint references public.room_signals (id) on delete cascade, -- null se non si e' riusciti a collegarlo
+  update_type text not null check (update_type in ('tp_hit', 'final_target', 'breakeven', 'close', 'stop_hit', 'progress')),
+  tp_indexes int[] not null default '{}',
+  pips double precision,                       -- pips dichiarati dal trader (non verificati)
+  prices jsonb,
+  partial boolean not null default false,
+  manual boolean not null default false,
+  at_entry boolean not null default false,
+  also_breakeven boolean not null default false,
+  late boolean not null default false,
+  created_at timestamptz not null default now(),
+  is_test boolean not null default false
+);
+create index if not exists room_updates_signal_idx on public.room_updates (signal_id, created_at);
+
+alter table public.room_messages enable row level security;
+alter table public.room_signals enable row level security;
+alter table public.room_updates enable row level security;
+-- nessuna policy: accesso solo con la chiave di servizio, dal server.

@@ -1,0 +1,138 @@
+import { NextRequest, NextResponse } from "next/server";
+import { hasValidKey } from "@/lib/apiKeys";
+import { createAdminClient } from "@/lib/supabase/public";
+import { parseMessage, type ParsedMessage } from "@/lib/rooms/parseSignal";
+import { roomFor } from "@/lib/rooms/config";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
+// Riceve da uno script sul VPS ogni messaggio che ha copiato nel canale VIP (testo gia' ripulito), lo legge e lo
+// archivia: segnale, avviso primario, aggiornamento o commento. Solo il server legge queste tabelle.
+//   POST  Authorization: Bearer <ROOMS_INGEST_API_KEY>
+//   { "source": "Easy Long Term VIP", "destMessageId": 123, "sourceMessageId": 456, "replyToDestMessageId": 120,
+//     "date": 1763030000 | "2026-11-13T10:00:00Z", "text": "...", "edited": false, "test": false }
+//   ?dry=1  legge il testo e risponde senza salvare nulla.
+// Idempotente su destMessageId: rimandare lo stesso messaggio lo aggiorna, non lo duplica.
+const MAX_TEXT = 4000;
+const LEAD_WINDOW_MS = 30 * 60 * 1000;
+const FALLBACK_WINDOW_MS = 48 * 3600 * 1000;
+
+type Body = { source?: unknown; destMessageId?: unknown; sourceMessageId?: unknown; replyToDestMessageId?: unknown; date?: unknown; text?: unknown; edited?: unknown; test?: unknown };
+
+const int = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : typeof v === "string" && /^\d{1,18}$/.test(v) ? Number(v) : null);
+
+function toDate(v: unknown): Date | null {
+  const d = typeof v === "number" ? new Date(v < 1e12 ? v * 1000 : v) : typeof v === "string" ? new Date(v) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+}
+
+function statusAfter(p: ParsedMessage, reached: number): { status: string; tpReached: number } {
+  const u = p.update!;
+  const tpReached = Math.max(reached, ...u.tpIndexes, 0);
+  if (u.type === "stop_hit") return { status: "stopped", tpReached };
+  if (u.type === "final_target") return { status: "target", tpReached };
+  if (u.type === "close") return { status: "closed", tpReached };
+  if (u.type === "breakeven") return { status: "breakeven", tpReached };
+  if (u.type === "tp_hit") return { status: "tp", tpReached };
+  return { status: "open", tpReached };
+}
+
+export async function POST(req: NextRequest) {
+  if (!hasValidKey(req, ["ROOMS_INGEST_API_KEY"])) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  const b = (await req.json().catch(() => null)) as Body | null;
+  if (!b || typeof b !== "object") return NextResponse.json({ error: "corpo JSON non valido" }, { status: 400 });
+  const text = typeof b.text === "string" ? b.text.trim() : "";
+  const source = typeof b.source === "string" ? b.source.trim().slice(0, 200) : "";
+  const destId = int(b.destMessageId);
+  const when = toDate(b.date);
+  if (!text || text.length > MAX_TEXT) return NextResponse.json({ error: "text mancante o troppo lungo" }, { status: 400 });
+  if (!source) return NextResponse.json({ error: "source mancante" }, { status: 400 });
+  if (destId === null) return NextResponse.json({ error: "destMessageId mancante" }, { status: 400 });
+  if (!when) return NextResponse.json({ error: "date non valida" }, { status: 400 });
+  const replyTo = int(b.replyToDestMessageId);
+  const sourceMsgId = int(b.sourceMessageId);
+  const isTest = b.test === true;
+
+  const parsed = parseMessage(text);
+  const room = roomFor(source, parsed.symbol);
+  if (req.nextUrl.searchParams.get("dry") === "1") return NextResponse.json({ dry: true, kind: parsed.kind, room, parsed });
+
+  const admin = createAdminClient();
+  if (!admin) return NextResponse.json({ error: "database not configured" }, { status: 503 });
+
+  const msg = await admin
+    .from("room_messages")
+    .upsert(
+      { dest_message_id: destId, source_title: source, source_message_id: sourceMsgId, reply_to_dest_id: replyTo, posted_at: when.toISOString(), text, kind: parsed.kind, room, parsed, is_test: isTest, edited_at: b.edited === true ? new Date().toISOString() : null },
+      { onConflict: "dest_message_id" }
+    )
+    .select("id")
+    .single();
+  if (msg.error) {
+    console.error("rooms ingest: message upsert failed:", msg.error.message);
+    return NextResponse.json({ error: "database error" }, { status: 503 });
+  }
+  const messageId = msg.data.id as number;
+  const out: Record<string, unknown> = { ok: true, kind: parsed.kind, room };
+
+  if (parsed.kind === "signal" && room && parsed.side) {
+    const existing = await admin.from("room_signals").select("id").eq("message_id", messageId).maybeSingle();
+    // avviso primario che ha preceduto il segnale (stesso canale, stessa direzione, nei 30 minuti prima)
+    const since = new Date(when.getTime() - LEAD_WINDOW_MS).toISOString();
+    const lead = await admin
+      .from("room_messages").select("id").eq("kind", "lead").eq("source_title", source).eq("parsed->>side", parsed.side)
+      .gte("posted_at", since).lte("posted_at", when.toISOString()).order("posted_at", { ascending: false }).limit(1).maybeSingle();
+    const row = {
+      message_id: messageId, lead_message_id: lead.data?.id ?? null, room, symbol: parsed.symbol, side: parsed.side, order_type: parsed.orderType,
+      entry_low: parsed.entryLow, entry_high: parsed.entryHigh, stop_loss: parsed.stopLoss, take_profits: parsed.takeProfits, tags: parsed.tags,
+      declared_rr: parsed.declaredRR, consistent: parsed.consistent, opened_at: when.toISOString(), is_test: isTest,
+    };
+    const sig = existing.data
+      ? await admin.from("room_signals").update(row).eq("id", existing.data.id).select("id").single()
+      : await admin.from("room_signals").insert(row).select("id").single();
+    if (sig.error) {
+      console.error("rooms ingest: signal save failed:", sig.error.message);
+      return NextResponse.json({ error: "database error" }, { status: 503 });
+    }
+    out.signalId = sig.data.id;
+    out.linkedLead = !!lead.data;
+  }
+
+  if (parsed.kind === "update" && parsed.update) {
+    const u = parsed.update;
+    let signal: { id: number; tp_reached: number } | null = null;
+    if (replyTo !== null) {
+      const target = await admin.from("room_messages").select("id").eq("dest_message_id", replyTo).maybeSingle();
+      if (target.data) {
+        const s = await admin.from("room_signals").select("id, tp_reached").eq("message_id", target.data.id).maybeSingle();
+        if (s.data) signal = s.data;
+      }
+    }
+    if (!signal) {
+      // senza risposta (o risposta a un messaggio che non e' un segnale): l'ultimo segnale aperto dello stesso canale, e dello stesso strumento se lo dice
+      const since = new Date(when.getTime() - FALLBACK_WINDOW_MS).toISOString();
+      let q = admin.from("room_signals").select("id, tp_reached, room_messages!room_signals_message_id_fkey!inner(source_title)").in("status", ["open", "tp", "breakeven"]).gte("opened_at", since).lte("opened_at", when.toISOString()).eq("room_messages.source_title", source);
+      if (parsed.symbol) q = q.eq("symbol", parsed.symbol);
+      const s = await q.order("opened_at", { ascending: false }).limit(1).maybeSingle();
+      if (s.data) signal = { id: s.data.id as number, tp_reached: s.data.tp_reached as number };
+    }
+    const upd = await admin.from("room_updates").upsert(
+      { message_id: messageId, signal_id: signal?.id ?? null, update_type: u.type, tp_indexes: u.tpIndexes, pips: u.pips, prices: u.prices, partial: u.partial, manual: u.manual, at_entry: u.atEntry, also_breakeven: u.alsoBreakeven, late: u.late, is_test: isTest },
+      { onConflict: "message_id" }
+    );
+    if (upd.error) {
+      console.error("rooms ingest: update save failed:", upd.error.message);
+      return NextResponse.json({ error: "database error" }, { status: 503 });
+    }
+    if (signal && !u.late) {
+      const st = statusAfter(parsed, signal.tp_reached);
+      await admin.from("room_signals").update({ status: st.status, tp_reached: st.tpReached, last_update_at: when.toISOString() }).eq("id", signal.id);
+    }
+    out.signalId = signal?.id ?? null;
+    out.linked = !!signal;
+  }
+
+  return NextResponse.json(out);
+}
