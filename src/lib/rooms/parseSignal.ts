@@ -1,14 +1,29 @@
 // Lettore dei messaggi dei canali sorgente: trasforma il testo (o la didascalia di una foto) in un segnale strutturato.
 // Il sito riceve TUTTI i messaggi grezzi dal bot sul VPS e qui decide cosa mostrare:
 //   signal   segnale completo (direzione + strumento + stop e/o take profit)
-//   lead     avviso breve senza livelli ("Sell XAUUSD Now", "SELL NOW 3991"): non si mostra da solo
+//   lead     avviso primario breve, senza livelli ("Sell XAUUSD Now", "SELL NOW 3991"): il trader lo manda PRIMA del segnale
+//            completo; si mostra come notifica a se' ("XAUUSD SELL NOW")
+//   update   aggiornamento di un segnale gia' aperto (TP preso, stop a pareggio, chiusura...). Nei canali e' una RISPOSTA al
+//            messaggio del segnale: il legame col segnale si fa con l'ID del messaggio a cui risponde, non qui
 //   comment  tutto il resto (commenti, saluti, link): non si mostra
-// I formati riconosciuti vengono dagli screenshot dei 4 canali sorgente (novembre 2026). Gli AGGIORNAMENTI dei segnali
-// (TP preso, stop a pareggio, chiuso) non sono ancora gestiti: servono messaggi veri, per ora finiscono tra i "comment".
+// I formati riconosciuti vengono dagli screenshot dei canali sorgente (novembre 2026).
 
 export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop" | "unspecified";
-export type Kind = "signal" | "lead" | "comment";
+export type Kind = "signal" | "lead" | "update" | "comment";
+
+export type UpdateType = "tp_hit" | "final_target" | "breakeven" | "close" | "stop_hit" | "progress";
+export interface UpdateInfo {
+  type: UpdateType;
+  tpIndexes: number[]; // quali TP risultano presi (1, 2, 3...)
+  prices: { price: number; pips: number | null }[]; // formato "3895 120pips"
+  pips: number | null; // pips dichiarati dal trader (non verificati)
+  partial: boolean; // chiusura parziale
+  manual: boolean; // "close this trade manually"
+  atEntry: boolean; // chiusa all'entrata (a pareggio)
+  alsoBreakeven: boolean; // oltre al resto, sposta lo stop a pareggio
+  late: boolean; // "se qualcuno e' ancora dentro"
+}
 
 export interface ParsedMessage {
   kind: Kind;
@@ -23,6 +38,7 @@ export interface ParsedMessage {
   tags: string[]; // es. ["risky"]
   consistent: boolean | null; // livelli coerenti con la direzione? null se non verificabile
   notes: string[]; // anomalie trovate (da mostrare nel pannello di controllo, non agli utenti)
+  update: UpdateInfo | null;
 }
 
 const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
@@ -53,6 +69,36 @@ function findSymbol(text: string): string | null {
   return null;
 }
 
+function parseUpdate(text: string): UpdateInfo | null {
+  const low = text.toLowerCase();
+  const tpIndexes = [...new Set([...low.matchAll(/\btp[\s-]*([1-9])\b/g)].map((m) => parseInt(m[1], 10)))].sort();
+  const hitWord = /\b(hit|smashed|done|reached|raggiunto|preso|taken)\b/.test(low);
+  const prices: UpdateInfo["prices"] = [];
+  for (const line of text.split("\n")) {
+    const m = line.trim().match(new RegExp(String.raw`^${NUM}\s+${NUM}\s*pips?\b`, "i"));
+    if (m) prices.push({ price: toNum(m[1]), pips: toNum(m[2]) });
+  }
+  const pipsM = text.match(new RegExp(String.raw`([+-]?\d+(?:[.,]\d+)?)\s*pips?\b`, "i"));
+  const stopHit = /\b(stopped\s*out|stop\s*loss\s*hit|sl\s*hit|hit\s*sl|stop\s*hit|stoppato)\b/.test(low);
+  const finalTarget = /\bfinal\s*target\b|\ball\s*targets?\b/.test(low);
+  const breakeven = /break[\s-]*even|\bsl\s*be\b|\bset\s*be\b|\bsl\s*to\s*be\b|pareggio/.test(low);
+  const closeWord = /\bclose\b[^\n]{0,30}\b(trade|partial|manually|position|now)\b|\bclosed\b|\bchiud\w+/.test(low);
+  const hasTp = tpIndexes.length > 0 && hitWord;
+  if (!(stopHit || finalTarget || breakeven || closeWord || hasTp || prices.length || (pipsM && text.length < 60))) return null;
+  const info: UpdateInfo = {
+    type: closeWord ? "close" : stopHit ? "stop_hit" : breakeven ? "breakeven" : finalTarget ? "final_target" : hasTp ? "tp_hit" : "progress",
+    tpIndexes: hasTp || closeWord ? tpIndexes : [],
+    prices,
+    pips: pipsM ? toNum(pipsM[1]) : null,
+    partial: /\bpartial/.test(low),
+    manual: /\bmanual/.test(low),
+    atEntry: /\bat\s*entry\b|\ba\s*pareggio\b/.test(low),
+    alsoBreakeven: breakeven && closeWord,
+    late: /still\s*holding|ancora\s*dentro/.test(low),
+  };
+  return info;
+}
+
 export function parseMessage(raw: string): ParsedMessage {
   // pulizia: via link, emoji e simboli decorativi; spazi normali
   const text = raw
@@ -62,7 +108,7 @@ export function parseMessage(raw: string): ParsedMessage {
     .replace(/[ \t]+/g, " ")
     .trim();
 
-  const out: ParsedMessage = { kind: "comment", symbol: null, side: null, orderType: "unspecified", entryLow: null, entryHigh: null, stopLoss: null, takeProfits: [], declaredRR: null, tags: [], consistent: null, notes: [] };
+  const out: ParsedMessage = { kind: "comment", symbol: null, side: null, orderType: "unspecified", entryLow: null, entryHigh: null, stopLoss: null, takeProfits: [], declaredRR: null, tags: [], consistent: null, notes: [], update: null };
   if (!text) return out;
 
   const sideM = text.match(/\b(buy|sell)\b/i);
@@ -112,7 +158,11 @@ export function parseMessage(raw: string): ParsedMessage {
   // classificazione
   const hasLevels = out.stopLoss !== null || out.takeProfits.length > 0;
   if (out.side && hasLevels && (out.entryLow !== null || out.orderType === "market")) out.kind = "signal";
-  else if (out.side && (out.symbol || out.entryLow !== null || out.orderType === "market") && text.length < 80) out.kind = "lead";
+  else {
+    const upd = parseUpdate(text);
+    if (upd) { out.kind = "update"; out.update = upd; }
+    else if (out.side && (out.symbol || out.entryLow !== null || out.orderType === "market") && text.length < 80) out.kind = "lead";
+  }
 
   // controllo di coerenza dei livelli
   if (out.kind === "signal" && out.entryLow !== null) {
