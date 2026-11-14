@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ArrowLeft, Check, Radio, ShieldCheck, X } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
-import { LEVELS } from "@/lib/rooms/access";
+import { LEVELS, euro } from "@/lib/rooms/access";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
 
 export const metadata: Metadata = { title: "Pannello di gestione", robots: { index: false, follow: false } };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Pannello di gestione", robots: { ind
 // finche' non e' collegato al login e al database veri (con controllo del ruolo amministratore).
 const REQUESTS = [
   { user: "marco_t", broker: "Vantage", account: "•••• 4821", deposit: 1200, level: 3, when: "oggi · 09:14" },
-  { user: "giulia.fx", broker: "PU Prime", account: "•••• 7730", deposit: 520, level: 2, when: "oggi · 07:51" },
+  { user: "giulia.fx", broker: "PU Prime", account: "•••• 7730", deposit: 640, level: 2, when: "oggi · 07:51" },
   { user: "luca88", broker: "StarTrader", account: "•••• 1096", deposit: 310, level: 1, when: "ieri · 21:03" },
   { user: "sara_trading", broker: "Ultima Markets", account: "•••• 5542", deposit: 180, level: 0, when: "ieri · 18:40" },
 ];
@@ -62,7 +62,7 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
                     <td className="p-4 font-semibold">@{r.user}</td>
                     <td className="p-4">{r.broker}</td>
                     <td className="p-4 font-mono">{r.account}</td>
-                    <td className="p-4 font-mono">{r.deposit.toLocaleString("it-IT")} $</td>
+                    <td className="p-4 font-mono">{euro(r.deposit)}</td>
                     <td className="p-4">{r.level === 0 ? <span className="text-warning">sotto soglia</span> : <span className="font-semibold text-accent">Livello {r.level}</span>}</td>
                     <td className="p-4 text-muted">{r.when}</td>
                     <td className="p-4">
@@ -85,7 +85,7 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
               {ROOM_IDS.map((id) => (
                 <li key={id} className="flex items-center justify-between gap-3">
                   <span className="font-medium">{ROOM_NAMES[id]}</span>
-                  {id === "indices" ? <span className="eyebrow text-muted">non attiva</span> : <span className="flex items-center gap-1.5 text-xs text-muted"><span className="live-dot h-2 w-2 rounded-full bg-accent" /> ultimo messaggio {id === "gold" ? "4 minuti fa" : id === "scalping" ? "37 minuti fa" : "2 ore fa"}</span>}
+                  {<span className="flex items-center gap-1.5 text-xs text-muted"><span className="live-dot h-2 w-2 rounded-full bg-accent" /> ultimo messaggio {id === "smc" ? "4 minuti fa" : id === "levels" ? "37 minuti fa" : "2 ore fa"}</span>}
                 </li>
               ))}
             </ul>
@@ -95,8 +95,8 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
             <ul className="space-y-3 text-sm">
               {LEVELS.slice(1).map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-3">
-                  <span>Livello {l.id} · {l.rooms.map((r) => ROOM_NAMES[r].replace("ANDREA PLUDA ", "")).join(", ")}</span>
-                  <span className="font-mono font-bold">{l.deposit.toLocaleString("it-IT")} $</span>
+                  <span>Livello {l.id} · {l.rooms.map((r) => ROOM_NAMES[r].replace("ANDREA PLUDA ", "").replace("XAU ", "")).join(", ")}</span>
+                  <span className="font-mono font-bold">{euro(l.deposit)}</span>
                 </li>
               ))}
             </ul>

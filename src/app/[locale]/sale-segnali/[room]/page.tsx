@@ -5,8 +5,8 @@ import { ArrowLeft, Bell, Lock, Unlock } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
-import { depositFor } from "@/lib/rooms/access";
-import { DEMO_SIGNALS, ROOM_META } from "@/data/rooms";
+import { depositFor, euro } from "@/lib/rooms/access";
+import { ROOM_META, demoFor } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
 
 export function generateStaticParams() {
@@ -30,7 +30,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const m = ROOM_META[id];
   const unlocked = stato === "sbloccato" && m.active;
-  const signals = m.active ? DEMO_SIGNALS.map((s) => ({ ...s, room: id })) : [];
+  const signals = m.active ? demoFor(id) : [];
   const visible = unlocked ? signals : signals.slice(0, 1);
 
   return (
@@ -73,7 +73,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
                   <div className="card max-w-sm p-6 text-center shadow-xl">
                     <Lock size={22} className="mx-auto mb-2 text-accent-2" />
                     <p className="font-semibold">{t("Sblocca la sala", "Unlock the room")}</p>
-                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${depositFor(id).toLocaleString("it-IT")} $ sul conto uno dei broker partner.`, `With a $${depositFor(id).toLocaleString("en-US")} deposit in your one of the partner brokers account.`)}</p>
+                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul conto uno dei broker partner.`, `With a ${euro(depositFor(id), "en")} deposit in your one of the partner brokers account.`)}</p>
                     <Link href={path("profilo", locale)} className="mt-4 block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">
                       {t("Come sbloccare", "How to unlock")}
                     </Link>

@@ -4,7 +4,7 @@ import { BadgeCheck, Bell, BookOpen, ChevronRight, Gamepad2, Link2, Lock, Shield
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
-import { canEnter, depositFor, type LevelId } from "@/lib/rooms/access";
+import { canEnter, depositFor, euro, type LevelId } from "@/lib/rooms/access";
 import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, TOOLS_PREVIEW } from "@/data/rooms";
 import LevelLadder from "@/components/rooms/LevelLadder";
@@ -28,10 +28,10 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const BROKER_LIST = BROKERS.map((b) => ({ name: b.name, url: b.envUrl || path("broker-partner", locale) }));
 
   const INBOX = [
-    { kind: "lead", title: "XAUUSD SELL NOW", room: ROOM_NAMES.gold, when: t("4 min fa", "4 min ago") },
-    { kind: "signal", title: t("XAUUSD SELL · entrata 3 982–3 986 · stop 3 996", "XAUUSD SELL · entry 3,982–3,986 · stop 3,996"), room: ROOM_NAMES.gold, when: t("3 min fa", "3 min ago") },
-    { kind: "update", title: t("TP 2 preso · stop a pareggio", "TP 2 hit · stop to breakeven"), room: ROOM_NAMES.gold, when: t("ieri · 17:20", "yesterday · 17:20") },
-    { kind: "update", title: t("Stop colpito", "Stopped out"), room: ROOM_NAMES.gold, when: t("2 giorni fa", "2 days ago") },
+    { kind: "lead", title: "XAUUSD SELL NOW", room: ROOM_NAMES.smc, when: t("4 min fa", "4 min ago") },
+    { kind: "signal", title: t("XAUUSD SELL · entrata 3 982–3 986 · stop 3 996", "XAUUSD SELL · entry 3,982–3,986 · stop 3,996"), room: ROOM_NAMES.smc, when: t("3 min fa", "3 min ago") },
+    { kind: "update", title: t("TP 2 preso · stop a pareggio", "TP 2 hit · stop to breakeven"), room: ROOM_NAMES.smc, when: t("ieri · 17:20", "yesterday · 17:20") },
+    { kind: "update", title: t("Stop colpito", "Stopped out"), room: ROOM_NAMES.smc, when: t("2 giorni fa", "2 days ago") },
   ];
   const kindStyle: Record<string, string> = { lead: "bg-accent-2/15 text-accent-2", signal: "bg-brand/15 text-brand", update: "bg-accent/15 text-accent" };
   const kindLabel: Record<string, string> = { lead: t("Avviso", "Alert"), signal: t("Segnale", "Signal"), update: t("Aggiornamento", "Update") };
@@ -83,7 +83,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                   )}
                 </p>
                 <ol className="mt-5 space-y-3 text-sm">
-                  {[t("Scegli un broker partner e apri il conto", "Pick a partner broker and open an account"), t("Deposita: 300 $ per Gold, 500 $ per Scalping, 1.000 $ per tutto", "Deposit: $300 for Gold, $500 for Scalping, $1,000 for everything"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
+                  {[t("Scegli un broker partner e apri il conto", "Pick a partner broker and open an account"), t("Deposita: 300 € per Forex, 600 € per aggiungere Smart Money, 1.000 € per tutte e tre", "Deposit: €300 for Forex, €600 to add Smart Money, €1,000 for all three"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
                     <li key={s} className="flex items-center gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{i + 1}</span>{s}</li>
                   ))}
                 </ol>
@@ -124,7 +124,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
 
         <section>
           <h2 className="mb-4 text-2xl font-extrabold tracking-tight">{t("Le tue sale", "Your rooms")}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-3">
             {ROOM_IDS.map((id) => {
               const open = canEnter(level, id);
               return (
@@ -132,7 +132,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${open ? "bg-accent/15 text-accent" : "bg-surface-2 text-gold"}`}>{open ? <ChevronRight size={17} /> : <Lock size={16} />}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold">{ROOM_NAMES[id]}</span>
-                    <span className="text-xs text-muted">{open ? t("Aperta", "Open") : `${t("da", "from")} ${depositFor(id).toLocaleString("it-IT")} $`}</span>
+                    <span className="text-xs text-muted">{open ? t("Aperta", "Open") : `${t("da", "from")} ${euro(depositFor(id), locale)}`}</span>
                   </span>
                 </Link>
               );

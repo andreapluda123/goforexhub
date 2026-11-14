@@ -1,18 +1,22 @@
 import type { RoomId } from "./config";
 
 // Livelli di accesso: si sbloccano con il deposito presso il broker partner (cumulativi).
-// Cifre decise il 2026-11-14: 300 $ Gold, 500 $ + Gold Scalping, 1.000 $ tutto.
+// Cifre decise il 2026-11-14: 300 EUR Forex, 600 EUR + XAU Smart Money, 1.000 EUR tutte e tre le sale.
 export type LevelId = 0 | 1 | 2 | 3;
 
 export const LEVELS: { id: LevelId; deposit: number; rooms: RoomId[] }[] = [
   { id: 0, deposit: 0, rooms: [] },
-  { id: 1, deposit: 300, rooms: ["gold"] },
-  { id: 2, deposit: 500, rooms: ["gold", "scalping"] },
-  { id: 3, deposit: 1000, rooms: ["gold", "scalping", "forex", "indices"] },
+  { id: 1, deposit: 300, rooms: ["forex"] },
+  { id: 2, deposit: 600, rooms: ["forex", "smc"] },
+  { id: 3, deposit: 1000, rooms: ["forex", "smc", "levels"] },
 ];
 
 // Livello minimo richiesto da ciascuna sala.
-export const ROOM_LEVEL: Record<RoomId, LevelId> = { gold: 1, scalping: 2, forex: 3, indices: 3 };
+export const ROOM_LEVEL: Record<RoomId, LevelId> = { forex: 1, smc: 2, levels: 3 };
 
 export const depositFor = (room: RoomId): number => LEVELS[ROOM_LEVEL[room]].deposit;
 export const canEnter = (level: LevelId, room: RoomId): boolean => level >= ROOM_LEVEL[room];
+
+// "300 €" in italiano, "EUR 300" non serve: in inglese "€300".
+export const euro = (n: number, locale: "it" | "en" = "it"): string =>
+  locale === "it" ? `${n.toLocaleString("it-IT")} €` : `€${n.toLocaleString("en-US")}`;

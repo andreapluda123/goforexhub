@@ -5,49 +5,38 @@ type Bi = Record<Locale, string>;
 
 // Descrizione delle sale. I nomi dei canali sorgente non compaiono mai qui.
 export const ROOM_META: Record<RoomId, { slug: RoomId; tagline: Bi; description: Bi; instruments: string; style: Bi; active: boolean }> = {
-  gold: {
-    slug: "gold",
-    tagline: { it: "L'oro (XAUUSD), segnale per segnale", en: "Gold (XAUUSD), signal by signal" },
-    description: {
-      it: "Segnali sull'oro con entrata, take profit e stop, avvisi di apertura e aggiornamenti fino alla chiusura. Operazioni di medio periodo, con ordini a mercato e limit.",
-      en: "Gold signals with entry, take profits and stop, opening alerts and updates until the close. Medium-term trades, market and limit orders.",
-    },
-    instruments: "XAUUSD",
-    style: { it: "Intraday e swing breve", en: "Intraday and short swing" },
-    active: true,
-  },
-  scalping: {
-    slug: "scalping",
-    tagline: { it: "Operazioni rapide sull'oro", en: "Fast gold trades" },
-    description: {
-      it: "Segnali veloci sull'oro, con stop corti e take profit ravvicinati. Richiede di poter agire in fretta: le notifiche arrivano subito sul telefono.",
-      en: "Fast gold signals with tight stops and close take profits. You need to act quickly: alerts reach your phone right away.",
-    },
-    instruments: "XAUUSD",
-    style: { it: "Scalping, entrata e uscita rapide", en: "Scalping, quick in and out" },
-    active: true,
-  },
   forex: {
     slug: "forex",
     tagline: { it: "Le principali coppie di valute", en: "The major currency pairs" },
     description: {
-      it: "Segnali sulle coppie di valute con entrata, stop e due take profit. Operazioni più lente, adatte a chi non può stare davanti al grafico.",
-      en: "Currency pair signals with entry, stop and two take profits. Slower trades, suited to people who can't watch the chart all day.",
+      it: "Segnali sulle coppie di valute con entrata, stop e take profit, avvisi di apertura e aggiornamenti fino alla chiusura. Operazioni più lente, adatte a chi non può stare davanti al grafico.",
+      en: "Currency pair signals with entry, stop and take profits, opening alerts and updates until the close. Slower trades, suited to people who can't watch the chart all day.",
     },
     instruments: "GBPCHF · NZDCHF · EURUSD …",
     style: { it: "Swing, da ore a giorni", en: "Swing, hours to days" },
     active: true,
   },
-  indices: {
-    slug: "indices",
-    tagline: { it: "Indici azionari", en: "Stock indices" },
+  smc: {
+    slug: "smc",
+    tagline: { it: "L'oro letto con lo Smart Money", en: "Gold read through Smart Money" },
     description: {
-      it: "Segnali su NAS100, US30 e altri indici. In arrivo.",
-      en: "Signals on NAS100, US30 and other indices. Coming soon.",
+      it: "Segnali sull'oro (XAUUSD) con un approccio Smart Money: entrata, stop e take profit, avvisi di apertura e aggiornamenti fino alla chiusura. Richiede di poter agire in tempi rapidi.",
+      en: "Gold (XAUUSD) signals with a Smart Money approach: entry, stop and take profits, opening alerts and updates until the close. You need to be able to act quickly.",
     },
-    instruments: "NAS100 · US30 · GER40",
+    instruments: "XAUUSD",
     style: { it: "Intraday", en: "Intraday" },
-    active: false,
+    active: true,
+  },
+  levels: {
+    slug: "levels",
+    tagline: { it: "L'oro sui livelli di prezzo", en: "Gold on price levels" },
+    description: {
+      it: "Segnali sull'oro (XAUUSD) con ordini limit su una zona di entrata, stop e più take profit, avvisi di apertura e aggiornamenti fino alla chiusura.",
+      en: "Gold (XAUUSD) signals with limit orders on an entry zone, stop and multiple take profits, opening alerts and updates until the close.",
+    },
+    instruments: "XAUUSD",
+    style: { it: "Intraday e swing breve", en: "Intraday and short swing" },
+    active: true,
   },
 };
 
@@ -72,12 +61,12 @@ export type DemoSignal = {
 
 export const DEMO_SIGNALS: DemoSignal[] = [
   {
-    id: 4, room: "gold", symbol: "XAUUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
+    id: 4, room: "smc", symbol: "XAUUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
     entry: "3 982 – 3 986", stop: "3 996", tps: ["3 970", "3 958", "3 940"], status: "open", tpReached: 0, rr: "1:4",
     when: { it: "Oggi · 09:42", en: "Today · 09:42" }, lead: true, updates: [],
   },
   {
-    id: 3, room: "gold", symbol: "XAUUSD", side: "buy", orderType: { it: "Buy a mercato", en: "Buy at market" },
+    id: 3, room: "smc", symbol: "XAUUSD", side: "buy", orderType: { it: "Buy a mercato", en: "Buy at market" },
     entry: "3 931", stop: "3 921", tps: ["3 944", "3 958", "3 975"], status: "tp", tpReached: 2, rr: "1:4",
     when: { it: "Ieri · 15:08", en: "Yesterday · 15:08" }, lead: true,
     updates: [
@@ -86,13 +75,13 @@ export const DEMO_SIGNALS: DemoSignal[] = [
     ],
   },
   {
-    id: 2, room: "gold", symbol: "XAUUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
+    id: 2, room: "smc", symbol: "XAUUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
     entry: "3 905 – 3 909", stop: "3 919", tps: ["3 893", "3 880"], status: "stopped", tpReached: 0, rr: "1:2",
     when: { it: "2 giorni fa · 10:15", en: "2 days ago · 10:15" },
     updates: [{ text: { it: "Stop colpito", en: "Stopped out" }, when: { it: "2 giorni fa · 11:02", en: "2 days ago · 11:02" }, kind: "stop" }],
   },
   {
-    id: 1, room: "gold", symbol: "XAUUSD", side: "buy", orderType: { it: "Buy limit", en: "Buy limit" },
+    id: 1, room: "smc", symbol: "XAUUSD", side: "buy", orderType: { it: "Buy limit", en: "Buy limit" },
     entry: "3 884", stop: "3 874", tps: ["3 898", "3 912", "3 930"], status: "target", tpReached: 3, rr: "1:4",
     when: { it: "3 giorni fa · 08:30", en: "3 days ago · 08:30" },
     updates: [
@@ -101,6 +90,29 @@ export const DEMO_SIGNALS: DemoSignal[] = [
     ],
   },
 ];
+
+export const DEMO_FOREX: DemoSignal[] = [
+  {
+    id: 12, room: "forex", symbol: "GBPCHF", side: "sell", orderType: { it: "Sell a mercato", en: "Sell at market" },
+    entry: "1,1285", stop: "1,1340", tps: ["1,1225", "1,1170"], status: "open", tpReached: 0, rr: "1:2",
+    when: { it: "Oggi · 08:55", en: "Today · 08:55" }, lead: true, updates: [],
+  },
+  {
+    id: 11, room: "forex", symbol: "NZDCHF", side: "buy", orderType: { it: "Buy limit", en: "Buy limit" },
+    entry: "0,4810", stop: "0,4770", tps: ["0,4850", "0,4900"], status: "tp", tpReached: 1, rr: "1:2",
+    when: { it: "Ieri · 11:20", en: "Yesterday · 11:20" },
+    updates: [{ text: { it: "TP 1 preso · stop a pareggio", en: "TP 1 hit · stop to breakeven" }, when: { it: "Ieri · 16:05", en: "Yesterday · 16:05" }, kind: "tp" }],
+  },
+  {
+    id: 10, room: "forex", symbol: "EURUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
+    entry: "1,0925", stop: "1,0965", tps: ["1,0880", "1,0840"], status: "stopped", tpReached: 0, rr: "1:2",
+    when: { it: "3 giorni fa · 14:10", en: "3 days ago · 14:10" },
+    updates: [{ text: { it: "Stop colpito", en: "Stopped out" }, when: { it: "3 giorni fa · 19:44", en: "3 days ago · 19:44" }, kind: "stop" }],
+  },
+];
+
+// Segnali di esempio per sala: Forex ha coppie di valute, le due sale sull'oro hanno XAUUSD.
+export const demoFor = (room: RoomId): DemoSignal[] => (room === "forex" ? DEMO_FOREX : DEMO_SIGNALS.map((s) => ({ ...s, room })));
 
 export const STATUS_LABEL: Record<DemoStatus, Bi> = {
   open: { it: "Aperto", en: "Open" },
@@ -117,7 +129,7 @@ export type AcademySection = {
   text: Bi;
   lessons: number;
   videos: number;
-  level: 0 | 1 | 3;
+  level: 0 | 1 | 2 | 3;
   status: "ready" | "building";
   course?: "beginner" | "ict";
 };
@@ -156,7 +168,7 @@ export const ACADEMY_SECTIONS: AcademySection[] = [
   {
     n: "VII", title: { it: "L'oro in profondità", en: "Gold in depth" },
     text: { it: "Come si muove XAUUSD: sessioni, notizie che lo spostano, volatilità, errori tipici, scalping sull'oro.", en: "How XAUUSD moves: sessions, news that move it, volatility, typical mistakes, gold scalping." },
-    lessons: 9, videos: 8, level: 1, status: "building",
+    lessons: 9, videos: 8, level: 2, status: "building",
   },
   {
     n: "VIII", title: { it: "Zona premium", en: "Premium zone" },

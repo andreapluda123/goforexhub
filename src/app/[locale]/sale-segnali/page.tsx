@@ -4,7 +4,7 @@ import { ArrowRight, Bell, Lock, MessageSquareOff, Smartphone, Zap } from "lucid
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
-import { depositFor } from "@/lib/rooms/access";
+import { depositFor, euro } from "@/lib/rooms/access";
 import { DEMO_SIGNALS, ROOM_META } from "@/data/rooms";
 import LevelLadder from "@/components/rooms/LevelLadder";
 import SignalCard from "@/components/rooms/SignalCard";
@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   return {
-    title: locale === "it" ? "Sale segnali: oro, scalping e forex" : "Signal rooms: gold, scalping and forex",
+    title: locale === "it" ? "Sale segnali: forex e oro" : "Signal rooms: forex and gold",
     description:
       locale === "it"
         ? "Segnali di trading con entrata, take profit e stop, avvisi di apertura e aggiornamenti in tempo reale, direttamente sul telefono."
@@ -63,7 +63,7 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-12">
         <section>
           <h2 className="mb-5 text-2xl font-bold tracking-tight">{t("Le sale", "The rooms")}</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
             {ROOM_IDS.map((id: RoomId) => {
               const m = ROOM_META[id];
               return (
@@ -76,7 +76,7 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
                   <p className="mt-1 text-sm text-muted">{m.tagline[locale]}</p>
                   <p className="mt-3 text-xs text-muted">{m.style[locale]}</p>
                   <div className="mt-auto flex items-center justify-between pt-4 text-sm">
-                    <span className="font-semibold">{t("da", "from")} {depositFor(id).toLocaleString("it-IT")} $</span>
+                    <span className="font-semibold">{t("da", "from")} {euro(depositFor(id), locale)}</span>
                     <ArrowRight size={15} className="text-accent-2 transition group-hover:translate-x-0.5" />
                   </div>
                 </Link>

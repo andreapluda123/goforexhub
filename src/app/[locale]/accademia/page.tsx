@@ -5,7 +5,7 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ACADEMY_SECTIONS } from "@/data/rooms";
 import { coursePath } from "@/data/course";
-import { LEVELS } from "@/lib/rooms/access";
+import { LEVELS, euro } from "@/lib/rooms/access";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -64,7 +64,7 @@ export default async function AcademyPage({ params }: { params: Promise<{ locale
                   {s.level === 0 ? (
                     <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">{t("GRATIS", "FREE")}</span>
                   ) : (
-                    <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted"><Lock size={10} /> {t("da", "from")} {LEVELS[s.level].deposit.toLocaleString("it-IT")} $</span>
+                    <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted"><Lock size={10} /> {t("da", "from")} {euro(LEVELS[s.level].deposit, locale)}</span>
                   )}
                   {s.status === "building" && <span className="flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning"><Wrench size={10} /> {t("In costruzione", "In the works")}</span>}
                 </div>

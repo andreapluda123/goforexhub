@@ -14,8 +14,8 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
   {
     q: { it: "Quanto devo depositare per entrare nelle sale?", en: "How much do I need to deposit to enter the rooms?" },
     a: {
-      it: "300 $ per la sala Gold, 500 $ per aggiungere Gold Scalping, 1.000 $ per sbloccare tutto. I livelli sono cumulativi. Non è un pagamento a noi: è il saldo sul tuo conto presso il broker.",
-      en: "$300 for the Gold room, $500 to add Gold Scalping, $1,000 to unlock everything. Levels are cumulative. It is not a payment to us: it is the balance in your own broker account.",
+      it: "300 € per la sala Forex, 600 € per aggiungere XAU Smart Money, 1.000 € per avere tutte e tre le sale. Vale anche l'equivalente nella valuta del tuo conto. I livelli sono cumulativi. Non è un pagamento a noi: è il saldo sul tuo conto presso il broker, e non è un invito a depositare di più: versa solo ciò che puoi permetterti di perdere.",
+      en: "€300 for the Forex room, €600 to add XAU Smart Money, €1,000 for all three rooms. The equivalent in your account currency also counts. Levels are cumulative. It is not a payment to us: it is the balance in your own broker account, and it is not an invitation to deposit more: only put in what you can afford to lose.",
     },
   },
   {

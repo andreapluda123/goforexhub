@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, Bell, BookOpen, Check, Landmark, Lock, PlayCircl
 import type { Locale } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
-import { depositFor } from "@/lib/rooms/access";
+import { depositFor, euro } from "@/lib/rooms/access";
 import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, DEMO_SIGNALS, ROOM_META, TOOLS_PREVIEW } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
@@ -155,7 +155,7 @@ export default function HomeIntro({ locale }: { locale: Locale }) {
                       </span>
                       <span className="shrink-0 text-xs">
                         {ROOM_META[id].active ? (
-                          <span className="flex items-center gap-1.5 font-semibold"><Lock size={12} className="text-gold" /> {depositFor(id).toLocaleString("it-IT")} $</span>
+                          <span className="flex items-center gap-1.5 font-semibold"><Lock size={12} className="text-gold" /> {euro(depositFor(id), locale)}</span>
                         ) : (
                           <span className="font-semibold text-warning">{t("IN ARRIVO", "SOON")}</span>
                         )}
