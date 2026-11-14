@@ -1,38 +1,33 @@
 // Sale segnali e canali sorgente. Il nome dei canali sorgente resta INTERNO: non va mai mostrato agli utenti.
 // Per cambiare quale canale alimenta quale sala basta modificare SOURCE_RULES (poi deploy).
+// Decisione del 2026-11-14: tre sale. Gli indici e "VIP Domination" per ora non sono assegnati a nessuna sala.
 
-export type RoomId = "gold" | "forex" | "scalping" | "indices";
-export const ROOM_IDS: RoomId[] = ["gold", "forex", "scalping", "indices"];
+export type RoomId = "forex" | "smc" | "levels";
+export const ROOM_IDS: RoomId[] = ["forex", "smc", "levels"];
 
-// Sale attive adesso (gli indici si aggiungono quando ci sono i segnali).
-export const ACTIVE_ROOMS: RoomId[] = ["gold", "forex", "scalping"];
+// Sale attive adesso.
+export const ACTIVE_ROOMS: RoomId[] = ["forex", "smc", "levels"];
 
 export const ROOM_NAMES: Record<RoomId, string> = {
-  gold: "ANDREA PLUDA GOLD",
   forex: "ANDREA PLUDA FOREX",
-  scalping: "ANDREA PLUDA GOLD SCALPING",
-  indices: "ANDREA PLUDA INDICI",
+  smc: "ANDREA PLUDA XAU SMART MONEY",
+  levels: "ANDREA PLUDA XAU LEVELS",
 };
 
 // Regole in ordine: la prima che corrisponde (parte del nome del canale, senza distinguere maiuscole) decide la sala.
 const SOURCE_RULES: { match: string; room: RoomId }[] = [
   { match: "easy long term", room: "forex" },
-  { match: "dan golden circle", room: "gold" },
-  { match: "dan elite", room: "gold" },
-  { match: "domination", room: "scalping" },
+  { match: "dan golden circle", room: "levels" },
+  { match: "dan elite", room: "smc" },
 ];
 
 const FOREX_QUOTES = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "AUD", "NZD", "CAD"]);
-const INDEX_SYMBOLS = new Set(["NAS100", "US30", "SPX500", "GER40", "UK100", "JPN225"]);
 
-// Sala di un messaggio: prima per canale sorgente; se il canale non e' noto, per tipo di strumento.
+// Sala di un messaggio: prima per canale sorgente. Se il canale non e' noto, solo le coppie di valute vanno in Forex;
+// l'oro da un canale sconosciuto resta senza sala (non si sa se e' Smart Money o Levels).
 export function roomFor(sourceTitle: string, symbol: string | null): RoomId | null {
   const t = sourceTitle.toLowerCase();
   for (const r of SOURCE_RULES) if (t.includes(r.match)) return r.room;
-  if (symbol) {
-    if (symbol === "XAUUSD") return "gold";
-    if (INDEX_SYMBOLS.has(symbol)) return "indices";
-    if (symbol.length === 6 && FOREX_QUOTES.has(symbol.slice(0, 3)) && FOREX_QUOTES.has(symbol.slice(3))) return "forex";
-  }
+  if (symbol && symbol.length === 6 && FOREX_QUOTES.has(symbol.slice(0, 3)) && FOREX_QUOTES.has(symbol.slice(3))) return "forex";
   return null;
 }
