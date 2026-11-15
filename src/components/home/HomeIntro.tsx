@@ -4,7 +4,6 @@ import { ArrowDown, ArrowRight, BellRing, BookOpen, Calculator, Check, Plus, Sen
 import type { Locale } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { ROOM_IDS } from "@/lib/rooms/config";
-import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, DEMO_SIGNALS, TOOLS_PREVIEW } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
 import { FAQ_HOME } from "@/data/faq";
@@ -36,8 +35,6 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
   const tg = external ? ({ target: "_blank", rel: "noopener noreferrer" } as const) : {};
   const lessonsOnline = lessonKeys("beginner").length + lessonKeys("ict").length;
   const hours = Math.round((courseTotalMinutes("beginner", locale) + courseTotalMinutes("ict", locale)) / 60);
-  const names = BROKERS.map((b) => b.name);
-  const brokerNames = `${names.slice(0, -1).join(", ")} ${t("o", "or")} ${names[names.length - 1]}`;
 
   const NOTES = phoneNotes(locale);
   const SAMPLE = DEMO_SIGNALS.find((x) => x.id === 4)!;
@@ -46,11 +43,11 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
     { icon: BookOpen, title: t("Accademia completa", "The full academy"), text: t("Lezioni con esempi numerici, video, esercizi e un test a fine sezione. Dalle basi alla lettura del mercato.", "Lessons with worked examples, videos, exercises and a quiz at the end of each section. From the basics to reading the market.") },
     { icon: Calculator, title: t("Strumenti", "Tools"), text: t("Calcolatore del lotto, calendario economico, analisi dei grafici e news, nel tuo fuso orario.", "Position-size calculator, economic calendar, chart analysis and news, in your own time zone.") },
     { icon: Send, title: t("Canale Telegram", "Telegram channel"), text: t("Analisi e contenuti ogni giorno, nel canale. Aperto a tutti, senza conto.", "Analysis and content every day, in the channel. Open to everyone, no account needed.") },
-    { icon: BellRing, title: t("Sale segnali*", "Signal rooms*"), text: t("Avvisi, segnali con entrata, stop e take profit, e ogni aggiornamento. *Serve un conto con un broker partner e un deposito minimo: i soldi restano tuoi.", "Alerts, signals with entry, stop and take profit, and every update. *You need an account with a partner broker and a minimum deposit: the money stays yours.") },
+    { icon: BellRing, title: t("Sale segnali*", "Signal rooms*"), text: t("Avvisi, segnali con entrata, stop e take profit, e ogni aggiornamento. *Serve un conto con il nostro broker partner, Vantage, e un deposito minimo: i soldi restano tuoi.", "Alerts, signals with entry, stop and take profit, and every update. *You need an account with our partner broker, Vantage, and a minimum deposit: the money stays yours.") },
   ];
 
   const FLOW: FlowStep[] = [
-    { icon: "you", link: t("Passo 1", "Step 1"), title: t("Tu scegli", "You choose"), text: t(`Se vuoi operare, apri un conto con un broker partner: ${brokerNames}. Se vuoi solo imparare, non serve alcun conto.`, `If you want to trade, open an account with a partner broker: ${brokerNames}. If you only want to learn, you don't need one.`) },
+    { icon: "you", link: t("Passo 1", "Step 1"), title: t("Tu scegli", "You choose"), text: t("Se vuoi operare, apri un conto con Vantage, il nostro broker partner. Se vuoi solo imparare, non serve alcun conto.", "If you want to trade, open an account with our partner broker, Vantage. If you only want to learn, you don't need one.") },
     { icon: "broker", link: t("Passo 2", "Step 2"), title: t("Il broker ci paga", "The broker pays us"), text: t("Per i clienti che presentiamo, il broker riconosce a GoForexHub una commissione sul volume operato. La paga lui, non tu.", "For the clients we refer, the broker pays GoForexHub a commission on the volume traded. They pay it, not you.") },
     { icon: "us", link: t("Passo 3", "Step 3"), title: t("Noi lo reinvestiamo", "We reinvest it"), text: t("Con quel compenso finanziamo accademia, strumenti, sale segnali e notifiche.", "That income funds the academy, the tools, the signal rooms and the notifications.") },
     { icon: "gift", link: t("Risultato", "The result"), title: t("Per te è gratis", "It's free for you"), text: t("A noi non paghi niente. Le sale si sbloccano con un deposito che resta sul tuo conto.", "You pay us nothing. The rooms unlock with a deposit that stays in your own account.") },
@@ -73,8 +70,8 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">
               {t(
-                "A noi non paghi niente: ci paga il broker partner con cui apri il conto, senza costi in più per te. Qui sotto trovi cosa ricevi e perché te lo diciamo apertamente.",
-                "You pay us nothing: the partner broker you open an account with pays us, at no extra cost to you. Below is what you get, and why we're upfront about how it works."
+                "A noi non paghi niente: ci paga Vantage, il broker partner con cui apri il conto, senza costi in più per te. Qui sotto trovi cosa ricevi e perché te lo diciamo apertamente.",
+                "You pay us nothing: Vantage, the partner broker you open an account with, pays us, at no extra cost to you. Below is what you get, and why we're upfront about how it works."
               )}
             </p>
             <ul className="mt-7 space-y-3 text-[0.95rem]">
@@ -182,7 +179,7 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
               <div className="h-full rounded-3xl border border-gold/40 bg-gold/[0.06] p-7">
                 <p className="eyebrow text-[10px] text-gold">{t("Il conflitto di interessi", "The conflict of interest")}</p>
                 <p className="mt-3 text-xl font-extrabold tracking-tight">{t("Lo diciamo noi, prima che lo chieda tu.", "We say it before you have to ask.")}</p>
-                <p className="mt-3 text-sm leading-relaxed text-muted">{t("Abbiamo un interesse economico a che tu apra un conto con un broker partner. Lo dichiariamo perché hai il diritto di saperlo e di valutare con la tua testa. Per questo l'accademia ti insegna prima a proteggere il capitale.", "We have a financial interest in you opening an account with a partner broker. We tell you because you have a right to know, and to make up your own mind. That's why the academy teaches you how to protect your capital first.")}</p>
+                <p className="mt-3 text-sm leading-relaxed text-muted">{t("Abbiamo un interesse economico a che tu apra un conto con Vantage. Lo dichiariamo perché hai il diritto di saperlo e di valutare con la tua testa. Per questo l'accademia ti insegna prima a proteggere il capitale.", "We have a financial interest in you opening an account with Vantage. We tell you because you have a right to know, and to make up your own mind. That's why the academy teaches you how to protect your capital first.")}</p>
               </div>
             </Reveal>
             <Reveal delay={100}>
@@ -288,7 +285,7 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
                 t("I segnali sono opinioni operative di trader professionisti, non consulenza finanziaria né raccomandazioni personalizzate.", "Signals are professional traders' views on the market, not financial advice or personal recommendations."),
                 t("I risultati passati non garantiscono quelli futuri. Mostriamo gli stop colpiti, non solo i target presi.", "Past results don't guarantee future ones. We show the stops that get hit, not just the targets that get taken."),
                 t("Opera solo con denaro che puoi permetterti di perdere, e chiediti se hai le conoscenze per capire i rischi.", "Only trade with money you can afford to lose, and ask yourself whether you understand the risks."),
-                t("Siamo pagati dai broker partner: abbiamo un interesse economico, e te lo diciamo.", "The partner brokers pay us: we have a financial interest, and we're telling you so."),
+                t("Siamo pagati da Vantage, il nostro broker partner: abbiamo un interesse economico, e te lo diciamo.", "Vantage, our partner broker, pays us: we have a financial interest, and we're telling you so."),
               ].map((x) => (
                 <li key={x} className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />{x}</li>
               ))}
@@ -337,8 +334,8 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
 
       <p className="mx-auto max-w-4xl px-4 py-12 text-center text-xs leading-relaxed text-muted">
         {t(
-          "Avvertenza sui rischi: il trading di CFD e forex con leva comporta un rischio elevato di perdita del capitale e può non essere adatto a tutti. I contenuti hanno scopo educativo e informativo e non costituiscono consulenza in materia di investimenti. GoForexHub è legata da accordi di compenso ai broker partner (Vantage, StarTrader, PU Prime, Ultima Markets) e riceve una remunerazione sui clienti presentati. Le schede e le notifiche mostrate in questa pagina sono esempi grafici, non segnali reali.",
-          "Risk warning: trading leveraged CFDs and forex carries a high level of risk to your capital and may not be suitable for everyone. Our content is for education and information only and is not investment advice. GoForexHub has commission agreements with its partner brokers (Vantage, StarTrader, PU Prime, Ultima Markets) and is paid for the clients it refers. The cards and notifications on this page are design samples, not real signals."
+          "Avvertenza sui rischi: il trading di CFD e forex con leva comporta un rischio elevato di perdita del capitale e può non essere adatto a tutti. I contenuti hanno scopo educativo e informativo e non costituiscono consulenza in materia di investimenti. GoForexHub è legata da un accordo di compenso al broker partner Vantage e riceve una remunerazione sui clienti presentati. Le schede e le notifiche mostrate in questa pagina sono esempi grafici, non segnali reali.",
+          "Risk warning: trading leveraged CFDs and forex carries a high level of risk to your capital and may not be suitable for everyone. Our content is for education and information only and is not investment advice. GoForexHub has a commission agreement with its partner broker, Vantage, and is paid for the clients it refers. The cards and notifications on this page are design samples, not real signals."
         )}
       </p>
     </div>

@@ -79,7 +79,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
                   <div className="card max-w-sm p-6 text-center shadow-xl">
                     <Lock size={22} className="mx-auto mb-2 text-accent-2" />
                     <p className="font-semibold">{t("Sblocca la sala", "Unlock the room")}</p>
-                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul tuo conto presso uno dei broker partner.`, `With a ${euro(depositFor(id), "en")} deposit in your account at one of our partner brokers.`)}</p>
+                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul tuo conto presso Vantage.`, `With a ${euro(depositFor(id), "en")} deposit in your account at Vantage.`)}</p>
                     <Link href={path("profilo", locale)} className="mt-4 block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">
                       {t("Come sbloccare", "How to unlock")}
                     </Link>

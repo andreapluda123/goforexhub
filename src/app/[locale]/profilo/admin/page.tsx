@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "Pannello di gestione", robots: { ind
 // finche' non e' collegato al login e al database veri (con controllo del ruolo amministratore).
 const REQUESTS = [
   { user: "marco_t", broker: "Vantage", account: "•••• 4821", deposit: 1200, level: 3, when: "oggi · 09:14" },
-  { user: "giulia.fx", broker: "PU Prime", account: "•••• 7730", deposit: 640, level: 2, when: "oggi · 07:51" },
-  { user: "luca88", broker: "StarTrader", account: "•••• 1096", deposit: 310, level: 1, when: "ieri · 21:03" },
-  { user: "sara_trading", broker: "Ultima Markets", account: "•••• 5542", deposit: 180, level: 0, when: "ieri · 18:40" },
+  { user: "giulia.fx", broker: "Vantage", account: "•••• 7730", deposit: 640, level: 2, when: "oggi · 07:51" },
+  { user: "luca88", broker: "Vantage", account: "•••• 1096", deposit: 310, level: 1, when: "ieri · 21:03" },
+  { user: "sara_trading", broker: "Vantage", account: "•••• 5542", deposit: 180, level: 0, when: "ieri · 18:40" },
 ];
 
 export default async function AdminPreview({ params }: { params: Promise<{ locale: string }> }) {
@@ -50,7 +50,7 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
 
         <section>
           <h2 className="mb-1 text-2xl font-extrabold tracking-tight">Richieste di sblocco</h2>
-          <p className="mb-4 max-w-2xl text-sm text-muted">L'utente indica broker e numero di conto. Tu controlli il deposito nel portale del broker e approvi: l'accesso si apre al livello corrispondente.</p>
+          <p className="mb-4 max-w-2xl text-sm text-muted">L'utente indica il numero di conto Vantage. Tu controlli il deposito nel portale Vantage e approvi: l'accesso si apre al livello corrispondente.</p>
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="eyebrow text-muted">

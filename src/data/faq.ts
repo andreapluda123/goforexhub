@@ -7,8 +7,8 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
   {
     q: { it: "Davvero gratis? Qual è il trucco?", en: "Is it really free? What's the catch?" },
     a: {
-      it: "Non c'è un trucco, c'è un modello: a noi non paghi nulla. Se apri un conto con un broker partner, il broker riconosce a GoForexHub un compenso sul volume che operi. È con quel compenso che finanziamo accademia, strumenti e sale segnali. Il conflitto di interessi è dichiarato qui sopra.",
-      en: "There's no catch, just a business model. You pay us nothing. If you open an account with one of our partner brokers, the broker pays GoForexHub a commission based on the volume you trade. That income funds the academy, the tools and the signal rooms. We spell out the conflict of interest above.",
+      it: "Non c'è un trucco, c'è un modello: a noi non paghi nulla. Se apri un conto con Vantage, il nostro broker partner, Vantage riconosce a GoForexHub un compenso sul volume che operi. È con quel compenso che finanziamo accademia, strumenti e sale segnali. Il conflitto di interessi è dichiarato qui sopra.",
+      en: "There's no catch, just a business model. You pay us nothing. If you open an account with Vantage, our partner broker, Vantage pays GoForexHub a commission based on the volume you trade. That income funds the academy, the tools and the signal rooms. We spell out the conflict of interest above.",
     },
   },
   {
@@ -35,8 +35,8 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
   {
     q: { it: "Devo per forza aprire un conto?", en: "Do I have to open an account?" },
     a: {
-      it: "No. Accademia, strumenti, news e canale Telegram sono aperti a tutti senza conto. Il conto con un broker partner serve solo per entrare nelle sale segnali.",
-      en: "No. The academy, the tools, the news and the Telegram channel are open to everyone, with no account. You only need one with a partner broker to get into the signal rooms.",
+      it: "No. Accademia, strumenti, news e canale Telegram sono aperti a tutti senza conto. Il conto con Vantage serve solo per entrare nelle sale segnali.",
+      en: "No. The academy, the tools, the news and the Telegram channel are open to everyone, with no account. You only need one with Vantage to get into the signal rooms.",
     },
   },
   {

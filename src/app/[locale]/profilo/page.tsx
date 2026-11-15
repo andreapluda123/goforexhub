@@ -51,9 +51,11 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-full border border-border bg-surface px-3 py-1 font-medium text-muted">{t("Anteprima con dati di esempio", "Preview with sample data")}</span>
-            <Link href={founder ? path("profilo", locale) : `${path("profilo", locale)}?anteprima=fondatore`} className="rounded-full border border-border bg-surface px-3 py-1 font-semibold transition hover:border-accent-2">
+            {process.env.NODE_ENV !== "production" && (
+              <Link href={founder ? path("profilo", locale) : `${path("profilo", locale)}?anteprima=fondatore`} className="rounded-full border border-border bg-surface px-3 py-1 font-semibold transition hover:border-accent-2">
               {founder ? t("Vedi come utente nuovo", "See it as a new user") : t("Vedi come fondatore", "See it as the founder")}
             </Link>
+            )}
             {founder && (
               <Link href={`${path("profilo", locale)}/admin`} className="flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-semibold text-background transition hover:opacity-90"><ShieldCheck size={13} /> {t("Pannello di gestione", "Admin panel")}</Link>
             )}
@@ -94,16 +96,16 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
               <>
                 <p className="text-sm leading-relaxed text-muted">
                   {t(
-                    "Per sbloccare le sale apri un conto con uno dei nostri broker partner, deposita e inserisci qui il numero del conto. Il deposito resta tuo, sul tuo conto: noi vediamo solo il numero. Dopo la verifica l'accesso si apre entro 24 ore.",
-                    "To unlock the rooms, open an account with one of our partner brokers (Vantage, StarTrader, PU Prime or Ultima Markets), make a deposit, and enter your account number here. Your deposit stays yours, in your own account: we only see the number. Once we've checked it, access opens within 24 hours."
+                    "Per sbloccare le sale apri un conto con Vantage, il nostro broker partner, deposita e inserisci qui il numero del conto. Il deposito resta tuo, sul tuo conto: noi vediamo solo il numero. Dopo la verifica l'accesso si apre entro 24 ore.",
+                    "To unlock the rooms, open an account with our partner broker, Vantage, make a deposit, and enter your account number here. Your deposit stays yours, in your own account: we only see the number. Once we've checked it, access opens within 24 hours."
                   )}
                 </p>
                 <ol className="mt-5 space-y-3 text-sm">
-                  {[t("Scegli un broker partner e apri il conto", "Pick a partner broker and open an account"), t("Deposita: 300 € per Forex, 600 € per aggiungere Smart Money, 1.000 € per tutte e tre", "Deposit: €300 for Forex, €600 to add Smart Money, €1,000 for all three"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
+                  {[t("Apri il conto con Vantage", "Open an account with Vantage"), t("Deposita: 300 € per Forex, 600 € per aggiungere Smart Money, 1.000 € per tutte e tre", "Deposit: €300 for Forex, €600 to add Smart Money, €1,000 for all three"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
                     <li key={s} className="flex items-center gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{i + 1}</span>{s}</li>
                   ))}
                 </ol>
-                <p className="eyebrow mt-6 text-muted">{t("Apri il conto con", "Open an account with")}</p>
+                <p className="eyebrow mt-6 text-muted">{t("Il broker partner", "Our partner broker")}</p>
                 <div className="mt-2 flex flex-wrap gap-3">
                   {BROKER_LIST.map((b) => (
                     <a key={b.name} href={b.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">{b.name}</a>

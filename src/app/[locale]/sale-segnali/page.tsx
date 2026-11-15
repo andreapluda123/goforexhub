@@ -51,8 +51,8 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
           </>
         }
         sub={t(
-          "Avviso, entrata, stop, take profit e ogni aggiornamento, perdite comprese. Si sbloccano con un deposito sul tuo conto presso un broker partner: i soldi restano tuoi. A pagarci è il broker, e ti spieghiamo come.",
-          "Alert, entry, stop, take profit and every update, losses included. They unlock with a deposit in your own account at a partner broker: the money stays yours. The broker pays us, and we'll explain how."
+          "Avviso, entrata, stop, take profit e ogni aggiornamento, perdite comprese. Si sbloccano con un deposito sul tuo conto presso Vantage, il nostro broker partner: i soldi restano tuoi. A pagarci è il broker, e ti spieghiamo come.",
+          "Alert, entry, stop, take profit and every update, losses included. They unlock with a deposit in your own account at our partner broker, Vantage: the money stays yours. The broker pays us, and we'll explain how."
         )}
       >
         <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
@@ -111,15 +111,15 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
             <Reveal>
               <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>04</span><span className="h-px w-10 bg-gold/50" />{t("Come si sbloccano", "How they unlock")}</p>
               <h2 className="display-lg max-w-3xl">{t("Più depositi, ", "The more you deposit, ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("più sale si aprono.", "the more rooms open.")}</span></h2>
-              <p className="mb-10 mt-4 max-w-2xl text-muted">{t("Apri il conto con uno dei broker partner e deposita: il saldo resta sul tuo conto, a tuo nome. I livelli sono cumulativi. Non è un invito a depositare di più: versa solo ciò che puoi permetterti di perdere.", "Open an account with one of the partner brokers and deposit: the balance stays in your own account, in your name. Levels are cumulative. This is not an invitation to deposit more: only put in what you can afford to lose.")}</p>
+              <p className="mb-10 mt-4 max-w-2xl text-muted">{t("Apri il conto con Vantage e deposita: il saldo resta sul tuo conto, a tuo nome. I livelli sono cumulativi. Non è un invito a depositare di più: versa solo ciò che puoi permetterti di perdere.", "Open an account with Vantage and deposit: the balance stays in your own account, in your name. Levels are cumulative. This is not an invitation to deposit more: only put in what you can afford to lose.")}</p>
             </Reveal>
             <Reveal delay={100}><LevelLadder locale={locale} /></Reveal>
           </section>
 
           <p className="mx-auto max-w-4xl text-center text-xs leading-relaxed text-muted">
             {t(
-              "Avvertenza: il trading comporta un rischio elevato di perdita del capitale. I segnali sono opinioni operative di trader professionisti e non costituiscono consulenza finanziaria né garanzia di risultato. Il sito è collegato ai broker partner (Vantage, StarTrader, PU Prime, Ultima Markets) e può ricevere un compenso dai clienti che apre.",
-              "Warning: trading carries a high level of risk to your capital. Signals are professional traders' views on the market and are not financial advice or a guarantee of results. The site has agreements with its partner brokers (Vantage, StarTrader, PU Prime, Ultima Markets) and may be paid for the clients it refers."
+              "Avvertenza: il trading comporta un rischio elevato di perdita del capitale. I segnali sono opinioni operative di trader professionisti e non costituiscono consulenza finanziaria né garanzia di risultato. Il sito ha un accordo con il broker partner Vantage e può ricevere un compenso per i clienti che presenta.",
+              "Warning: trading carries a high level of risk to your capital. Signals are professional traders' views on the market and are not financial advice or a guarantee of results. The site has an agreement with its partner broker, Vantage, and may be paid for the clients it refers."
             )}
           </p>
         </div>
