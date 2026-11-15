@@ -10,8 +10,8 @@ export default function LevelLadder({ locale, current = 0 }: { locale: Locale; c
   const rows = [
     { lv: LEVELS[0], title: t(locale, "Accesso gratuito", "Free access"), items: [t(locale, "Accademia: corsi base e avanzato", "Academy: beginner and advanced courses"), t(locale, "Strumenti, calendario, news, analisi", "Tools, calendar, news, analysis")] },
     { lv: LEVELS[1], title: "Forex", items: [ROOM_NAMES.forex, t(locale, "Notifiche sul telefono", "Phone notifications"), t(locale, "Sezioni dell'accademia sui segnali", "Academy sections on signals")] },
-    { lv: LEVELS[2], title: "Forex + Smart Money", items: [ROOM_NAMES.smc, t(locale, "Tutto il livello Forex", "Everything in Forex"), t(locale, "Sezione sull'oro in profondità", "Gold in depth section")] },
-    { lv: LEVELS[3], title: t(locale, "Tutte e tre le sale", "All three rooms"), items: [ROOM_NAMES.levels, t(locale, "Tutto il livello precedente", "Everything below"), t(locale, "Zona premium dell'accademia", "Academy premium zone")] },
+    { lv: LEVELS[2], title: "Forex + Smart Money", items: [ROOM_NAMES.smc, t(locale, "Tutto il livello Forex", "Everything in Forex"), t(locale, "Sezione sull'oro in profondità", "The gold-in-depth section")] },
+    { lv: LEVELS[3], title: t(locale, "Tutte e tre le sale", "All three rooms"), items: [ROOM_NAMES.levels, t(locale, "Tutto il livello precedente", "Everything from the levels below"), t(locale, "Zona premium dell'accademia", "Academy premium zone")] },
   ];
   return (
     <ol className="grid gap-3 md:grid-cols-4">
@@ -24,7 +24,7 @@ export default function LevelLadder({ locale, current = 0 }: { locale: Locale; c
               {open ? <Check size={16} className="text-accent" /> : <Lock size={15} className="text-muted" />}
             </div>
             <p className="text-2xl font-bold tracking-tight">{lv.deposit === 0 ? t(locale, "Gratis", "Free") : euro(lv.deposit, locale)}</p>
-            <p className="text-xs text-muted">{lv.deposit === 0 ? t(locale, "registrandoti", "when you sign up") : t(locale, "di deposito sul conto", "deposited in your account")}</p>
+            <p className="text-xs text-muted">{lv.deposit === 0 ? t(locale, "registrandoti", "just by signing up") : t(locale, "di deposito sul conto", "in your own account")}</p>
             <p className="mt-3 text-sm font-semibold">{title}</p>
             <ul className="mt-1.5 space-y-1 text-xs text-muted">
               {items.map((i) => (

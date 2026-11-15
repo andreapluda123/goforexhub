@@ -31,7 +31,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const INBOX = [
     { kind: "lead", title: "XAUUSD SELL NOW", room: ROOM_NAMES.smc, when: t("4 min fa", "4 min ago") },
     { kind: "signal", title: t("XAUUSD SELL · entrata 3 982–3 986 · stop 3 996", "XAUUSD SELL · entry 3,982–3,986 · stop 3,996"), room: ROOM_NAMES.smc, when: t("3 min fa", "3 min ago") },
-    { kind: "update", title: t("TP 2 preso · stop a pareggio", "TP 2 hit · stop to breakeven"), room: ROOM_NAMES.smc, when: t("ieri · 17:20", "yesterday · 17:20") },
+    { kind: "update", title: t("TP 2 preso · stop a pareggio", "TP 2 hit · stop moved to breakeven"), room: ROOM_NAMES.smc, when: t("ieri · 17:20", "yesterday · 17:20") },
     { kind: "update", title: t("Stop colpito", "Stopped out"), room: ROOM_NAMES.smc, when: t("2 giorni fa", "2 days ago") },
   ];
   const kindStyle: Record<string, string> = { lead: "bg-accent-2/15 text-accent-2", signal: "bg-brand/15 text-brand", update: "bg-accent/15 text-accent" };
@@ -52,7 +52,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-full border border-border bg-surface px-3 py-1 font-medium text-muted">{t("Anteprima con dati di esempio", "Preview with sample data")}</span>
             <Link href={founder ? path("profilo", locale) : `${path("profilo", locale)}?anteprima=fondatore`} className="rounded-full border border-border bg-surface px-3 py-1 font-semibold transition hover:border-accent-2">
-              {founder ? t("Vedi come utente nuovo", "View as a new user") : t("Vedi come fondatore", "View as founder")}
+              {founder ? t("Vedi come utente nuovo", "See it as a new user") : t("Vedi come fondatore", "See it as the founder")}
             </Link>
             {founder && (
               <Link href={`${path("profilo", locale)}/admin`} className="flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-semibold text-background transition hover:opacity-90"><ShieldCheck size={13} /> {t("Pannello di gestione", "Admin panel")}</Link>
@@ -65,9 +65,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-bold"><Link2 size={17} className="text-accent-2" /> {t("Conto del broker", "Broker account")}</h2>
               {founder ? (
-                <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">{t("Collegato · verificato", "Linked · verified")}</span>
+                <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">{t("Collegato · verificato", "Connected · verified")}</span>
               ) : (
-                <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">{t("Non collegato", "Not linked")}</span>
+                <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">{t("Non collegato", "Not connected")}</span>
               )}
             </div>
             {founder ? (
@@ -80,12 +80,12 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             {founder ? (
               <div className="mt-6 space-y-5">
                 <div>
-                  <div className="mb-2 flex items-center justify-between text-xs"><span className="eyebrow text-[10px] text-muted">{t("Deposito verificato", "Verified deposit")}</span><span className="font-mono font-bold">1.200 € / 1.000 €</span></div>
+                  <div className="mb-2 flex items-center justify-between text-xs"><span className="eyebrow text-[10px] text-muted">{t("Deposito verificato", "Verified deposit")}</span><span className="font-mono font-bold">{euro(1200, locale)} / {euro(1000, locale)}</span></div>
                   <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full w-full rounded-full bg-gradient-to-r from-brand via-accent-2 to-accent" /></div>
                   <p className="mt-2 text-xs text-muted">{t("Hai raggiunto l'ultimo livello: le tre sale sono aperte.", "You've reached the top level: all three rooms are open.")}</p>
                 </div>
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Ultima verifica", "Last check")}</p><p className="mt-1 font-semibold">12 {t("novembre", "November")} · 09:14</p></div>
+                  <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Ultima verifica", "Last checked")}</p><p className="mt-1 font-semibold">12 {t("novembre", "November")} · 09:14</p></div>
                   <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Notifiche sul telefono", "Phone notifications")}</p><p className="mt-1 font-semibold text-accent">{t("Attive", "On")}</p></div>
                 </div>
               </div>
@@ -95,7 +95,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                 <p className="text-sm leading-relaxed text-muted">
                   {t(
                     "Per sbloccare le sale apri un conto con uno dei nostri broker partner, deposita e inserisci qui il numero del conto. Il deposito resta tuo, sul tuo conto: noi vediamo solo il numero. Dopo la verifica l'accesso si apre entro 24 ore.",
-                    "To unlock the rooms open an account with one of our partner brokers, deposit and enter your account number here. The deposit stays yours, in your account: we only see the number. After verification access opens within 24 hours."
+                    "To unlock the rooms, open an account with one of our partner brokers (Vantage, StarTrader, PU Prime or Ultima Markets), make a deposit, and enter your account number here. Your deposit stays yours, in your own account: we only see the number. Once we've checked it, access opens within 24 hours."
                   )}
                 </p>
                 <ol className="mt-5 space-y-3 text-sm">
@@ -108,7 +108,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                   {BROKER_LIST.map((b) => (
                     <a key={b.name} href={b.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">{b.name}</a>
                   ))}
-                  <button disabled className="cursor-not-allowed rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-muted">{t("Inserisci il numero del conto (a breve)", "Enter account number (soon)")}</button>
+                  <button disabled className="cursor-not-allowed rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-muted">{t("Inserisci il numero del conto (a breve)", "Enter your account number (coming soon)")}</button>
                 </div>
               </>
             )}
@@ -133,7 +133,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                 ))}
               </ul>
             ) : (
-              <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">{t("Nessuna notifica ancora. Qui troverai avvisi, segnali e aggiornamenti, anche quelli scartati sul telefono.", "No notifications yet. Here you'll find alerts, signals and updates, including ones dismissed on your phone.")}</div>
+              <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">{t("Nessuna notifica ancora. Qui troverai avvisi, segnali e aggiornamenti, anche quelli scartati sul telefono.", "Nothing yet. This is where alerts, signals and updates will show up, including any you swiped away on your phone.")}</div>
             )}
           </section>
         </div>
@@ -157,7 +157,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         </section>
 
         <section>
-          <h2 className="mb-4 text-2xl font-extrabold tracking-tight">{t("La scala degli accessi", "Access ladder")}</h2>
+          <h2 className="mb-4 text-2xl font-extrabold tracking-tight">{t("La scala degli accessi", "Your access levels")}</h2>
           <LevelLadder locale={locale} current={level} />
         </section>
 
@@ -165,7 +165,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           <section className="card p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-bold"><BookOpen size={17} className="text-accent-2" /> {t("Accademia", "Academy")}</h2>
-              <Link href={path("accademia", locale)} className="text-sm font-semibold text-accent-2 hover:underline">{t("Riprendi", "Resume")}</Link>
+              <Link href={path("accademia", locale)} className="text-sm font-semibold text-accent-2 hover:underline">{t("Riprendi", "Pick up where you left off")}</Link>
             </div>
             <ul className="space-y-3">
               {ACADEMY_SECTIONS.slice(0, 5).map((s, i) => {

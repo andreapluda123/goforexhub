@@ -36,7 +36,8 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
   const tg = external ? ({ target: "_blank", rel: "noopener noreferrer" } as const) : {};
   const lessonsOnline = lessonKeys("beginner").length + lessonKeys("ict").length;
   const hours = Math.round((courseTotalMinutes("beginner", locale) + courseTotalMinutes("ict", locale)) / 60);
-  const brokerNames = BROKERS.map((b) => b.name).join(", ");
+  const names = BROKERS.map((b) => b.name);
+  const brokerNames = `${names.slice(0, -1).join(", ")} ${t("o", "or")} ${names[names.length - 1]}`;
 
   const NOTES = phoneNotes(locale);
 
@@ -115,7 +116,7 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
             </div>
             <div className="glass anim-float-slow absolute bottom-[22%] right-0 hidden rounded-2xl p-3.5 sm:block">
               <p className="eyebrow text-[10px] text-muted">{t("Entrata · Stop", "Entry · Stop")}</p>
-              <p className="mt-1 font-mono text-sm font-bold">3 982–3 986 · <span className="text-danger">3 996</span></p>
+              <p className="mt-1 font-mono text-sm font-bold">{t("3982–3986", "3,982–3,986")} · <span className="text-danger">{t("3996", "3,996")}</span></p>
             </div>
             <div className="glass absolute bottom-3 left-3 rounded-2xl px-4 py-3">
               <p className="text-sm font-bold">Andrea Pluda</p>
@@ -132,10 +133,10 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
       <section className="border-y border-border bg-surface/50">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-y-8 px-4 py-10 md:grid-cols-4">
           {[
-            { v: String(lessonsOnline), l: t("lezioni già online", "lessons already online") },
+            { v: String(lessonsOnline), l: t("lezioni già online", "lessons online now") },
             { v: `${hours}+`, l: t("ore di lettura", "hours of reading") },
             { v: "3", l: t("sale segnali", "signal rooms") },
-            { v: "0 €", l: t("che paghi a noi", "that you pay us") },
+            { v: t("0 €", "€0"), l: t("che paghi a noi", "what you pay us") },
           ].map((s) => (
             <div key={s.l} className="px-2 text-center md:border-l md:border-border first:md:border-l-0">
               <p className="display-lg text-gradient">{s.v}</p>

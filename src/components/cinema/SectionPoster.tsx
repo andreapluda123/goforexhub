@@ -25,7 +25,7 @@ export default function SectionPoster({ s, index, locale, href, wide = false }: 
       <p className="relative mt-3 line-clamp-4 text-sm leading-relaxed text-muted">{s.text[locale]}</p>
       <div className="relative mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-5 text-xs text-muted">
         <span>{s.lessons} {t("lezioni", "lessons")}</span>
-        {s.videos > 0 && <span className="flex items-center gap-1"><PlayCircle size={12} /> {s.videos} video</span>}
+        {s.videos > 0 && <span className="flex items-center gap-1"><PlayCircle size={12} /> {s.videos} {s.videos === 1 ? "video" : locale === "it" ? "video" : "videos"}</span>}
         {s.status === "building" && <span className="flex items-center gap-1 text-warning"><Wrench size={11} /> {t("in costruzione", "in the works")}</span>}
       </div>
     </Link>

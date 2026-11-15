@@ -48,7 +48,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <span className="eyebrow rounded-full border px-3 py-1 text-[10px]" style={{ color: ROOM_LOOK[id].color, borderColor: `color-mix(in srgb, ${ROOM_LOOK[id].color} 45%, transparent)` }}>{m.instruments}</span>
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted">
-            {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} className="text-gold" />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Room locked")}
+            {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} className="text-gold" />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Locked")}
           </span>
         </div>
         <h1 className="display-lg">{ROOM_NAMES[id].replace("ANDREA PLUDA ", "")}</h1>
@@ -59,7 +59,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
       {!m.active ? (
         <div className="card p-8 text-center">
           <p className="text-lg font-semibold">{t("Questa sala apre presto", "This room opens soon")}</p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("Stiamo preparando i segnali sugli indici. Con il livello da 1.000 $ la troverai già inclusa.", "We are preparing index signals. With the $1,000 level it will be included.")}</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("Stiamo preparando i segnali sugli indici.", "We're getting the index signals ready.")}</p>
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-3">
@@ -79,7 +79,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
                   <div className="card max-w-sm p-6 text-center shadow-xl">
                     <Lock size={22} className="mx-auto mb-2 text-accent-2" />
                     <p className="font-semibold">{t("Sblocca la sala", "Unlock the room")}</p>
-                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul conto uno dei broker partner.`, `With a ${euro(depositFor(id), "en")} deposit in your one of the partner brokers account.`)}</p>
+                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul tuo conto presso uno dei broker partner.`, `With a ${euro(depositFor(id), "en")} deposit in your account at one of our partner brokers.`)}</p>
                     <Link href={path("profilo", locale)} className="mt-4 block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">
                       {t("Come sbloccare", "How to unlock")}
                     </Link>
@@ -92,16 +92,16 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           <aside className="space-y-4">
             <div className="card p-5">
               <p className="mb-3 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent-2" /> {t("Notifiche", "Notifications")}</p>
-              <p className="text-sm text-muted">{t("Ricevi avvisi, segnali e aggiornamenti sul telefono, come in un'app. Installa il sito dalla schermata Home e attiva le notifiche.", "Get alerts, signals and updates on your phone, like an app. Add the site to your Home screen and turn notifications on.")}</p>
+              <p className="text-sm text-muted">{t("Ricevi avvisi, segnali e aggiornamenti sul telefono, come in un'app. Installa il sito dalla schermata Home e attiva le notifiche.", "Get alerts, signals and updates on your phone, just like an app. Add the site to your home screen and switch notifications on.")}</p>
               <button disabled className="mt-4 w-full cursor-not-allowed rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-muted">
-                {t("Attiva le notifiche (a breve)", "Turn on notifications (soon)")}
+                {t("Attiva le notifiche (a breve)", "Turn on notifications (coming soon)")}
               </button>
             </div>
             <div className="card p-5 text-sm">
               <p className="mb-2 font-semibold">{t("Come usarla", "How to use it")}</p>
               <ul className="space-y-1.5 text-muted">
                 <li>{t("Leggi l'avviso, poi il segnale completo.", "Read the alert, then the full signal.")}</li>
-                <li>{t("Calcola il lotto in base al tuo rischio.", "Size your lot to your risk.")}</li>
+                <li>{t("Calcola il lotto in base al tuo rischio.", "Size your position to your risk.")}</li>
                 <li>{t("Segui gli aggiornamenti fino alla chiusura.", "Follow the updates until the close.")}</li>
               </ul>
               <Link href={path("strumenti", locale)} className="mt-3 inline-block text-accent-2 hover:underline">{t("Calcolatore del lotto →", "Position size calculator →")}</Link>

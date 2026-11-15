@@ -12,11 +12,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   return {
-    title: locale === "it" ? "Accademia di trading: lezioni, video e test" : "Trading academy: lessons, videos and tests",
+    title: locale === "it" ? "Accademia di trading: lezioni, video e test" : "Trading academy: lessons, videos and quizzes",
     description:
       locale === "it"
         ? "Un percorso completo per imparare a fare trading: dalle basi al rischio, alla psicologia, alla struttura di mercato. Lezioni, video, esercizi e test."
-        : "A complete path to learn trading: from the basics to risk, psychology and market structure. Lessons, videos, exercises and tests.",
+        : "A complete path to learn trading: from the basics to risk, psychology and market structure. Lessons, videos, exercises and quizzes.",
     alternates: alternates("accademia", locale),
   };
 }

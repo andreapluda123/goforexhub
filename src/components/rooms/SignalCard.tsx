@@ -4,6 +4,14 @@ import { STATUS_LABEL, type DemoSignal } from "@/data/rooms";
 
 const t = (l: Locale, it: string, en: string) => (l === "it" ? it : en);
 
+// I numeri dei dati di esempio sono neutri ("3982", "1.1285"): qui prendono il formato della lingua ("3982" / "3,982" e "1,1285" / "1.1285").
+function num(v: string, l: Locale) {
+  return v.replace(/\d+(?:\.\d+)?/g, (m) => {
+    const dec = m.includes(".") ? m.split(".")[1].length : 0;
+    return new Intl.NumberFormat(l === "it" ? "it-IT" : "en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: l === "en" }).format(Number(m));
+  });
+}
+
 // Scheda di testo di un segnale: strumento, direzione, entrata, stop, take profit e aggiornamenti. Niente immagini.
 export default function SignalCard({ s, locale, sample = false }: { s: DemoSignal; locale: Locale; sample?: boolean }) {
   const buy = s.side === "buy";
@@ -35,18 +43,18 @@ export default function SignalCard({ s, locale, sample = false }: { s: DemoSigna
         <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           <div className="rounded-lg bg-surface-2 p-2.5">
             <dt className="text-[11px] uppercase tracking-wide text-muted">{t(locale, "Entrata", "Entry")}</dt>
-            <dd className="mt-0.5 font-mono font-semibold">{s.entry}</dd>
+            <dd className="mt-0.5 font-mono font-semibold">{num(s.entry, locale)}</dd>
           </div>
           <div className="rounded-lg bg-surface-2 p-2.5">
             <dt className="text-[11px] uppercase tracking-wide text-muted">Stop loss</dt>
-            <dd className="mt-0.5 font-mono font-semibold text-danger">{s.stop}</dd>
+            <dd className="mt-0.5 font-mono font-semibold text-danger">{num(s.stop, locale)}</dd>
           </div>
           <div className="col-span-2 rounded-lg bg-surface-2 p-2.5">
             <dt className="text-[11px] uppercase tracking-wide text-muted">Take profit</dt>
             <dd className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 font-mono font-semibold">
               {s.tps.map((tp, i) => (
                 <span key={tp} className={i < s.tpReached ? "text-accent" : ""}>
-                  {i < s.tpReached && <CheckCircle2 size={12} className="mr-1 inline" />}TP{i + 1} {tp}
+                  {i < s.tpReached && <CheckCircle2 size={12} className="mr-1 inline" />}TP{i + 1} {num(tp, locale)}
                 </span>
               ))}
             </dd>
@@ -54,7 +62,7 @@ export default function SignalCard({ s, locale, sample = false }: { s: DemoSigna
         </dl>
 
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-          <ShieldCheck size={13} /> {t(locale, "Rapporto rischio/rendimento dichiarato", "Declared risk/reward")}: {s.rr}
+          <ShieldCheck size={13} /> {t(locale, "Rapporto rischio/rendimento dichiarato", "Risk/reward, as stated by the trader")}: {s.rr}
         </p>
 
         {s.updates.length > 0 && (
@@ -69,7 +77,7 @@ export default function SignalCard({ s, locale, sample = false }: { s: DemoSigna
           </ol>
         )}
       </div>
-      {sample && <p className="border-t border-border bg-surface-2 px-4 py-1.5 text-[11px] text-muted">{t(locale, "Esempio grafico: non è un segnale reale.", "Design sample: not a real signal.")}</p>}
+      {sample && <p className="border-t border-border bg-surface-2 px-4 py-1.5 text-[11px] text-muted">{t(locale, "Esempio grafico: non è un segnale reale.", "Sample only: not a real signal.")}</p>}
     </article>
   );
 }

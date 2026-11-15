@@ -46,12 +46,12 @@ export async function generateMetadata({
   const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
 
   const titles: Record<Locale, string> = {
-    it: "GoForexHub: Calendario Economico, News Forex e Community",
-    en: "GoForexHub: Economic Calendar, Forex News and Community",
+    it: "GoForexHub: accademia di trading gratuita e sale segnali",
+    en: "GoForexHub: free trading academy and signal rooms",
   };
   const descriptions: Record<Locale, string> = {
-    it: "Calendario economico in tempo reale, news forex, analisi di mercato, calcolatori gratuiti e una community di trader. Segnali gratuiti su Telegram.",
-    en: "Real-time economic calendar, forex news, market analysis, free calculators and a trading community. Free signals on Telegram.",
+    it: "Impara il trading con un'accademia gratuita e ricevi i segnali dei trader professionisti sul telefono. Calendario economico, news e strumenti. Il trading comporta un rischio elevato di perdita.",
+    en: "Learn to trade with a free academy and get professional traders' signals on your phone. Economic calendar, news and tools. Trading carries a high level of risk.",
   };
 
   return {
