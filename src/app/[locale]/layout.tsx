@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import AIAssistant from "@/components/AIAssistant";
 import LiveVisitors from "@/components/LiveVisitors";
 import CookieBanner from "@/components/CookieBanner";
+import PushKeepAlive from "@/components/rooms/PushKeepAlive";
 import { LOCALES, Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { notFound } from "next/navigation";
@@ -137,6 +138,7 @@ export default async function LocaleLayout({
         <Footer locale={locale} dict={dict} />
         <AIAssistant locale={locale} dict={dict} />
         <LiveVisitors label={locale === "it" ? "online ora" : "online now"} />
+        <PushKeepAlive locale={locale} />
         <CookieBanner locale={locale} />
       </body>
     </html>

@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const db = createAdminClient();
   if (!db) return NextResponse.json({ error: "database not configured" }, { status: 503, headers: H });
   const { error } = await db.from("push_subscriptions").upsert(
-    { user_id: viewer.userId, endpoint, p256dh, auth, locale: b?.locale === "en" ? "en" : "it", is_founder: viewer.founder },
+    { user_id: viewer.userId, endpoint, p256dh, auth, is_founder: viewer.founder, ...(b?.locale === "en" || b?.locale === "it" ? { locale: b.locale } : {}) },
     { onConflict: "endpoint" }
   );
   if (error) { console.error("push subscribe:", error.message); return NextResponse.json({ error: "database error" }, { status: 503, headers: H }); }

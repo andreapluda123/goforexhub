@@ -1,4 +1,5 @@
-// Service worker minimo: mostra le notifiche push e riapre il sito al tocco. Non memorizza pagine ne' intercetta le richieste.
+// Service worker: mostra le notifiche push dei trade (anche a sito chiuso), riapre il sito al tocco e rinnova da solo l'iscrizione
+// del dispositivo se il browser la cambia. Non memorizza pagine ne' intercetta le richieste.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -11,6 +12,9 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/icon-192.png",
       tag: d.tag || "gfh-room",
+      renotify: true,
+      requireInteraction: d.urgent === true, // un avviso o un segnale resta sullo schermo finche' non lo guardi
+      vibrate: [200, 100, 200],
       data: { url: d.url || "/" },
     })
   );
@@ -25,4 +29,21 @@ self.addEventListener("notificationclick", (event) => {
       return self.clients.openWindow(url);
     })
   );
+});
+
+// Il browser puo' far scadere o cambiare l'iscrizione: la rinnoviamo noi e la rimandiamo al sito, cosi' le notifiche non si spengono mai.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    try {
+      const old = event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey;
+      let key = old;
+      if (!key) {
+        const b64 = (await fetch("/api/push/key").then((r) => r.text())).trim();
+        const raw = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+        key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      }
+      const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      await fetch("/api/push/subscribe", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON() }) });
+    } catch (_) { /* al prossimo accesso al sito la pagina rinnova comunque */ }
+  })());
 });

@@ -2,25 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellRing, Check } from "lucide-react";
+import { VAPID, keyBytes, saveSubscription } from "@/lib/rooms/pushClient";
 
 type Item = { id: number; kind: "lead" | "signal" | "update"; room: string; roomName: string; title: string; at: string };
 const LS_LAST = "gfh-rooms-last-id";
 const LS_ON = "gfh-rooms-notify";
-const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
-
 const KIND: Record<string, { it: string; en: string; cls: string }> = {
   lead: { it: "Avviso", en: "Alert", cls: "bg-accent-2/15 text-accent-2" },
   signal: { it: "Segnale", en: "Signal", cls: "bg-brand/15 text-brand" },
   update: { it: "Aggiornamento", en: "Update", cls: "bg-accent/15 text-accent" },
 };
-
-function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
-  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
-  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  const out = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
 
 // Casella notifiche. Con la notifica push (consigliata) gli avvisi arrivano sul dispositivo anche a sito chiuso; dove il push non c'e',
 // il sito controlla ogni 20 secondi e notifica finche' resta aperto. La lista qui sotto si aggiorna comunque da sola.
@@ -66,10 +57,7 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
     } catch { /* rete assente: riprova al prossimo giro */ }
   }, [locale, it, showLocal]);
 
-  const save = useCallback(async (sub: PushSubscription) => {
-    const r = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), locale }) });
-    return r.ok;
-  }, [locale]);
+  const save = useCallback((sub: PushSubscription) => saveSubscription(sub, locale), [locale]);
 
   useEffect(() => {
     // Lo stato del dispositivo (permesso, push disponibile, scelta salvata) si legge solo nel browser: dopo il primo disegno.
@@ -84,7 +72,7 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
       navigator.serviceWorker.register("/sw.js").then(async (reg) => {
         if (!pushOk || Notification.permission !== "granted") return;
         const sub = await reg.pushManager.getSubscription();
-        if (sub && (await save(sub))) setPushOn(true); // riconferma al server (e lo lega all'utente collegato adesso)
+        if (sub && (await save(sub))) { setPushOn(true); setOn(true); } // riconferma al server (e lo lega all'utente collegato adesso)
       }).catch(() => {});
     }
     void poll(true);

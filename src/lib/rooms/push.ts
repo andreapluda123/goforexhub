@@ -20,7 +20,7 @@ function configure(): boolean {
 }
 
 type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; locale: string; is_founder: boolean };
-export type PushPayload = { title: string; body: string; url: string; tag: string };
+export type PushPayload = { title: string; body: string; url: string; tag: string; urgent?: boolean };
 
 const KIND: Record<string, Record<Locale, string>> = {
   lead: { it: "Avviso", en: "Alert" },
@@ -37,7 +37,7 @@ async function deliver(subs: Sub[], payloadFor: (s: Sub) => PushPayload): Promis
   for (let i = 0; i < subs.length; i += 40) {
     await Promise.all(subs.slice(i, i + 40).map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payloadFor(s)), { TTL: 3600, urgency: "high" });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payloadFor(s)), { TTL: 900, urgency: "high" }  /* un trade vecchio di un quarto d'ora non va piu' consegnato */);
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
@@ -68,7 +68,7 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
   const eligible = subs.filter((s) => s.is_founder || ok.has(s.user_id));
   const res = await deliver(eligible, (s) => {
     const loc: Locale = s.locale === "en" ? "en" : "it";
-    return { title: `${short(m.room)} · ${KIND[m.kind]?.[loc] ?? KIND.update[loc]}`, body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc), url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}` };
+    return { title: `${short(m.room)} · ${KIND[m.kind]?.[loc] ?? KIND.update[loc]}`, body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc), url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}`, urgent: m.kind !== "update" };
   });
   console.log(`push: messaggio ${m.messageId} (${m.room}/${m.kind}): ${res.sent} inviate su ${eligible.length}, ${res.removed} iscrizioni tolte`);
 }
