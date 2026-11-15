@@ -23,7 +23,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const { anteprima } = await searchParams;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
-  const founder = anteprima === "fondatore";
+  const founder = anteprima === "fondatore" && process.env.NODE_ENV !== "production";
   const level: LevelId = founder ? 3 : 0;
   const unlockedQuery = founder ? "?stato=sbloccato" : "";
   const BROKER_LIST = BROKERS.map((b) => ({ name: b.name, url: b.envUrl || path("broker-partner", locale) }));

@@ -31,7 +31,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const m = ROOM_META[id];
-  const unlocked = stato === "sbloccato" && m.active;
+  const unlocked = stato === "sbloccato" && m.active && process.env.NODE_ENV !== "production";
   const signals = m.active ? demoFor(id) : [];
   const visible = unlocked ? signals : signals.slice(0, 1);
 

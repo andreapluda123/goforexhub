@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, BellRing, BookOpen, Calculator, Check, Plus, Send, ShieldAlert, Wrench } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { ROOM_IDS } from "@/lib/rooms/config";
 import { BROKERS } from "@/lib/rooms/brokers";
-import { ACADEMY_SECTIONS, TOOLS_PREVIEW } from "@/data/rooms";
+import { ACADEMY_SECTIONS, DEMO_SIGNALS, TOOLS_PREVIEW } from "@/data/rooms";
+import SignalCard from "@/components/rooms/SignalCard";
 import { FAQ_HOME } from "@/data/faq";
 import { courseTotalMinutes, lessonKeys } from "@/data/course";
 import LevelLadder from "@/components/rooms/LevelLadder";
@@ -40,6 +40,7 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
   const brokerNames = `${names.slice(0, -1).join(", ")} ${t("o", "or")} ${names[names.length - 1]}`;
 
   const NOTES = phoneNotes(locale);
+  const SAMPLE = DEMO_SIGNALS.find((x) => x.id === 4)!;
 
   const FREE = [
     { icon: BookOpen, title: t("Accademia completa", "The full academy"), text: t("Lezioni con esempi numerici, video, esercizi e un test a fine sezione. Dalle basi alla lettura del mercato.", "Lessons with worked examples, videos, exercises and a quiz at the end of each section. From the basics to reading the market.") },
@@ -102,26 +103,21 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
             </p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md self-end lg:max-w-none">
-            <span aria-hidden className="pointer-events-none absolute inset-x-0 top-[6%] select-none text-center font-display text-[9rem] leading-none text-foreground/[0.05] sm:text-[13rem]">Andrea</span>
-            <div className="absolute left-1/2 top-[10%] h-[68%] w-[72%] -translate-x-1/2 rounded-full bg-gradient-to-b from-brand/45 to-accent-2/15 blur-3xl" aria-hidden />
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-md lg:max-w-xl">
-              <Image src="/brand/andrea-pluda.png" alt="Andrea Pluda" fill priority sizes="(min-width:1024px) 576px, 90vw" className="rim-light object-contain object-bottom" />
-              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--background)] to-transparent" />
+          <div className="relative mx-auto w-full max-w-md self-center py-4 lg:max-w-none">
+            <div className="absolute left-1/2 top-[6%] h-[80%] w-[70%] -translate-x-1/2 rounded-full bg-gradient-to-b from-brand/45 to-accent-2/15 blur-3xl" aria-hidden />
+            <div className="relative">
+              <PhoneMock notes={NOTES} date={t("Sabato 15 novembre", "Saturday, 15 November")} />
+              <div className="glass anim-float absolute -left-2 top-[12%] hidden w-52 rounded-2xl p-3.5 lg:block xl:-left-10">
+                <p className="eyebrow flex items-center gap-1.5 text-[10px] text-accent-2"><BellRing size={11} /> {t("Avviso", "Alert")}</p>
+                <p className="mt-1.5 text-sm font-bold">XAUUSD <span className="text-danger">SELL NOW</span></p>
+                <p className="text-[11px] text-muted">{t("Segnale completo in arrivo", "Full signal on the way")}</p>
+              </div>
+              <div className="glass anim-float-slow absolute -right-2 bottom-[18%] hidden rounded-2xl p-3.5 lg:block xl:-right-10">
+                <p className="eyebrow text-[10px] text-muted">{t("Entrata · Stop", "Entry · Stop")}</p>
+                <p className="mt-1 font-mono text-sm font-bold">{t("3982–3986", "3,982–3,986")} · <span className="text-danger">{t("3996", "3,996")}</span></p>
+              </div>
             </div>
-            <div className="glass anim-float absolute left-0 top-[14%] hidden w-56 rounded-2xl p-3.5 sm:block">
-              <p className="eyebrow flex items-center gap-1.5 text-[10px] text-accent-2"><BellRing size={11} /> {t("Avviso", "Alert")}</p>
-              <p className="mt-1.5 text-sm font-bold">XAUUSD <span className="text-danger">SELL NOW</span></p>
-              <p className="text-[11px] text-muted">{t("Segnale completo in arrivo", "Full signal on the way")}</p>
-            </div>
-            <div className="glass anim-float-slow absolute bottom-[22%] right-0 hidden rounded-2xl p-3.5 sm:block">
-              <p className="eyebrow text-[10px] text-muted">{t("Entrata · Stop", "Entry · Stop")}</p>
-              <p className="mt-1 font-mono text-sm font-bold">{t("3982–3986", "3,982–3,986")} · <span className="text-danger">{t("3996", "3,996")}</span></p>
-            </div>
-            <div className="glass absolute bottom-3 left-3 rounded-2xl px-4 py-3">
-              <p className="text-sm font-bold">Andrea Pluda</p>
-              <p className="text-[11px] text-muted">{t("Fondatore di GoForexHub", "Founder of GoForexHub")}</p>
-            </div>
+            <p className="mt-4 text-center text-[11px] text-muted">{t("Anteprima grafica, con dati di esempio.", "Design preview, with sample data.")}</p>
           </div>
         </div>
         <a href="#gratis" aria-label={t("Scorri", "Scroll")} className="eyebrow absolute bottom-5 left-1/2 z-[2] hidden -translate-x-1/2 flex-col items-center gap-2 text-[10px] text-muted lg:flex">
@@ -201,9 +197,9 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
 
         {/* ─────────── 03 · Le sale ─────────── */}
         <section>
-          <div className="grid items-center gap-14 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
             <Reveal>
-              <PhoneMock notes={NOTES} date={t("Sabato 15 novembre", "Saturday, 15 November")} label={t("Anteprima grafica, con dati di esempio.", "Design preview, with sample data.")} />
+              <SignalCard s={SAMPLE} locale={locale} sample />
             </Reveal>
             <div>
               <Reveal>
