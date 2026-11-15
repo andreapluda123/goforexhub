@@ -9,9 +9,7 @@ const COURSE = "gold";
 type Params = Promise<{ locale: string; lesson: string }>;
 
 // Corso riservato: le pagine non sono pre-generate, si calcolano a ogni richiesta in base a chi guarda (il testo non viene mai inviato a chi non ha il livello).
-export function generateStaticParams() {
-  return [];
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, lesson } = await params;
