@@ -4,7 +4,7 @@ import { ArrowRight, Bell, CheckCircle2, MessageSquareOff, Zap } from "lucide-re
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS } from "@/lib/rooms/config";
-import { INACTIVITY_DAYS } from "@/lib/rooms/access";
+import { ACCESS_RULE as R } from "@/lib/rooms/access";
 import { DEMO_SIGNALS } from "@/data/rooms";
 import { phoneNotes } from "@/data/phoneNotes";
 import LevelLadder from "@/components/rooms/LevelLadder";
@@ -113,8 +113,8 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
               <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>04</span><span className="h-px w-10 bg-gold/50" />{t("Come si sbloccano", "How they unlock")}</p>
               <h2 className="display-lg max-w-3xl">{t("Più depositi, ", "The more you deposit, ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("più sale si aprono.", "the more rooms open.")}</span></h2>
               <p className="mb-10 mt-4 max-w-2xl text-muted">{t(
-                `Apri il conto con Vantage e deposita: il saldo resta sul tuo conto, a tuo nome. I livelli sono cumulativi. Il servizio resta gratuito finché il tuo conto è attivo: dopo ${INACTIVITY_DAYS} giorni senza operazioni l'accesso alle sale viene rimosso, mentre il conto resta tuo. Non è un invito a depositare di più: versa solo ciò che puoi permetterti di perdere.`,
-                `Open an account with Vantage and deposit: the balance stays in your own account, in your name. Levels are cumulative. The service stays free as long as your account is active: after ${INACTIVITY_DAYS} days with no trades, your access to the rooms is removed, but the account stays yours. This is not an invitation to deposit more: only put in what you can afford to lose.`
+                `Apri il conto con Vantage e deposita: il saldo resta sul tuo conto, a tuo nome. I livelli sono cumulativi. Il servizio è gratuito perché Vantage ci paga sul volume: le sale restano aperte ai conti attivi (almeno ${R.minLots} ${R.minLots === 1 ? 'lotto' : 'lotti'} ogni ${R.windowDays} giorni, depositi mantenuti). Il conto resta sempre tuo. Non è un invito a depositare di più: versa solo ciò che puoi permetterti di perdere.`,
+                `Open an account with Vantage and deposit: the balance stays in your own account, in your name. Levels are cumulative. The service is free because Vantage pays us on volume, so the rooms stay open for active accounts (at least ${R.minLots} ${R.minLots === 1 ? 'lot' : 'lots'} every ${R.windowDays} days, deposits maintained). The account always stays yours. This is not an invitation to deposit more: only put in what you can afford to lose.`
               )}</p>
             </Reveal>
             <Reveal delay={100}><LevelLadder locale={locale} /></Reveal>

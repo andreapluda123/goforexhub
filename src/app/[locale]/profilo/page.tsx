@@ -4,7 +4,7 @@ import { BadgeCheck, Bell, BookOpen, ChevronRight, Gamepad2, Link2, Lock, Shield
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
-import { canEnter, depositFor, euro, INACTIVITY_DAYS, type LevelId } from "@/lib/rooms/access";
+import { canEnter, depositFor, euro, ACCESS_RULE as R, type LevelId } from "@/lib/rooms/access";
 import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, TOOLS_PREVIEW } from "@/data/rooms";
 import LevelLadder from "@/components/rooms/LevelLadder";
@@ -86,6 +86,11 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                   <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full w-full rounded-full bg-gradient-to-r from-brand via-accent-2 to-accent" /></div>
                   <p className="mt-2 text-xs text-muted">{t("Hai raggiunto l'ultimo livello: le tre sale sono aperte.", "You've reached the top level: all three rooms are open.")}</p>
                 </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-xs"><span className="eyebrow text-[10px] text-muted">{t(`Attività · ultimi ${R.windowDays} giorni`, `Activity · last ${R.windowDays} days`)}</span><span className="font-mono font-bold text-accent">{t("2,4 lotti", "2.4 lots")} / {R.minLots}</span></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full w-full rounded-full bg-gradient-to-r from-accent-2 to-accent" /></div>
+                  <p className="mt-2 text-xs text-muted">{t("Conto attivo: le sale restano aperte. Se scendi sotto la soglia ti avvisiamo prima di toglierle.", "Account active: the rooms stay open. If you fall below the threshold we'll warn you before removing them.")}</p>
+                </div>
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
                   <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Ultima verifica", "Last checked")}</p><p className="mt-1 font-semibold">12 {t("novembre", "November")} · 09:14</p></div>
                   <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Notifiche sul telefono", "Phone notifications")}</p><p className="mt-1 font-semibold text-accent">{t("Attive", "On")}</p></div>
@@ -100,7 +105,16 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                     "To unlock the rooms, open an account with our partner broker, Vantage, make a deposit, and enter your account number here. Your deposit stays yours, in your own account: we can't get into it. Once we've checked it, access opens within 24 hours."
                   )}
                 </p>
-                <p className="mt-4 rounded-xl border border-border bg-background/50 p-3 text-xs leading-relaxed text-muted">{t(`Il servizio è gratuito finché il tuo conto è attivo: dopo ${INACTIVITY_DAYS} giorni senza operazioni l'accesso alle sale viene rimosso (ti avvisiamo prima). Il conto resta sempre tuo.`, `The service is free as long as your account is active: after ${INACTIVITY_DAYS} days with no trades your room access is removed (we'll warn you first). The account always stays yours.`)}</p>
+                <div className="mt-4 rounded-xl border border-border bg-background/50 p-4 text-xs leading-relaxed text-muted">
+                  <p className="font-bold text-foreground">{t("Condizioni per tenere l'accesso", "Conditions for keeping access")}</p>
+                  <ul className="mt-2 space-y-1.5">
+                    <li>• {t(`Il conto Vantage collegato resta attivo: almeno ${R.minLots} ${R.minLots === 1 ? "lotto" : "lotti"} operati ogni ${R.windowDays} giorni.`, `Your linked Vantage account stays active: at least ${R.minLots} ${R.minLots === 1 ? "lot" : "lots"} traded every ${R.windowDays} days.`)}</li>
+                    <li>• {t("I depositi netti restano almeno pari alla soglia del tuo livello (se prelevi, il livello scende; le perdite non contano).", "Net deposits stay at or above your level's threshold (if you withdraw, your level goes down; losses don't count).")}</li>
+                    <li>• {t(`Se manca una condizione ti avvisiamo e hai ${R.graceDays} giorni per rimetterti in regola. Poi l'accesso alle sale viene rimosso.`, `If a condition isn't met we'll tell you and you have ${R.graceDays} days to put it right. After that, room access is removed.`)}</li>
+                    <li>• {t("Il conto è sempre tuo e non viene toccato. Accademia, strumenti e Telegram restano aperti.", "The account is always yours and is never touched. The academy, tools and Telegram stay open.")}</li>
+                  </ul>
+                  <label className="mt-3 flex cursor-not-allowed items-start gap-2 text-foreground/70"><input type="checkbox" disabled className="mt-0.5" /> {t("Ho letto e accetto le condizioni di accesso (attive a breve)", "I've read and accept the access conditions (coming soon)")}</label>
+                </div>
                 <ol className="mt-5 space-y-3 text-sm">
                   {[t("Apri il conto con Vantage", "Open an account with Vantage"), t("Deposita: 300 € per Forex, 600 € per aggiungere Smart Money, 1.000 € per tutte e tre", "Deposit: €300 for Forex, €600 to add Smart Money, €1,000 for all three"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
                     <li key={s} className="flex items-center gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{i + 1}</span>{s}</li>

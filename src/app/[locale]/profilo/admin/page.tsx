@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ArrowLeft, Check, Radio, ShieldCheck, X } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
-import { INACTIVITY_DAYS, LEVELS, euro } from "@/lib/rooms/access";
+import { ACCESS_RULE, LEVELS, euro } from "@/lib/rooms/access";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
 
 export const metadata: Metadata = { title: "Pannello di gestione", robots: { index: false, follow: false } };
@@ -26,7 +26,7 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
     { label: "Utenti registrati", value: "128" },
     { label: "Richieste in attesa", value: String(REQUESTS.length) },
     { label: "Sale attive", value: "3" },
-    { label: `Inattivi da ${INACTIVITY_DAYS} giorni`, value: "3" },
+    { label: `Sotto soglia (${ACCESS_RULE.minLots} lotto / ${ACCESS_RULE.windowDays} gg)`, value: "3" },
     { label: "Messaggi ricevuti oggi", value: "14" },
   ];
 

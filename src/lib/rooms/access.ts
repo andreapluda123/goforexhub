@@ -21,7 +21,11 @@ export const canEnter = (level: LevelId, room: RoomId): boolean => level >= ROOM
 export const euro = (n: number, locale: "it" | "en" = "it"): string =>
   locale === "it" ? `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €` : `€${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 
-// Per tenere il servizio gratuito, gli account inattivi vengono rimossi dalle sale.
-// "Inattivo" = il conto Vantage collegato non registra operazioni per questi giorni consecutivi. Prima della rimozione si avvisa l'utente.
-// DA CONFERMARE: il numero e' una proposta (2026-11-15). Si cambia qui e compare in tutti i testi.
-export const INACTIVITY_DAYS = 60;
+// Condizioni per tenere l'accesso alle sale (il servizio e' gratuito perche' il broker partner ci paga sul volume):
+//  1. il conto Vantage collegato resta attivo: almeno `minLots` lotti operati ogni `windowDays` giorni;
+//  2. i depositi NETTI (depositi meno prelievi) restano almeno pari alla soglia del livello (se si preleva, il livello scende;
+//     le perdite di trading non contano, conta solo il denaro versato);
+//  3. se una condizione manca si avvisa l'utente, che ha `graceDays` giorni per rimettersi in regola; poi l'accesso alle sale viene rimosso.
+// Si misura solo cio' che si vede dal portale partner Vantage: non si controlla cosa l'utente fa presso altri broker e non si fanno minacce.
+// DA CONFERMARE: i numeri sono una proposta (2026-11-15). Si cambiano qui e compaiono in tutti i testi.
+export const ACCESS_RULE = { windowDays: 30, minLots: 1, graceDays: 7 } as const;

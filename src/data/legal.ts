@@ -1,5 +1,5 @@
 import { Locale } from "@/i18n/config";
-import { INACTIVITY_DAYS } from "@/lib/rooms/access";
+import { ACCESS_RULE as R } from "@/lib/rooms/access";
 
 export const LEGAL_CONTACT = { email: "cashprintmoney@gmail.com", phone: "+39 391 490 1003" };
 export const LEGAL_UPDATED = "2026-11-15";
@@ -28,7 +28,7 @@ export const PRIVACY: Record<Locale, LegalPage> = {
           "Navigazione e statistiche: usiamo Google Analytics per capire come viene usato il sito. In Europa il tracciamento parte di default \"negato\" (Google Consent Mode) finché non presti consenso.",
           "Pubblicità: usiamo Google AdSense per mostrare annunci, che può utilizzare cookie propri e di terze parti anche per la personalizzazione, secondo le impostazioni privacy del tuo account Google.",
           "Assistente AI: se usi l'assistente del sito, il testo che scrivi viene inviato a Google Gemini per generare una risposta.",
-          "Sale segnali: se chiedi l'accesso, raccogliamo il numero del tuo conto presso il broker partner (Vantage) e l'esito della verifica del livello. Dal portale partner del broker vediamo, per i conti che ci hai collegato, i depositi e il volume operato: li usiamo solo per verificare il livello e l'attività del conto e per applicare la regola sugli account inattivi. Non abbiamo accesso al conto né possiamo muovere denaro.",
+          "Sale segnali: se chiedi l'accesso, raccogliamo il numero del tuo conto presso il broker partner (Vantage) e l'esito della verifica del livello. Dal portale partner del broker vediamo, per i conti che ci hai collegato, i depositi e il volume operato: li usiamo solo per verificare il livello e l'attività del conto e per applicare le condizioni di accesso. Non abbiamo accesso al conto né possiamo muovere denaro.",
         ],
       },
       {
@@ -98,7 +98,7 @@ export const PRIVACY: Record<Locale, LegalPage> = {
           "Browsing and analytics: we use Google Analytics to understand how the site is used. In Europe, tracking defaults to \"denied\" (Google Consent Mode) until you give consent.",
           "Advertising: we use Google AdSense to show ads, which may use its own and third-party cookies, including for personalization, based on your Google account's privacy settings.",
           "AI assistant: if you use the site's assistant, the text you write is sent to Google Gemini to generate a reply.",
-          "Signal rooms: if you ask for access, we collect your account number at the partner broker (Vantage) and the outcome of the level check. From the broker's partner portal we see, for the accounts you've linked to us, the deposits and the volume traded: we use them only to verify the level and the account's activity and to apply the inactive-account rule. We have no access to the account and cannot move money.",
+          "Signal rooms: if you ask for access, we collect your account number at the partner broker (Vantage) and the outcome of the level check. From the broker's partner portal we see, for the accounts you've linked to us, the deposits and the volume traded: we use them only to verify the level and the account's activity and to apply the access conditions. We have no access to the account and cannot move money.",
         ],
       },
       {
@@ -205,7 +205,7 @@ export const TERMS: Record<Locale, LegalPage> = {
         paragraphs: [
           "L'accesso alle sale segnali è gratuito: non paghi nulla a GoForexHub. Si ottiene aprendo un conto con il broker partner (Vantage) e raggiungendo il deposito minimo indicato per ciascuna sala. Il deposito è il saldo del tuo conto presso il broker: il conto è sempre e solo tuo, noi non vi abbiamo accesso e non gestiamo il tuo denaro.",
           "GoForexHub riceve dal broker partner una piccola commissione calcolata sul volume operato dai clienti che presenta. Con questo compenso finanziamo accademia, strumenti e sale segnali. Per questo abbiamo un interesse economico a che tu apra e usi un conto con il broker partner: lo dichiariamo qui e sul sito.",
-          `Per mantenere il servizio gratuito, gli account inattivi vengono rimossi dalle sale. Un account è inattivo se il conto del broker collegato non registra operazioni per ${INACTIVITY_DAYS} giorni consecutivi. Prima della rimozione ti avvisiamo con una notifica o una email. La rimozione toglie soltanto l'accesso alle sale: il tuo conto presso il broker non viene toccato e accademia, strumenti e canale Telegram restano aperti. Puoi chiedere di nuovo l'accesso riprendendo a operare.`,
+          `Condizioni per mantenere l'accesso. Il servizio è gratuito perché il broker partner ci riconosce una commissione sul volume operato; per questo le sale restano aperte ai conti attivi. L'accesso è mantenuto se: (a) il conto del broker collegato registra almeno ${R.minLots} ${R.minLots === 1 ? 'lotto' : 'lotti'} operati ogni ${R.windowDays} giorni; (b) i depositi netti (depositi meno prelievi, senza contare le perdite di trading) restano almeno pari alla soglia del tuo livello. Se una condizione non è rispettata ti avvisiamo con una notifica o una email e hai ${R.graceDays} giorni per rimetterti in regola; trascorsi i quali l'accesso alle sale viene rimosso o il livello abbassato. La rimozione toglie soltanto l'accesso alle sale: il tuo conto presso il broker non viene toccato e accademia, strumenti e canale Telegram restano aperti. Verifichiamo solo i dati del conto collegato, visibili dal portale partner del broker; non controlliamo l'attività su altri broker. Puoi chiedere di nuovo l'accesso quando le condizioni tornano rispettate.`,
           "I segnali sono opinioni operative di trader professionisti: non sono consulenza finanziaria né raccomandazioni personalizzate e non garantiscono alcun risultato. Possiamo modificare o sospendere le sale, i livelli e le soglie di deposito, dandone avviso sul sito.",
         ],
       },
@@ -284,7 +284,7 @@ export const TERMS: Record<Locale, LegalPage> = {
         paragraphs: [
           "Access to the signal rooms is free: you pay GoForexHub nothing. You get it by opening an account with the partner broker (Vantage) and reaching the minimum deposit shown for each room. The deposit is the balance of your own account at the broker: the account is always and only yours, we have no access to it and we do not handle your money.",
           "GoForexHub receives a small commission from the partner broker, calculated on the volume traded by the clients it refers. That income funds the academy, the tools and the signal rooms. This means we have a financial interest in you opening and using an account with the partner broker: we say so here and on the site.",
-          `To keep the service free, inactive accounts are removed from the rooms. An account is inactive if the linked broker account shows no trades for ${INACTIVITY_DAYS} days in a row. Before removal we'll warn you with a notification or an email. Removal only takes away access to the rooms: your account at the broker is not touched, and the academy, the tools and the Telegram channel stay open. You can ask for access again by starting to trade again.`,
+          `Conditions for keeping access. The service is free because the partner broker pays us a commission on the volume traded, so the rooms stay open for active accounts. Access is kept as long as: (a) the linked broker account shows at least ${R.minLots} ${R.minLots === 1 ? 'lot' : 'lots'} traded every ${R.windowDays} days; and (b) net deposits (deposits minus withdrawals, not counting trading losses) stay at or above the threshold for your level. If a condition isn't met we'll let you know by notification or email and you'll have ${R.graceDays} days to put it right; after that your access to the rooms is removed or your level is lowered. Removal only takes away access to the rooms: your account at the broker is not touched, and the academy, the tools and the Telegram channel stay open. We only check the data of the linked account, which we can see in the broker's partner portal; we don't monitor activity at other brokers. You can ask for access again once the conditions are met again.`,
           "Signals are professional traders' views on the market: they are not financial advice or personal recommendations and they do not guarantee any result. We may change or suspend the rooms, the levels and the deposit thresholds, with notice on the site.",
         ],
       },

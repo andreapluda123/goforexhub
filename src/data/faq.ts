@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n/config";
-import { INACTIVITY_DAYS } from "@/lib/rooms/access";
+import { ACCESS_RULE as R } from "@/lib/rooms/access";
 
 type Bi = Record<Locale, string>;
 
@@ -34,10 +34,10 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
     },
   },
   {
-    q: { it: "Cosa succede se smetto di operare?", en: "What happens if I stop trading?" },
+    q: { it: "Cosa devo fare per tenere l'accesso alle sale?", en: "What do I need to do to keep my access to the rooms?" },
     a: {
-      it: `Per tenere il servizio gratuito, gli account inattivi vengono rimossi dalle sale. Se per ${INACTIVITY_DAYS} giorni consecutivi il tuo conto Vantage non registra operazioni, ti avvisiamo e, se non riprendi, l'accesso alle sale viene rimosso. Il tuo conto non viene toccato: è sempre tuo. Accademia, strumenti e canale Telegram restano aperti. Per tornare nelle sale basta riprendere a operare e richiedere di nuovo l'accesso.`,
-      en: `To keep the service free, inactive accounts are removed from the rooms. If your Vantage account shows no trades for ${INACTIVITY_DAYS} days in a row, we'll let you know, and if you don't start trading again your room access is removed. Your account isn't touched: it's always yours. The academy, the tools and the Telegram channel stay open. To get back into the rooms, just start trading again and request access again.`,
+      it: `Il servizio è gratuito perché Vantage ci paga una commissione sul volume: per questo le sale restano aperte ai conti attivi. Servono due cose: operare almeno ${R.minLots} ${R.minLots === 1 ? "lotto" : "lotti"} ogni ${R.windowDays} giorni sul conto Vantage che ci hai collegato, e tenere versato almeno il deposito del tuo livello (se prelevi, il livello scende; le perdite di trading non contano). Se una condizione manca ti avvisiamo e hai ${R.graceDays} giorni per rimetterti in regola; dopo, l'accesso alle sale viene rimosso. Il tuo conto non viene toccato, e accademia, strumenti e Telegram restano aperti.`,
+      en: `The service is free because Vantage pays us a commission on volume, so the rooms stay open for active accounts. There are two conditions: trade at least ${R.minLots} ${R.minLots === 1 ? "lot" : "lots"} every ${R.windowDays} days on the Vantage account you've linked to us, and keep at least your level's deposit in the account (if you withdraw, your level goes down; trading losses don't count). If either condition isn't met we'll tell you, and you have ${R.graceDays} days to put it right; after that, your access to the rooms is removed. Your account isn't touched, and the academy, the tools and Telegram stay open.`,
     },
   },
   {
