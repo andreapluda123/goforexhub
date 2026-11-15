@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { INACTIVITY_DAYS } from "@/lib/rooms/access";
 
 type Bi = Record<Locale, string>;
 
@@ -7,8 +8,8 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
   {
     q: { it: "Davvero gratis? Qual è il trucco?", en: "Is it really free? What's the catch?" },
     a: {
-      it: "Non c'è un trucco, c'è un modello: a noi non paghi nulla. Se apri un conto con Vantage, il nostro broker partner, Vantage riconosce a GoForexHub un compenso sul volume che operi. È con quel compenso che finanziamo accademia, strumenti e sale segnali. Il conflitto di interessi è dichiarato qui sopra.",
-      en: "There's no catch, just a business model. You pay us nothing. If you open an account with Vantage, our partner broker, Vantage pays GoForexHub a commission based on the volume you trade. That income funds the academy, the tools and the signal rooms. We spell out the conflict of interest above.",
+      it: "Non c'è un trucco, c'è un modello: a noi non paghi nulla. Se apri un conto con Vantage, il nostro broker partner, Vantage riconosce a GoForexHub una piccola commissione sul volume che operi. È con quel compenso che finanziamo accademia, strumenti e sale segnali. Il conflitto di interessi è dichiarato qui sopra.",
+      en: "There's no catch, just a business model. You pay us nothing. If you open an account with Vantage, our partner broker, Vantage pays GoForexHub a small commission based on the volume you trade. That income funds the academy, the tools and the signal rooms. We spell out the conflict of interest above.",
     },
   },
   {
@@ -21,8 +22,8 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
   {
     q: { it: "Il mio deposito è davvero mio?", en: "Is my deposit really mine?" },
     a: {
-      it: "Sì. Il conto è intestato a te presso il broker e noi non vi abbiamo accesso: ci serve solo il numero del conto per verificare che il livello sia raggiunto. Ricorda però che operando puoi perdere parte o tutto il saldo.",
-      en: "Yes. The account is in your name at the broker, and we have no access to it: we only need your account number to confirm you've reached a level. Just remember that when you trade, you can lose some or all of that balance.",
+      it: "Sì. Il conto è intestato a te presso Vantage ed è sempre e solo tuo: non possiamo accedervi né muovere il tuo denaro. Dal portale partner di Vantage vediamo soltanto, per i conti che ci hai collegato, il numero del conto, i depositi e il volume operato, per verificare il livello e l'attività. Ricorda però che operando puoi perdere parte o tutto il saldo.",
+      en: "Yes. The account is in your name at Vantage and it's always yours alone: we can't get into it or move your money. From Vantage's partner portal we only see, for the accounts you've linked to us, the account number, the deposits and the volume traded, so we can check your level and activity. Just remember that when you trade, you can lose some or all of that balance.",
     },
   },
   {
@@ -30,6 +31,13 @@ export const FAQ_HOME: { q: Bi; a: Bi }[] = [
     a: {
       it: "Sì, ed è il punto più importante. Il trading di CFD e forex con leva comporta un rischio elevato e puoi perdere tutto il capitale. I segnali sono opinioni operative, non garanzie. Per questo il modulo sul rischio è tra i primi dell'accademia.",
       en: "Yes, and it's the most important thing on this page. Trading leveraged CFDs and forex is high-risk and you can lose all your capital. Signals are trading opinions, not guarantees. That's why the risk module is one of the first things in the academy.",
+    },
+  },
+  {
+    q: { it: "Cosa succede se smetto di operare?", en: "What happens if I stop trading?" },
+    a: {
+      it: `Per tenere il servizio gratuito, gli account inattivi vengono rimossi dalle sale. Se per ${INACTIVITY_DAYS} giorni consecutivi il tuo conto Vantage non registra operazioni, ti avvisiamo e, se non riprendi, l'accesso alle sale viene rimosso. Il tuo conto non viene toccato: è sempre tuo. Accademia, strumenti e canale Telegram restano aperti. Per tornare nelle sale basta riprendere a operare e richiedere di nuovo l'accesso.`,
+      en: `To keep the service free, inactive accounts are removed from the rooms. If your Vantage account shows no trades for ${INACTIVITY_DAYS} days in a row, we'll let you know, and if you don't start trading again your room access is removed. Your account isn't touched: it's always yours. The academy, the tools and the Telegram channel stay open. To get back into the rooms, just start trading again and request access again.`,
     },
   },
   {

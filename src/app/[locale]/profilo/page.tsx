@@ -4,7 +4,7 @@ import { BadgeCheck, Bell, BookOpen, ChevronRight, Gamepad2, Link2, Lock, Shield
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
-import { canEnter, depositFor, euro, type LevelId } from "@/lib/rooms/access";
+import { canEnter, depositFor, euro, INACTIVITY_DAYS, type LevelId } from "@/lib/rooms/access";
 import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, TOOLS_PREVIEW } from "@/data/rooms";
 import LevelLadder from "@/components/rooms/LevelLadder";
@@ -96,10 +96,11 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
               <>
                 <p className="text-sm leading-relaxed text-muted">
                   {t(
-                    "Per sbloccare le sale apri un conto con Vantage, il nostro broker partner, deposita e inserisci qui il numero del conto. Il deposito resta tuo, sul tuo conto: noi vediamo solo il numero. Dopo la verifica l'accesso si apre entro 24 ore.",
-                    "To unlock the rooms, open an account with our partner broker, Vantage, make a deposit, and enter your account number here. Your deposit stays yours, in your own account: we only see the number. Once we've checked it, access opens within 24 hours."
+                    "Per sbloccare le sale apri un conto con Vantage, il nostro broker partner, deposita e inserisci qui il numero del conto. Il deposito resta tuo, sul tuo conto: noi non possiamo accedervi. Dopo la verifica l'accesso si apre entro 24 ore.",
+                    "To unlock the rooms, open an account with our partner broker, Vantage, make a deposit, and enter your account number here. Your deposit stays yours, in your own account: we can't get into it. Once we've checked it, access opens within 24 hours."
                   )}
                 </p>
+                <p className="mt-4 rounded-xl border border-border bg-background/50 p-3 text-xs leading-relaxed text-muted">{t(`Il servizio è gratuito finché il tuo conto è attivo: dopo ${INACTIVITY_DAYS} giorni senza operazioni l'accesso alle sale viene rimosso (ti avvisiamo prima). Il conto resta sempre tuo.`, `The service is free as long as your account is active: after ${INACTIVITY_DAYS} days with no trades your room access is removed (we'll warn you first). The account always stays yours.`)}</p>
                 <ol className="mt-5 space-y-3 text-sm">
                   {[t("Apri il conto con Vantage", "Open an account with Vantage"), t("Deposita: 300 € per Forex, 600 € per aggiungere Smart Money, 1.000 € per tutte e tre", "Deposit: €300 for Forex, €600 to add Smart Money, €1,000 for all three"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
                     <li key={s} className="flex items-center gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{i + 1}</span>{s}</li>

@@ -20,3 +20,8 @@ export const canEnter = (level: LevelId, room: RoomId): boolean => level >= ROOM
 // "1.000 €" in italiano, "€1,000" in inglese (il formato italiano di JavaScript non separa le migliaia a quattro cifre).
 export const euro = (n: number, locale: "it" | "en" = "it"): string =>
   locale === "it" ? `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €` : `€${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+
+// Per tenere il servizio gratuito, gli account inattivi vengono rimossi dalle sale.
+// "Inattivo" = il conto Vantage collegato non registra operazioni per questi giorni consecutivi. Prima della rimozione si avvisa l'utente.
+// DA CONFERMARE: il numero e' una proposta (2026-11-15). Si cambia qui e compare in tutti i testi.
+export const INACTIVITY_DAYS = 60;

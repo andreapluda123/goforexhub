@@ -1,7 +1,8 @@
 import { Locale } from "@/i18n/config";
+import { INACTIVITY_DAYS } from "@/lib/rooms/access";
 
 export const LEGAL_CONTACT = { email: "cashprintmoney@gmail.com", phone: "+39 391 490 1003" };
-export const LEGAL_UPDATED = "2026-09-30";
+export const LEGAL_UPDATED = "2026-11-15";
 
 type LegalSection = { heading: string; paragraphs: string[] };
 type LegalPage = { title: string; intro: string; sections: LegalSection[] };
@@ -27,6 +28,7 @@ export const PRIVACY: Record<Locale, LegalPage> = {
           "Navigazione e statistiche: usiamo Google Analytics per capire come viene usato il sito. In Europa il tracciamento parte di default \"negato\" (Google Consent Mode) finché non presti consenso.",
           "Pubblicità: usiamo Google AdSense per mostrare annunci, che può utilizzare cookie propri e di terze parti anche per la personalizzazione, secondo le impostazioni privacy del tuo account Google.",
           "Assistente AI: se usi l'assistente del sito, il testo che scrivi viene inviato a Google Gemini per generare una risposta.",
+          "Sale segnali: se chiedi l'accesso, raccogliamo il numero del tuo conto presso il broker partner (Vantage) e l'esito della verifica del livello. Dal portale partner del broker vediamo, per i conti che ci hai collegato, i depositi e il volume operato: li usiamo solo per verificare il livello e l'attività del conto e per applicare la regola sugli account inattivi. Non abbiamo accesso al conto né possiamo muovere denaro.",
         ],
       },
       {
@@ -96,6 +98,7 @@ export const PRIVACY: Record<Locale, LegalPage> = {
           "Browsing and analytics: we use Google Analytics to understand how the site is used. In Europe, tracking defaults to \"denied\" (Google Consent Mode) until you give consent.",
           "Advertising: we use Google AdSense to show ads, which may use its own and third-party cookies, including for personalization, based on your Google account's privacy settings.",
           "AI assistant: if you use the site's assistant, the text you write is sent to Google Gemini to generate a reply.",
+          "Signal rooms: if you ask for access, we collect your account number at the partner broker (Vantage) and the outcome of the level check. From the broker's partner portal we see, for the accounts you've linked to us, the deposits and the volume traded: we use them only to verify the level and the account's activity and to apply the inactive-account rule. We have no access to the account and cannot move money.",
         ],
       },
       {
@@ -198,23 +201,32 @@ export const TERMS: Record<Locale, LegalPage> = {
         ],
       },
       {
-        heading: "8. Limitazione di responsabilità",
+        heading: "8. Sale segnali: accesso, deposito e inattività",
+        paragraphs: [
+          "L'accesso alle sale segnali è gratuito: non paghi nulla a GoForexHub. Si ottiene aprendo un conto con il broker partner (Vantage) e raggiungendo il deposito minimo indicato per ciascuna sala. Il deposito è il saldo del tuo conto presso il broker: il conto è sempre e solo tuo, noi non vi abbiamo accesso e non gestiamo il tuo denaro.",
+          "GoForexHub riceve dal broker partner una piccola commissione calcolata sul volume operato dai clienti che presenta. Con questo compenso finanziamo accademia, strumenti e sale segnali. Per questo abbiamo un interesse economico a che tu apra e usi un conto con il broker partner: lo dichiariamo qui e sul sito.",
+          `Per mantenere il servizio gratuito, gli account inattivi vengono rimossi dalle sale. Un account è inattivo se il conto del broker collegato non registra operazioni per ${INACTIVITY_DAYS} giorni consecutivi. Prima della rimozione ti avvisiamo con una notifica o una email. La rimozione toglie soltanto l'accesso alle sale: il tuo conto presso il broker non viene toccato e accademia, strumenti e canale Telegram restano aperti. Puoi chiedere di nuovo l'accesso riprendendo a operare.`,
+          "I segnali sono opinioni operative di trader professionisti: non sono consulenza finanziaria né raccomandazioni personalizzate e non garantiscono alcun risultato. Possiamo modificare o sospendere le sale, i livelli e le soglie di deposito, dandone avviso sul sito.",
+        ],
+      },
+      {
+        heading: "9. Limitazione di responsabilità",
         paragraphs: [
           "Il trading comporta un rischio elevato di perdita. Non garantiamo alcun risultato e non siamo responsabili per perdite derivanti dall'uso dei contenuti o degli strumenti del sito, salvo quanto previsto inderogabilmente dalla legge a tutela del consumatore.",
         ],
       },
       {
-        heading: "9. Legge applicabile e controversie",
+        heading: "10. Legge applicabile e controversie",
         paragraphs: [
           "Questi termini sono regolati dalla legge italiana. Per i consumatori residenti nell'UE, è competente il foro del luogo di residenza del consumatore. Le controversie possono anche essere sottoposte alla piattaforma ODR dell'Unione Europea (ec.europa.eu/consumers/odr).",
         ],
       },
       {
-        heading: "10. Contatti",
+        heading: "11. Contatti",
         paragraphs: [`Per qualsiasi domanda su questi termini scrivi a ${LEGAL_CONTACT.email} o chiama il ${LEGAL_CONTACT.phone}.`],
       },
       {
-        heading: "11. Modifiche",
+        heading: "12. Modifiche",
         paragraphs: ["Possiamo aggiornare questi termini nel tempo; la data di ultimo aggiornamento è indicata in alto."],
       },
     ],
@@ -268,23 +280,32 @@ export const TERMS: Record<Locale, LegalPage> = {
         ],
       },
       {
-        heading: "8. Limitation of liability",
+        heading: "8. Signal rooms: access, deposits and inactivity",
+        paragraphs: [
+          "Access to the signal rooms is free: you pay GoForexHub nothing. You get it by opening an account with the partner broker (Vantage) and reaching the minimum deposit shown for each room. The deposit is the balance of your own account at the broker: the account is always and only yours, we have no access to it and we do not handle your money.",
+          "GoForexHub receives a small commission from the partner broker, calculated on the volume traded by the clients it refers. That income funds the academy, the tools and the signal rooms. This means we have a financial interest in you opening and using an account with the partner broker: we say so here and on the site.",
+          `To keep the service free, inactive accounts are removed from the rooms. An account is inactive if the linked broker account shows no trades for ${INACTIVITY_DAYS} days in a row. Before removal we'll warn you with a notification or an email. Removal only takes away access to the rooms: your account at the broker is not touched, and the academy, the tools and the Telegram channel stay open. You can ask for access again by starting to trade again.`,
+          "Signals are professional traders' views on the market: they are not financial advice or personal recommendations and they do not guarantee any result. We may change or suspend the rooms, the levels and the deposit thresholds, with notice on the site.",
+        ],
+      },
+      {
+        heading: "9. Limitation of liability",
         paragraphs: [
           "Trading carries a high risk of loss. We do not guarantee any result and are not liable for losses arising from the use of the site's content or tools, except as mandatorily required by consumer-protection law.",
         ],
       },
       {
-        heading: "9. Governing law and disputes",
+        heading: "10. Governing law and disputes",
         paragraphs: [
           "These terms are governed by Italian law. For EU consumers, the courts of the consumer's place of residence have jurisdiction. Disputes can also be submitted to the EU's ODR platform (ec.europa.eu/consumers/odr).",
         ],
       },
       {
-        heading: "10. Contact",
+        heading: "11. Contact",
         paragraphs: [`For any question about these terms, write to ${LEGAL_CONTACT.email} or call ${LEGAL_CONTACT.phone}.`],
       },
       {
-        heading: "11. Changes",
+        heading: "12. Changes",
         paragraphs: ["We may update these terms over time; the last-updated date is shown at the top."],
       },
     ],

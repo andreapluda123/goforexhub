@@ -48,9 +48,9 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
 
   const FLOW: FlowStep[] = [
     { icon: "you", link: t("Passo 1", "Step 1"), title: t("Tu scegli", "You choose"), text: t("Se vuoi operare, apri un conto con Vantage, il nostro broker partner. Se vuoi solo imparare, non serve alcun conto.", "If you want to trade, open an account with our partner broker, Vantage. If you only want to learn, you don't need one.") },
-    { icon: "broker", link: t("Passo 2", "Step 2"), title: t("Il broker ci paga", "The broker pays us"), text: t("Per i clienti che presentiamo, il broker riconosce a GoForexHub una commissione sul volume operato. La paga lui, non tu.", "For the clients we refer, the broker pays GoForexHub a commission on the volume traded. They pay it, not you.") },
+    { icon: "broker", link: t("Passo 2", "Step 2"), title: t("Il broker ci paga", "The broker pays us"), text: t("Per i clienti che presentiamo, Vantage riconosce a GoForexHub una piccola commissione sul volume operato. La paga lui, non tu.", "For the clients we refer, Vantage pays GoForexHub a small commission on the volume traded. They pay it, not you.") },
     { icon: "us", link: t("Passo 3", "Step 3"), title: t("Noi lo reinvestiamo", "We reinvest it"), text: t("Con quel compenso finanziamo accademia, strumenti, sale segnali e notifiche.", "That income funds the academy, the tools, the signal rooms and the notifications.") },
-    { icon: "gift", link: t("Risultato", "The result"), title: t("Per te è gratis", "It's free for you"), text: t("A noi non paghi niente. Le sale si sbloccano con un deposito che resta sul tuo conto.", "You pay us nothing. The rooms unlock with a deposit that stays in your own account.") },
+    { icon: "gift", link: t("Risultato", "The result"), title: t("Per te è gratis", "It's free for you"), text: t("A noi non paghi niente. Le sale restano aperte finché il tuo conto è attivo, e il deposito resta sul tuo conto.", "You pay us nothing. The rooms stay open as long as your account is active, and your deposit stays in your own account.") },
   ];
 
   return (
@@ -218,7 +218,7 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
           </div>
           <Reveal className="mt-20">
             <h3 className="display-lg !text-3xl sm:!text-4xl">{t("Come si sbloccano", "How they unlock")}</h3>
-            <p className="mb-8 mt-3 max-w-2xl text-sm leading-relaxed text-muted">{t("Il deposito resta sul tuo conto, a tuo nome: noi non lo vediamo e non lo tocchiamo. Ci serve solo il numero del conto per verificare il livello. I livelli sono cumulativi.", "Your deposit stays in your own account, in your name: we can't see it and we don't touch it. We only need the account number to check your level. Levels are cumulative.")}</p>
+            <p className="mb-8 mt-3 max-w-2xl text-sm leading-relaxed text-muted">{t("Il deposito resta sul tuo conto Vantage, a tuo nome: non possiamo accedervi né muovere il tuo denaro. Dal portale partner vediamo solo numero del conto, depositi e volume, per verificare il livello. I livelli sono cumulativi.", "Your deposit stays in your own Vantage account, in your name: we can't get into it or move your money. From the partner portal we only see the account number, deposits and volume, to check your level. Levels are cumulative.")}</p>
             <LevelLadder locale={locale} />
           </Reveal>
         </section>

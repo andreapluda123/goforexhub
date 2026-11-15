@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ArrowLeft, Check, Radio, ShieldCheck, X } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
-import { LEVELS, euro } from "@/lib/rooms/access";
+import { INACTIVITY_DAYS, LEVELS, euro } from "@/lib/rooms/access";
 import { ROOM_IDS, ROOM_NAMES } from "@/lib/rooms/config";
 
 export const metadata: Metadata = { title: "Pannello di gestione", robots: { index: false, follow: false } };
@@ -26,6 +26,7 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
     { label: "Utenti registrati", value: "128" },
     { label: "Richieste in attesa", value: String(REQUESTS.length) },
     { label: "Sale attive", value: "3" },
+    { label: `Inattivi da ${INACTIVITY_DAYS} giorni`, value: "3" },
     { label: "Messaggi ricevuti oggi", value: "14" },
   ];
 
@@ -39,7 +40,7 @@ export default async function AdminPreview({ params }: { params: Promise<{ local
           <p className="mt-3 inline-block rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">Anteprima con dati inventati: visibile solo in sviluppo</p>
         </header>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {STATS.map((s) => (
             <div key={s.label} className="card p-5">
               <p className="eyebrow text-muted">{s.label}</p>
