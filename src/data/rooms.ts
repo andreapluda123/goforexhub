@@ -1,3 +1,4 @@
+import { lessonKeys } from "@/data/course";
 import type { Locale } from "@/i18n/config";
 import type { RoomId } from "@/lib/rooms/config";
 
@@ -77,7 +78,7 @@ export type AcademySection = {
   videos: number;
   level: 0 | 1 | 2 | 3;
   status: "ready" | "building";
-  course?: "beginner" | "ict";
+  course?: "beginner" | "risk" | "ict" | "signals" | "gold" | "premium";
 };
 
 export const ACADEMY_SECTIONS: AcademySection[] = [
@@ -88,8 +89,8 @@ export const ACADEMY_SECTIONS: AcademySection[] = [
   },
   {
     n: "II", title: { it: "Rischio e psicologia", en: "Risk and psychology" },
-    text: { it: "Il modulo che decide se sopravvivi: quanto rischiare, come tagliare le perdite, come non farti battere da te stesso. Con i video di Andrea.", en: "The module that decides whether you last: how much to risk, how to cut a loss, and how to stop being your own worst enemy. With video lessons from Andrea." },
-    lessons: 10, videos: 12, level: 0, status: "building",
+    text: { it: "Il modulo che decide se sopravvivi: quanto rischiare, come tagliare le perdite, come non farti battere da te stesso. ", en: "The module that decides whether you last: how much to risk, how to cut a loss, and how to stop being your own worst enemy." },
+    lessons: lessonKeys("risk").length, videos: 0, level: 0, status: "ready", course: "risk",
   },
   {
     n: "III", title: { it: "Struttura di mercato e liquidità", en: "Market structure and liquidity" },
@@ -109,17 +110,17 @@ export const ACADEMY_SECTIONS: AcademySection[] = [
   {
     n: "VI", title: { it: "Come seguire i segnali", en: "How to follow signals" },
     text: { it: "Leggere un segnale, calcolare il lotto giusto, entrare, gestire gli aggiornamenti, tenere un diario. Il manuale d'uso delle sale.", en: "How to read a signal, size your position, enter, handle updates and keep a journal. The rooms' user manual." },
-    lessons: 8, videos: 6, level: 1, status: "building",
+    lessons: lessonKeys("signals").length, videos: 0, level: 1, status: "ready", course: "signals",
   },
   {
     n: "VII", title: { it: "L'oro in profondità", en: "Gold in depth" },
     text: { it: "Come si muove XAUUSD: sessioni, notizie che lo spostano, volatilità, errori tipici, scalping sull'oro.", en: "How XAUUSD really moves: sessions, the news that shifts it, volatility, the usual mistakes and gold scalping." },
-    lessons: 9, videos: 8, level: 2, status: "building",
+    lessons: lessonKeys("gold").length, videos: 0, level: 2, status: "ready", course: "gold",
   },
   {
     n: "VIII", title: { it: "Zona premium", en: "Premium zone" },
-    text: { it: "Revisioni di operazioni reali, playbook per scenario, esercizi sul grafico e sessioni di domande.", en: "Reviews of real trades, scenario playbooks, chart exercises and live Q&A sessions." },
-    lessons: 12, videos: 10, level: 3, status: "building",
+    text: { it: "Il metodo per rivedere un trade, playbook per scenario, esercizi sul grafico e il piano trimestrale. Le revisioni di operazioni reali si aggiungono man mano che i trade si chiudono.", en: "A method for reviewing a trade, scenario playbooks, chart exercises and the quarterly plan. Reviews of real trades are added as trades close." },
+    lessons: lessonKeys("premium").length, videos: 0, level: 3, status: "ready", course: "premium",
   },
 ];
 

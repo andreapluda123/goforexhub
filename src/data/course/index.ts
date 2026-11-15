@@ -5,11 +5,19 @@ import { modules as advancedIt } from "./advanced/it";
 import { modules as advancedEn } from "./advanced/en";
 import { modules as beginnerIt } from "./beginner/it";
 import { modules as beginnerEn } from "./beginner/en";
-import { COURSE_META, COURSE_IDS, lessonSlug, type CourseId } from "./slugs";
+import { modules as riskIt } from "./risk/it";
+import { modules as riskEn } from "./risk/en";
+import { modules as signalsIt } from "./signals/it";
+import { modules as signalsEn } from "./signals/en";
+import { modules as goldIt } from "./gold/it";
+import { modules as goldEn } from "./gold/en";
+import { modules as premiumIt } from "./premium/it";
+import { modules as premiumEn } from "./premium/en";
+import { COURSE_META, COURSE_IDS, COURSE_LEVEL, lessonSlug, type CourseId } from "./slugs";
 
-export { COURSE_IDS };
+export { COURSE_IDS, COURSE_LEVEL };
 export type { CourseId };
-export const COURSE_UPDATED = "2026-09-19";
+export const COURSE_UPDATED = "2026-11-15";
 
 export interface CourseText {
   title: string;
@@ -56,6 +64,78 @@ export const COURSE_TEXT: Record<CourseId, Record<Locale, CourseText>> = {
       courseName: "Forex course for beginners",
     },
   },
+  risk: {
+    it: {
+      title: "Rischio e psicologia del trading: il corso che decide se sopravvivi",
+      description:
+        "Dieci lezioni gratuite per gestire il rischio come si deve: size e rischio per trade, drawdown e matematica del recupero, serie di perdite e rischio di rovina, leva e margine, stop, gap e slippage, multipli di R. Poi la parte mentale: bias cognitivi, revenge trading, FOMO, routine e limiti, diario avanzato. Con esempi numerici e quiz.",
+      badge: "CORSO GRATUITO",
+      homeLink: "Rischio e psicologia: 10 lezioni su size, drawdown, bias e disciplina",
+      courseName: "Corso di rischio e psicologia",
+    },
+    en: {
+      title: "Risk and psychology in trading: the course that decides whether you last",
+      description:
+        "Ten free lessons on managing risk properly: position size and risk per trade, drawdown and the maths of recovery, losing streaks and risk of ruin, leverage and margin, stops, gaps and slippage, R-multiples. Then the mental side: cognitive biases, revenge trading, FOMO, routines and limits, the advanced journal. With worked numbers and quizzes.",
+      badge: "FREE COURSE",
+      homeLink: "Risk and psychology: 10 lessons on sizing, drawdown, biases and discipline",
+      courseName: "Risk and psychology course",
+    },
+  },
+  signals: {
+    it: {
+      title: "Come seguire i segnali delle sale: dal messaggio all'operazione, passo per passo",
+      description:
+        "Il manuale d'uso delle sale segnali: anatomia di un segnale, la checklist prima di entrare, il calcolo del lotto, ordini limit e a mercato, take profit multipli e break even, come leggere gli aggiornamenti, ritardi e segnali multipli, verifica onesta dei risultati.",
+      badge: "RISERVATO ALLE SALE · LIVELLO 1",
+      homeLink: "Come seguire i segnali: 8 lezioni, dal messaggio all'operazione",
+      courseName: "Come seguire i segnali",
+    },
+    en: {
+      title: "How to follow the room signals: from message to trade, step by step",
+      description:
+        "The signal rooms' user manual: the anatomy of a signal, the checklist before you enter, sizing the lot, limit and market orders, multiple take profits and breakeven, reading the updates, arriving late and multiple signals, checking your results honestly.",
+      badge: "SIGNAL ROOMS ONLY · LEVEL 1",
+      homeLink: "How to follow signals: 8 lessons, from message to trade",
+      courseName: "How to follow signals",
+    },
+  },
+  gold: {
+    it: {
+      title: "L'oro in profondità: come si muove XAUUSD e come operarlo con metodo",
+      description:
+        "Cos'è XAUUSD e come si calcola, cosa muove l'oro, sessioni e orari, le notizie che lo spostano, volatilità e ATR, spread, slippage e gap, gli errori tipici, lo scalping sull'oro e un piano di trading per l'oro.",
+      badge: "RISERVATO ALLE SALE · LIVELLO 2",
+      homeLink: "L'oro in profondità: 9 lezioni su XAUUSD",
+      courseName: "L'oro in profondità",
+    },
+    en: {
+      title: "Gold in depth: how XAUUSD moves and how to trade it with a method",
+      description:
+        "What XAUUSD is and how to size it, what moves gold, sessions and hours, the news that shifts it, volatility and ATR, spread, slippage and gaps, the typical mistakes, gold scalping and a trading plan for gold.",
+      badge: "SIGNAL ROOMS ONLY · LEVEL 2",
+      homeLink: "Gold in depth: 9 lessons on XAUUSD",
+      courseName: "Gold in depth",
+    },
+  },
+  premium: {
+    it: {
+      title: "Zona premium: playbook per scenario, esercizi sul grafico e revisione dei trade",
+      description:
+        "Il metodo di revisione di un trade, nove playbook per scenario (trend, range, news, aperture di Londra e New York, dopo una serie di perdite, dopo una grande vincita), esercizi sul grafico e il piano trimestrale con la revisione mensile.",
+      badge: "RISERVATO ALLE SALE · LIVELLO 3",
+      homeLink: "Zona premium: 12 lezioni tra playbook, esercizi e revisioni",
+      courseName: "Zona premium",
+    },
+    en: {
+      title: "Premium zone: scenario playbooks, chart exercises and trade reviews",
+      description:
+        "The trade-review method, nine scenario playbooks (trend, range, news, London and New York opens, after a losing streak, after a big win), chart exercises and the quarterly plan with the monthly review.",
+      badge: "SIGNAL ROOMS ONLY · LEVEL 3",
+      homeLink: "Premium zone: 12 lessons of playbooks, exercises and reviews",
+      courseName: "Premium zone",
+    },
+  },
 };
 
 export const COURSE_UI = {
@@ -83,6 +163,10 @@ export const COURSE_UI = {
     otherCourse: "Altro corso",
     lessonSuffix: "Corso di trading",
     inThisLesson: "In questa lezione",
+    lockedTitle: "Corso riservato a chi ha sbloccato le sale",
+    lockedLead: "Le lezioni di questo corso si aprono con l'accesso alle sale segnali.",
+    unlockCta: "Come sbloccare",
+    loginCta: "Accedi",
   },
   en: {
     lessons: "lessons",
@@ -108,12 +192,20 @@ export const COURSE_UI = {
     otherCourse: "Another course",
     lessonSuffix: "Trading course",
     inThisLesson: "In this lesson",
+    lockedTitle: "A course for members who have unlocked the rooms",
+    lockedLead: "The lessons in this course open with access to the signal rooms.",
+    unlockCta: "How to unlock",
+    loginCta: "Log in",
   },
 } as const;
 
 const MODULES_BY_COURSE: Record<CourseId, Record<Locale, CourseModule[]>> = {
   ict: { it: advancedIt, en: advancedEn },
   beginner: { it: beginnerIt, en: beginnerEn },
+  risk: { it: riskIt, en: riskEn },
+  signals: { it: signalsIt, en: signalsEn },
+  gold: { it: goldIt, en: goldEn },
+  premium: { it: premiumIt, en: premiumEn },
 };
 
 export function getModules(course: CourseId, locale: Locale): CourseModule[] {

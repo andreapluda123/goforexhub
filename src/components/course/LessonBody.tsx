@@ -4,7 +4,7 @@ import { path, type RouteKey } from "@/i18n/routes";
 import { parseBody, type Node } from "@/lib/course/parse";
 import { TOOL_SLUGS, type ToolKey } from "@/data/toolSlugs";
 import { GUIDE_SLUGS, type GuideKey } from "@/data/guideSlugs";
-import { coursePath, type CourseId } from "@/data/course";
+import { COURSE_IDS, coursePath, type CourseId } from "@/data/course";
 import Quiz from "./Quiz";
 import { PROGRESS_UI } from "@/data/progressUi";
 import TradingViewWidget from "./TradingViewWidget";
@@ -28,7 +28,7 @@ function href(target: string, locale: Locale, course: CourseId): string | null {
   if (kind === "guide" && key in GUIDE_SLUGS) return path("guide", locale, `/${GUIDE_SLUGS[key as GuideKey][locale]}`);
   if (kind === "page" && ["calendario", "news", "community", "guide", "strumenti", "analisi", "broker-partner", "segnali-telegram"].includes(key)) return path(key as RouteKey, locale);
   if (kind === "lesson") return coursePath(course, locale, key);
-  if (kind === "course" && (key === "beginner" || key === "ict")) return coursePath(key, locale);
+  if (kind === "course" && (COURSE_IDS as string[]).includes(key)) return coursePath(key as CourseId, locale);
   if (kind === "lessonof") {
     const [c, l] = key.split("/");
     return coursePath(c as CourseId, locale, l);

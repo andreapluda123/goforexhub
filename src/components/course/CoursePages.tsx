@@ -6,6 +6,7 @@ import { Locale, LOCALES } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import {
   COURSE_IDS,
+  COURSE_LEVEL,
   COURSE_TEXT,
   COURSE_UI,
   COURSE_UPDATED,
@@ -37,6 +38,7 @@ export function courseMetadata(course: CourseId, locale: Locale): Metadata {
     description: clipDesc(t.description),
     alternates: { canonical, languages: { it: coursePath(course, "it"), en: coursePath(course, "en"), "x-default": coursePath(course, "it") } },
     openGraph: { type: "article", title: t.title, description: t.description, url: canonical, images: ogImages(locale) },
+    ...(COURSE_LEVEL[course] > 0 ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -49,6 +51,7 @@ export function lessonMetadata(course: CourseId, locale: Locale, key: string): M
     description: clipDesc(found.lesson.summary),
     alternates: { canonical, languages: { it: coursePath(course, "it", key), en: coursePath(course, "en", key), "x-default": coursePath(course, "it", key) } },
     openGraph: { type: "article", title: found.lesson.title, description: found.lesson.summary, url: canonical, modifiedTime: COURSE_UPDATED, images: ogImages(locale) },
+    ...(COURSE_LEVEL[course] > 0 ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -102,6 +105,14 @@ export function CourseLanding({ course, locale }: { course: CourseId; locale: Lo
         <p className="font-semibold text-foreground">{ui.howTitle}</p>
         <p className="mt-1">{ui.how}{course === "ict" ? ` ${ui.ictHow}` : ""}</p>
       </div>
+
+      {COURSE_LEVEL[course] > 0 && (
+        <div className="mt-6 rounded-2xl border border-gold/40 bg-gold/5 p-5 text-sm leading-relaxed">
+          <p className="font-semibold text-foreground">{ui.lockedTitle}</p>
+          <p className="mt-1 text-muted">{ui.lockedLead}</p>
+          <Link href={path("profilo", locale)} className="mt-3 inline-block rounded-full bg-accent px-4 py-2 text-xs font-semibold text-black transition hover:opacity-90">{ui.unlockCta}</Link>
+        </div>
+      )}
 
       <CourseProgressBar course={course} total={lessons.length} labels={pu} certHref={certHref} loginHref={loginHref} />
 

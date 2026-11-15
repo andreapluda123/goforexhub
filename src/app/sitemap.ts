@@ -9,7 +9,7 @@ import { entryPath, publishedEntries } from "@/data/guideSections";
 import { getLatestArticles } from "@/lib/articles/store";
 import { SMC_SLUG } from "@/data/smcUi";
 import { TOOL_KEYS, TOOL_SLUGS } from "@/data/toolSlugs";
-import { COURSE_IDS, COURSE_UPDATED, coursePath, lessonKeys } from "@/data/course";
+import { COURSE_IDS, COURSE_LEVEL, COURSE_UPDATED, coursePath, lessonKeys } from "@/data/course";
 import { GUIDES_UPDATED } from "@/data/guides";
 import { SECTIONS_UPDATED } from "@/data/guideSections/ui";
 import { TOOLS_UPDATED } from "@/data/tools";
@@ -101,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
-  const courseRoutes: MetadataRoute.Sitemap = COURSE_IDS.flatMap((course) =>
+  const courseRoutes: MetadataRoute.Sitemap = COURSE_IDS.filter((c) => COURSE_LEVEL[c] === 0).flatMap((course) =>
     (["it", "en"] as const).flatMap((loc) => [
       { url: `${siteUrl}${coursePath(course, loc)}`, lastModified: new Date(COURSE_UPDATED), changeFrequency: "monthly" as const, priority: 0.9 },
       ...lessonKeys(course).map((key) => ({

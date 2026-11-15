@@ -8,7 +8,7 @@ import { ACADEMY_SECTIONS, TOOLS_PREVIEW, type DemoSignal } from "@/data/rooms";
 import FormatCard from "@/components/rooms/FormatCard";
 import SignalCard from "@/components/rooms/SignalCard";
 import { FAQ_HOME } from "@/data/faq";
-import { courseTotalMinutes, lessonKeys } from "@/data/course";
+import { COURSE_IDS, courseTotalMinutes, lessonKeys } from "@/data/course";
 import LevelLadder from "@/components/rooms/LevelLadder";
 import ChartScene from "@/components/cinema/ChartScene";
 import Reveal from "@/components/cinema/Reveal";
@@ -34,14 +34,14 @@ export default function HomeIntro({ locale, children, proof = null }: { locale: 
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || path("segnali-telegram", locale);
   const external = telegramUrl.startsWith("http");
   const tg = external ? ({ target: "_blank", rel: "noopener noreferrer" } as const) : {};
-  const lessonsOnline = lessonKeys("beginner").length + lessonKeys("ict").length;
-  const hours = Math.round((courseTotalMinutes("beginner", locale) + courseTotalMinutes("ict", locale)) / 60);
+  const lessonsOnline = COURSE_IDS.reduce((n, c) => n + lessonKeys(c).length, 0);
+  const hours = Math.round(COURSE_IDS.reduce((n, c) => n + courseTotalMinutes(c, locale), 0) / 60);
 
   const NOTES = phoneNotes(locale);
   const TODAY = new Intl.DateTimeFormat(locale === "it" ? "it-IT" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date());
 
   const FREE = [
-    { icon: BookOpen, title: t("Accademia completa", "The full academy"), text: t("Lezioni con esempi numerici, video, esercizi e un test a fine sezione. Dalle basi alla lettura del mercato.", "Lessons with worked examples, videos, exercises and a quiz at the end of each section. From the basics to reading the market.") },
+    { icon: BookOpen, title: t("Accademia completa", "The full academy"), text: t("Lezioni con esempi numerici, esercizi e un test a fine sezione. Dalle basi alla lettura del mercato.", "Lessons with worked examples, exercises and a quiz at the end of each section. From the basics to reading the market.") },
     { icon: Calculator, title: t("Strumenti", "Tools"), text: t("Calcolatore del lotto, calendario economico, analisi dei grafici e news, nel tuo fuso orario.", "Position-size calculator, economic calendar, chart analysis and news, in your own time zone.") },
     { icon: Send, title: t("Canale Telegram", "Telegram channel"), text: t("Analisi e contenuti ogni giorno, nel canale. Aperto a tutti, senza conto.", "Analysis and content every day, in the channel. Open to everyone, no account needed.") },
     { icon: BellRing, title: t("Sale segnali*", "Signal rooms*"), text: t("Avvisi, segnali con entrata, stop e take profit, e ogni aggiornamento. *Serve un conto con il nostro broker partner, Vantage, e un deposito minimo: i soldi restano tuoi.", "Alerts, signals with entry, stop and take profit, and every update. *You need an account with our partner broker, Vantage, and a minimum deposit: the money stays yours.") },
@@ -77,7 +77,7 @@ export default function HomeIntro({ locale, children, proof = null }: { locale: 
             </p>
             <ul className="mt-7 space-y-3 text-[0.95rem]">
               {[
-                t("Otto sezioni di accademia con lezioni, video e test", "Eight academy sections with lessons, videos and quizzes"),
+                t("Otto sezioni di accademia con lezioni, esercizi e test", "Eight academy sections with lessons, exercises and quizzes"),
                 t("Segnali con entrata, stop e take profit, più ogni aggiornamento: anche le perdite", "Signals with entry, stop and take profit, plus every update: losses included"),
                 t("Notifiche sul telefono, solo testo e numeri", "Phone notifications: just text and numbers"),
               ].map((x) => (

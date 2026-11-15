@@ -6,17 +6,17 @@ import { ACADEMY_SECTIONS } from "@/data/rooms";
 import PageHero from "@/components/cinema/PageHero";
 import SectionPoster from "@/components/cinema/SectionPoster";
 import Reveal from "@/components/cinema/Reveal";
-import { coursePath, courseTotalMinutes, lessonKeys } from "@/data/course";
+import { COURSE_IDS, coursePath, courseTotalMinutes, lessonKeys } from "@/data/course";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   return {
-    title: locale === "it" ? "Accademia di trading: lezioni, video e test" : "Trading academy: lessons, videos and quizzes",
+    title: locale === "it" ? "Accademia di trading: lezioni, esercizi e test" : "Trading academy: lessons, exercises and quizzes",
     description:
       locale === "it"
-        ? "Un percorso completo per imparare a fare trading: dalle basi al rischio, alla psicologia, alla struttura di mercato. Lezioni, video, esercizi e test."
-        : "A complete path to learn trading: from the basics to risk, psychology and market structure. Lessons, videos, exercises and quizzes.",
+        ? "Un percorso completo per imparare a fare trading: dalle basi al rischio, alla psicologia, alla struttura di mercato. Lezioni, esercizi e test."
+        : "A complete path to learn trading: from the basics to risk, psychology and market structure. Lessons, exercises and quizzes.",
     alternates: alternates("accademia", locale),
   };
 }
@@ -25,8 +25,8 @@ export default async function AcademyPage({ params }: { params: Promise<{ locale
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
-  const lessonsOnline = lessonKeys("beginner").length + lessonKeys("ict").length;
-  const hours = Math.round((courseTotalMinutes("beginner", locale) + courseTotalMinutes("ict", locale)) / 60);
+  const lessonsOnline = COURSE_IDS.reduce((n, c) => n + lessonKeys(c).length, 0);
+  const hours = Math.round(COURSE_IDS.reduce((n, c) => n + courseTotalMinutes(c, locale), 0) / 60);
 
   return (
     <>
@@ -40,8 +40,8 @@ export default async function AcademyPage({ params }: { params: Promise<{ locale
           </>
         }
         sub={t(
-          "Otto sezioni con lezioni, video, esercizi e un test alla fine di ognuna. Le basi sono aperte a tutti, senza conto: ci finanzia il broker partner, non tu. Il trading comporta un rischio elevato di perdita.",
-          "Eight sections with lessons, videos, exercises and a quiz at the end of each. The basics are open to everyone, no account needed: the partner broker funds us, not you. Trading carries a high level of risk."
+          "Otto sezioni con lezioni, esercizi e un test alla fine di ognuna. Le basi sono aperte a tutti, senza conto: ci finanzia il broker partner, non tu. Il trading comporta un rischio elevato di perdita.",
+          "Eight sections with lessons, exercises and a quiz at the end of each. The basics are open to everyone, no account needed: the partner broker funds us, not you. Trading carries a high level of risk."
         )}
       >
         <div className="flex flex-wrap gap-x-10 gap-y-4">
@@ -68,7 +68,7 @@ export default async function AcademyPage({ params }: { params: Promise<{ locale
             ))}
           </div>
           <p className="mx-auto mt-14 max-w-2xl text-center text-xs leading-relaxed text-muted">
-            {t("Le sezioni I, III, IV e V sono le lezioni già online. Le altre sono in costruzione.", "Sections I, III, IV and V are the lessons already online. The others are being built.")}{" "}
+            {t("Le sezioni I-V sono aperte a tutti. Le sezioni VI, VII e VIII si aprono con l'accesso alle sale.", "Sections I-V are open to everyone. Sections VI, VII and VIII open with access to the signal rooms.")}{" "}
             <Link href={path("progressi", locale)} className="text-accent-2 hover:underline">{t("I tuoi progressi", "Your progress")}</Link>
           </p>
         </div>
