@@ -4,7 +4,7 @@ Regole di sicurezza (il copier alimenta anche l'EA che apre operazioni: questo m
   - ogni errore e' catturato e stampato, mai rilanciato;
   - l'invio avviene in una coda a parte, DOPO la copia: se il sito e' lento o spento il copier non aspetta;
   - se mancano SITE_INGEST_KEY o l'URL non fa nulla;
-  - e' solo UN invio in uscita verso il sito: non legge ne' scrive altro su Telegram.
+  - verso Telegram fa solo UNA lettura leggera per messaggio copiato (rilegge il testo gia' ripulito), con una pausa tra l'una e l'altra; non scrive nulla.
 Variabili in .env (lette al momento dell'uso, non all'avvio):  SITE_INGEST_KEY, SITE_INGEST_URL (facoltativa).
 Prova di collegamento:  python site_push.py --selftest
 """
@@ -99,6 +99,7 @@ async def _run():
             await _handle(item)
         except Exception as exc:  # qualunque cosa succeda, il lavoro del copier non si ferma
             _log(f"errore ignorato: {type(exc).__name__}: {exc}")
+        await asyncio.sleep(0.6)  # pausa tra un invio e l'altro: mai raffiche di richieste a Telegram
 
 
 def set_client(client):

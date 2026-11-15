@@ -10,8 +10,9 @@ Prima di installare
   2. Tieni a portata di mano la chiave ROOMS_INGEST_API_KEY che ti ho dato nella chat.
 
 Installazione (sul VPS)
-  1. Estrai questa cartella sul Desktop del VPS.
-  2. Tasto destro su INSTALLA.ps1 > Esegui con PowerShell. Incolla la chiave quando la chiede.
+  1. Estrai lo zip in C:\Users\Administrator\Desktop\AGGIUNGI_SITO (deve esserci INSTALLA.ps1 direttamente li' dentro).
+  2. Dal pannello PowerShell:  powershell -ExecutionPolicy Bypass -File C:\Users\Administrator\Desktop\AGGIUNGI_SITO\INSTALLA.ps1
+     Incolla la chiave quando la chiede.
   3. Nella finestra SIGNAL deve comparire:  [sito] collegamento al sito attivo
      e, a ogni messaggio copiato:  [sito] inviato #1234
 
@@ -25,3 +26,6 @@ Per togliere il collegamento
 
 Prova di collegamento senza riavviare niente
   cd nella cartella del copier, poi:  .venv\Scripts\python.exe site_push.py --selftest
+
+Nota: se in futuro aggiorni il SIGNAL con un altro pacchetto (che sostituisce signal_copier.py), il collegamento sparisce: rilancia questo INSTALLA.ps1 (non duplica, la chiave e' gia' nel .env).
+Non tocca: CASHPRINT, ANDREAVIP, EASERVER, gli EA, MT5. Ferma e riavvia solo la finestra SIGNAL.
