@@ -8,6 +8,8 @@ import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
 import { depositFor, euro } from "@/lib/rooms/access";
 import { ROOM_META, demoFor } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
+import ChartScene from "@/components/cinema/ChartScene";
+import { ROOM_LOOK } from "@/components/cinema/RoomPoster";
 
 export function generateStaticParams() {
   return ROOM_IDS.map((room) => ({ room }));
@@ -34,20 +36,24 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const visible = unlocked ? signals : signals.slice(0, 1);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="lux-bg grain relative overflow-hidden">
+      <ChartScene seed={ROOM_IDS.indexOf(id) * 7 + 5} levels={false} className="!bottom-auto h-[34rem] opacity-50" />
+      <div className="spotlight left-1/2 top-0 h-[30rem] w-[56rem] -translate-x-1/2" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, color-mix(in srgb, ${ROOM_LOOK[id].color} 38%, transparent), transparent)` }} />
+    <div className="relative z-[2] mx-auto max-w-5xl px-4 py-12">
       <Link href={path("sale-segnali", locale)} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
         <ArrowLeft size={15} /> {t("Tutte le sale", "All rooms")}
       </Link>
 
-      <header className="mb-8">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-brand/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">{m.instruments}</span>
-          <span className="flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted">
-            {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Room locked")}
+      <header className="mb-10">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="eyebrow rounded-full border px-3 py-1 text-[10px]" style={{ color: ROOM_LOOK[id].color, borderColor: `color-mix(in srgb, ${ROOM_LOOK[id].color} 45%, transparent)` }}>{m.instruments}</span>
+          <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted">
+            {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} className="text-gold" />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Room locked")}
           </span>
         </div>
-        <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{ROOM_NAMES[id]}</h1>
-        <p className="mt-2 max-w-2xl text-muted">{m.description[locale]}</p>
+        <h1 className="display-lg">{ROOM_NAMES[id].replace("ANDREA PLUDA ", "")}</h1>
+        <p className="eyebrow mt-2 text-[10px] text-gold">Andrea Pluda</p>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">{m.description[locale]}</p>
       </header>
 
       {!m.active ? (
@@ -103,6 +109,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           </aside>
         </div>
       )}
+    </div>
     </div>
   );
 }

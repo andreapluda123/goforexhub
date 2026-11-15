@@ -1,13 +1,17 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Bell, Lock, MessageSquareOff, Smartphone, Zap } from "lucide-react";
+import { ArrowRight, Bell, CheckCircle2, MessageSquareOff, Zap } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
-import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
-import { depositFor, euro } from "@/lib/rooms/access";
-import { DEMO_SIGNALS, ROOM_META } from "@/data/rooms";
+import { ROOM_IDS } from "@/lib/rooms/config";
+import { DEMO_SIGNALS } from "@/data/rooms";
+import { phoneNotes } from "@/data/phoneNotes";
 import LevelLadder from "@/components/rooms/LevelLadder";
 import SignalCard from "@/components/rooms/SignalCard";
+import PageHero from "@/components/cinema/PageHero";
+import PhoneMock from "@/components/cinema/PhoneMock";
+import RoomPoster from "@/components/cinema/RoomPoster";
+import Reveal from "@/components/cinema/Reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -17,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description:
       locale === "it"
         ? "Segnali di trading con entrata, take profit e stop, avvisi di apertura e aggiornamenti in tempo reale, direttamente sul telefono."
-        : "Trading signals with entry, take profits and stop, opening alerts and live updates, straight to your phone.",
+        : "Trading signals with entry, take profit and stop, opening alerts and live updates, straight to your phone.",
     alternates: alternates("sale-segnali", locale),
   };
 }
@@ -28,96 +32,97 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const sample = DEMO_SIGNALS.find((s) => s.id === 3)!;
 
-  const HOW = [
-    { icon: Zap, title: t("Avviso di apertura", "Opening alert"), text: t("Quando i trader stanno per entrare arriva un avviso breve, ad esempio «XAUUSD SELL NOW».", "When the traders are about to enter you get a short alert, e.g. “XAUUSD SELL NOW”.") },
-    { icon: Bell, title: t("Segnale completo", "Full signal"), text: t("Subito dopo: strumento, direzione, entrata, stop loss e take profit. Solo testo, pronto da copiare nella tua piattaforma.", "Right after: instrument, direction, entry, stop loss and take profits. Text only, ready to copy into your platform.") },
-    { icon: Smartphone, title: t("Aggiornamenti", "Updates"), text: t("Take profit preso, stop a pareggio, chiusura anticipata, ma anche gli stop colpiti. Li vedi tutti.", "Take profit hit, stop to breakeven, early close, and also stops hit. You see them all.") },
-    { icon: MessageSquareOff, title: t("Niente rumore", "No noise"), text: t("Nessun commento, nessuna immagine: solo quello che serve per agire.", "No comments, no images: only what you need to act.") },
+  const STEPS = [
+    { icon: Zap, title: t("L'avviso", "The alert"), text: t("Quando i trader stanno per entrare arriva una riga: «XAUUSD SELL NOW».", "When the traders are about to enter, you get one line: “XAUUSD SELL NOW”.") },
+    { icon: Bell, title: t("Il segnale", "The signal"), text: t("Subito dopo: strumento, direzione, entrata, stop e take profit. Solo testo, pronto da copiare.", "Right after: instrument, direction, entry, stop and take profits. Plain text, ready to copy.") },
+    { icon: CheckCircle2, title: t("Gli aggiornamenti", "The updates"), text: t("Take profit preso, stop a pareggio, chiusura anticipata. E anche gli stop colpiti.", "Take profit hit, stop moved to breakeven, early close. And the stops that get hit, too.") },
+    { icon: MessageSquareOff, title: t("Nessun rumore", "No noise"), text: t("Niente commenti, niente immagini: solo quello che serve per agire.", "No chatter, no images: only what you need to act.") },
   ];
 
   return (
     <>
-      <section className="lux-bg relative overflow-hidden border-b border-border">
-        <div className="lux-grid pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:py-20">
-          <p className="eyebrow mb-5 flex items-center gap-2 text-gold"><span className="h-1.5 w-1.5 rotate-45 bg-gold" /> {t("Sale segnali", "Signal rooms")}</p>
-          <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-            {t("Segnali completi sul telefono, ", "Complete signals on your phone, ")}
-            <span className="text-gradient">{t("senza pagare niente a noi.", "without paying us anything.")}</span>
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
+      <PageHero
+        eyebrow={t("Sale segnali", "Signal rooms")}
+        seed={31}
+        title={
+          <>
+            {t("Segnali completi sul telefono, ", "Full signals on your phone, ")}
+            <span className="font-display text-gold-grad" style={{ fontWeight: 400, letterSpacing: "-0.02em" }}>{t("senza pagare niente a noi.", "without paying us a thing.")}</span>
+          </>
+        }
+        sub={t(
+          "Avviso, entrata, stop, take profit e ogni aggiornamento, perdite comprese. Si sbloccano con un deposito sul tuo conto presso un broker partner: i soldi restano tuoi. A pagarci è il broker, e ti spieghiamo come.",
+          "Alert, entry, stop, take profit and every update, losses included. They unlock with a deposit in your own account at a partner broker: the money stays yours. The broker pays us, and we'll explain how."
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+          <Link href={path("profilo", locale)} className="btn-pill btn-dark btn-glow">
+            {t("Come si sbloccano", "How they unlock")} <span className="btn-icon"><ArrowRight size={16} /></span>
+          </Link>
+          <Link href={`/${locale}#perche`} className="text-sm font-bold">{t("Perché è gratis →", "Why is it free? →")}</Link>
+        </div>
+      </PageHero>
+
+      <div className="lux-bg">
+        <div className="mx-auto max-w-7xl space-y-28 px-4 py-24">
+          <section>
+            <Reveal>
+              <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>01</span><span className="h-px w-10 bg-gold/50" />{t("Le tre sale", "The three rooms")}</p>
+              <h2 className="display-lg max-w-3xl">{t("Scegli la sala ", "Pick the room ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("che fa per te.", "that suits you.")}</span></h2>
+            </Reveal>
+            <div className="mt-12 grid gap-5 md:grid-cols-3">
+              {ROOM_IDS.map((id, i) => (
+                <Reveal key={id} delay={i * 110} className="h-full"><RoomPoster id={id} locale={locale} size="lg" /></Reveal>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <Reveal>
+              <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>02</span><span className="h-px w-10 bg-gold/50" />{t("Come funziona ogni segnale", "How every signal works")}</p>
+              <h2 className="display-lg max-w-3xl">{t("Quattro momenti, ", "Four moments, ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("dall'inizio alla fine.", "start to finish.")}</span></h2>
+            </Reveal>
+            <ol className="relative mt-14 grid gap-5 md:grid-cols-4">
+              <span aria-hidden className="flow-line absolute left-[12%] right-[12%] top-7 hidden h-px md:block" />
+              {STEPS.map((s, i) => (
+                <Reveal key={s.title} delay={i * 100}>
+                  <li className="relative text-center">
+                    <span className="relative z-10 mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-foreground/15 bg-surface text-accent-2 shadow-[0_0_40px_-8px_var(--accent-2)]"><s.icon size={22} /></span>
+                    <p className="eyebrow mt-4 text-[10px] text-gold">0{i + 1}</p>
+                    <p className="mt-1 text-lg font-extrabold tracking-tight">{s.title}</p>
+                    <p className="mx-auto mt-2 max-w-[15rem] text-sm leading-relaxed text-muted">{s.text}</p>
+                  </li>
+                </Reveal>
+              ))}
+            </ol>
+          </section>
+
+          <section className="grid items-center gap-14 lg:grid-cols-2">
+            <Reveal><PhoneMock notes={phoneNotes(locale)} date={t("Sabato 15 novembre", "Saturday, 15 November")} label={t("Anteprima grafica, con dati di esempio.", "Design preview, with sample data.")} /></Reveal>
+            <Reveal delay={120}>
+              <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>03</span><span className="h-px w-10 bg-gold/50" />{t("Dentro la sala", "Inside the room")}</p>
+              <h2 className="display-lg">{t("Una scheda chiara, ", "A clear card, ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("che si aggiorna da sola.", "that updates itself.")}</span></h2>
+              <p className="mb-8 mt-4 max-w-lg text-muted">{t("Ogni segnale diventa una scheda di solo testo: lo stato cambia man mano che il trade evolve, così non devi scorrere una chat per capire a che punto siamo.", "Every signal becomes a text-only card. Its status changes as the trade develops, so you never have to scroll through a chat to see where things stand.")}</p>
+              <SignalCard s={sample} locale={locale} sample />
+            </Reveal>
+          </section>
+
+          <section>
+            <Reveal>
+              <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>04</span><span className="h-px w-10 bg-gold/50" />{t("Come si sbloccano", "How they unlock")}</p>
+              <h2 className="display-lg max-w-3xl">{t("Più depositi, ", "The more you deposit, ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("più sale si aprono.", "the more rooms open.")}</span></h2>
+              <p className="mb-10 mt-4 max-w-2xl text-muted">{t("Apri il conto con uno dei broker partner e deposita: il saldo resta sul tuo conto, a tuo nome. I livelli sono cumulativi. Non è un invito a depositare di più: versa solo ciò che puoi permetterti di perdere.", "Open an account with one of the partner brokers and deposit: the balance stays in your own account, in your name. Levels are cumulative. This is not an invitation to deposit more: only put in what you can afford to lose.")}</p>
+            </Reveal>
+            <Reveal delay={100}><LevelLadder locale={locale} /></Reveal>
+          </section>
+
+          <p className="mx-auto max-w-4xl text-center text-xs leading-relaxed text-muted">
             {t(
-              "Avviso, entrata, stop, take profit e ogni aggiornamento, perdite comprese. Si sbloccano con un deposito sul tuo conto presso un broker partner: i soldi restano tuoi. A pagarci è il broker, e ti spieghiamo come.",
-              "Alert, entry, stop, take profits and every update, losses included. They unlock with a deposit in your own account at a partner broker: the money stays yours. The broker pays us, and we explain how."
+              "Avvertenza: il trading comporta un rischio elevato di perdita del capitale. I segnali sono opinioni operative di trader professionisti e non costituiscono consulenza finanziaria né garanzia di risultato. Il sito è collegato ai broker partner (Vantage, StarTrader, PU Prime, Ultima Markets) e può ricevere un compenso dai clienti che apre.",
+              "Warning: trading carries a high level of risk to your capital. Signals are professional traders' views on the market and are not financial advice or a guarantee of results. The site has agreements with its partner brokers (Vantage, StarTrader, PU Prime, Ultima Markets) and may be paid for the clients it refers."
             )}
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Link href={path("profilo", locale)} className="btn-pill btn-dark">
-              {t("Come si sbloccano", "How they unlock")} <span className="btn-icon"><ArrowRight size={16} /></span>
-            </Link>
-            <Link href={`/${locale}#perche`} className="text-sm font-bold">{t("Perché è gratis →", "Why is it free →")}</Link>
-          </div>
         </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl space-y-14 px-4 py-12">
-        <section>
-          <h2 className="mb-5 text-2xl font-bold tracking-tight">{t("Le sale", "The rooms")}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {ROOM_IDS.map((id: RoomId) => {
-              const m = ROOM_META[id];
-              return (
-                <Link key={id} href={path("sale-segnali", locale, `/${id}`)} className={`card group flex flex-col p-5 transition hover:border-accent-2 ${m.active ? "" : "opacity-70"}`}>
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="rounded-md bg-brand/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">{m.instruments.split(" ")[0]}</span>
-                    {m.active ? <Lock size={15} className="text-muted" /> : <span className="text-[11px] font-semibold text-warning">{t("IN ARRIVO", "SOON")}</span>}
-                  </div>
-                  <h3 className="text-sm font-bold leading-snug tracking-tight">{ROOM_NAMES[id]}</h3>
-                  <p className="mt-1 text-sm text-muted">{m.tagline[locale]}</p>
-                  <p className="mt-3 text-xs text-muted">{m.style[locale]}</p>
-                  <div className="mt-auto flex items-center justify-between pt-4 text-sm">
-                    <span className="font-semibold">{t("da", "from")} {euro(depositFor(id), locale)}</span>
-                    <ArrowRight size={15} className="text-accent-2 transition group-hover:translate-x-0.5" />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        <section>
-          <h2 className="mb-5 text-2xl font-bold tracking-tight">{t("Come funziona ogni segnale", "How every signal works")}</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {HOW.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="card p-5">
-                <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-accent-2/10 text-accent-2"><Icon size={18} /></span>
-                <p className="font-semibold">{title}</p>
-                <p className="mt-1 text-sm text-muted">{text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="grid items-start gap-8 lg:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">{t("Così appare un segnale", "What a signal looks like")}</h2>
-            <p className="mt-2 text-muted">{t("Una scheda di solo testo, con lo stato che si aggiorna man mano che il trade evolve.", "A text-only card whose status updates as the trade develops.")}</p>
-          </div>
-          <SignalCard s={sample} locale={locale} sample />
-        </section>
-
-        <section>
-          <h2 className="mb-1 text-2xl font-bold tracking-tight">{t("Come si sbloccano", "How to unlock them")}</h2>
-          <p className="mb-5 max-w-2xl text-muted">{t("Apri il conto con uno dei broker partner e deposita: più depositi, più sale si aprono. I livelli sono cumulativi.", "Open an account with one of the partner brokers and deposit: the more you deposit, the more rooms open. Levels are cumulative.")}</p>
-          <LevelLadder locale={locale} />
-        </section>
-
-        <p className="rounded-lg border border-border bg-surface p-4 text-xs leading-relaxed text-muted">
-          {t(
-            "Avvertenza: il trading comporta un rischio elevato di perdita del capitale. I segnali sono opinioni operative di trader professionisti e non costituiscono consulenza finanziaria né garanzia di risultato. Il sito è collegato ai broker partner (Vantage, StarTrader, PU Prime, Ultima Markets) e può ricevere un compenso dai clienti che apre.",
-            "Warning: trading carries a high risk of losing capital. Signals are operational opinions of professional traders and are not financial advice nor a guarantee of results. The site is affiliated with partner brokers (Vantage, StarTrader, PU Prime, Ultima Markets) and may receive compensation for clients it refers."
-          )}
-        </p>
       </div>
     </>
   );

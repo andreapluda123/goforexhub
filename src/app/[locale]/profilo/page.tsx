@@ -8,6 +8,7 @@ import { canEnter, depositFor, euro, type LevelId } from "@/lib/rooms/access";
 import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, TOOLS_PREVIEW } from "@/data/rooms";
 import LevelLadder from "@/components/rooms/LevelLadder";
+import ChartScene from "@/components/cinema/ChartScene";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -37,12 +38,13 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const kindLabel: Record<string, string> = { lead: t("Avviso", "Alert"), signal: t("Segnale", "Signal"), update: t("Aggiornamento", "Update") };
 
   return (
-    <div className="lux-bg">
-      <div className="mx-auto max-w-7xl space-y-10 px-4 py-12">
+    <div className="lux-bg grain relative overflow-hidden">
+      <ChartScene seed={51} levels={false} className="!bottom-auto h-[26rem] opacity-40" />
+      <div className="relative z-[2] mx-auto max-w-7xl space-y-10 px-4 py-14">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow mb-3 flex items-center gap-2 text-gold"><span className="h-1.5 w-1.5 rotate-45 bg-gold" /> {t("Il tuo spazio", "Your space")}</p>
-            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{founder ? t("Ciao, Andrea", "Hi, Andrea") : t("Ciao, trader", "Hi, trader")}</h1>
+            <h1 className="display-lg">{founder ? t("Ciao, Andrea", "Hi, Andrea") : t("Ciao, trader", "Hi, trader")}</h1>
             {founder && (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold"><BadgeCheck size={14} /> {t("Fondatore · tutto sbloccato", "Founder · everything unlocked")}</p>
             )}
@@ -74,7 +76,21 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                 <div className="rounded-xl bg-surface-2 p-3"><dt className="eyebrow text-muted">{t("Conto", "Account")}</dt><dd className="mt-1 font-mono font-bold">•••• 4821</dd></div>
                 <div className="rounded-xl bg-surface-2 p-3"><dt className="eyebrow text-muted">{t("Livello", "Level")}</dt><dd className="mt-1 font-bold">3 · {t("tutto sbloccato", "everything unlocked")}</dd></div>
               </dl>
-            ) : (
+            ) : null}
+            {founder ? (
+              <div className="mt-6 space-y-5">
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-xs"><span className="eyebrow text-[10px] text-muted">{t("Deposito verificato", "Verified deposit")}</span><span className="font-mono font-bold">1.200 € / 1.000 €</span></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full w-full rounded-full bg-gradient-to-r from-brand via-accent-2 to-accent" /></div>
+                  <p className="mt-2 text-xs text-muted">{t("Hai raggiunto l'ultimo livello: le tre sale sono aperte.", "You've reached the top level: all three rooms are open.")}</p>
+                </div>
+                <div className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Ultima verifica", "Last check")}</p><p className="mt-1 font-semibold">12 {t("novembre", "November")} · 09:14</p></div>
+                  <div className="rounded-xl border border-border p-3"><p className="eyebrow text-[10px] text-muted">{t("Notifiche sul telefono", "Phone notifications")}</p><p className="mt-1 font-semibold text-accent">{t("Attive", "On")}</p></div>
+                </div>
+              </div>
+            ) : null}
+            {!founder && (
               <>
                 <p className="text-sm leading-relaxed text-muted">
                   {t(

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Lock, PlayCircle, Wrench } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ACADEMY_SECTIONS } from "@/data/rooms";
-import { coursePath } from "@/data/course";
-import { LEVELS, euro } from "@/lib/rooms/access";
+import PageHero from "@/components/cinema/PageHero";
+import SectionPoster from "@/components/cinema/SectionPoster";
+import Reveal from "@/components/cinema/Reveal";
+import { coursePath, courseTotalMinutes, lessonKeys } from "@/data/course";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -24,66 +25,53 @@ export default async function AcademyPage({ params }: { params: Promise<{ locale
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
-  const totalLessons = ACADEMY_SECTIONS.reduce((n, s) => n + s.lessons, 0);
-  const totalVideos = ACADEMY_SECTIONS.reduce((n, s) => n + s.videos, 0);
+  const lessonsOnline = lessonKeys("beginner").length + lessonKeys("ict").length;
+  const hours = Math.round((courseTotalMinutes("beginner", locale) + courseTotalMinutes("ict", locale)) / 60);
 
   return (
     <>
-      <section className="lux-bg relative overflow-hidden border-b border-border">
-        <div className="lux-grid pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:py-20">
-          <p className="eyebrow mb-5 flex items-center gap-2 text-gold"><span className="h-1.5 w-1.5 rotate-45 bg-gold" /> {t("Accademia", "Academy")}</p>
-          <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+      <PageHero
+        eyebrow={t("Accademia", "Academy")}
+        seed={41}
+        title={
+          <>
             {t("Un'accademia di trading completa. ", "A complete trading academy. ")}
-            <span className="text-gradient">{t("Gratis.", "Free.")}</span>
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
-            {t(
-              "Otto sezioni con lezioni, video, esercizi e un test alla fine di ognuna. Le basi sono aperte a tutti, senza conto: ci finanzia il broker partner, non tu. Il trading comporta un rischio elevato di perdita.",
-              "Eight sections with lessons, videos, exercises and a test at the end of each. The basics are open to everyone, no account needed: the partner broker funds us, not you. Trading carries a high risk of loss."
-            )}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-8 text-sm">
-            <span><b className="text-3xl font-extrabold">8</b> <span className="text-muted">{t("sezioni", "sections")}</span></span>
-            <span><b className="text-3xl font-extrabold">{totalLessons}</b> <span className="text-muted">{t("lezioni", "lessons")}</span></span>
-            <span><b className="text-3xl font-extrabold">{totalVideos}</b> <span className="text-muted">{t("video previsti", "videos planned")}</span></span>
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-4xl space-y-4 px-4 py-12">
-        {ACADEMY_SECTIONS.map((s) => {
-          const locked = s.level > 0;
-          const href = s.course ? coursePath(s.course, locale) : null;
-          const Body = (
-            <div className={`card flex gap-4 p-5 transition ${href ? "hover:border-accent-2" : ""} ${s.status === "building" ? "border-dashed" : ""}`}>
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-bold ${locked ? "bg-surface-2 text-muted" : "bg-brand/10 text-brand"}`}>{s.n}</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-semibold">{s.title[locale]}</h2>
-                  {s.level === 0 ? (
-                    <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">{t("GRATIS", "FREE")}</span>
-                  ) : (
-                    <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted"><Lock size={10} /> {t("da", "from")} {euro(LEVELS[s.level].deposit, locale)}</span>
-                  )}
-                  {s.status === "building" && <span className="flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning"><Wrench size={10} /> {t("In costruzione", "In the works")}</span>}
-                </div>
-                <p className="mt-1 text-sm text-muted">{s.text[locale]}</p>
-                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-                  <span>{s.lessons} {t("lezioni", "lessons")}</span>
-                  {s.videos > 0 && <span className="flex items-center gap-1"><PlayCircle size={12} /> {s.videos} video</span>}
-                  <span>{t("test di sezione", "section test")}</span>
-                </p>
-              </div>
-              {href && <ArrowRight size={18} className="mt-1 shrink-0 self-center text-accent-2" />}
+            <span className="font-display text-gold-grad" style={{ fontWeight: 400, letterSpacing: "-0.02em" }}>{t("Gratis.", "Free.")}</span>
+          </>
+        }
+        sub={t(
+          "Otto sezioni con lezioni, video, esercizi e un test alla fine di ognuna. Le basi sono aperte a tutti, senza conto: ci finanzia il broker partner, non tu. Il trading comporta un rischio elevato di perdita.",
+          "Eight sections with lessons, videos, exercises and a quiz at the end of each. The basics are open to everyone, no account needed: the partner broker funds us, not you. Trading carries a high level of risk."
+        )}
+      >
+        <div className="flex flex-wrap gap-x-10 gap-y-4">
+          {[
+            { v: String(lessonsOnline), l: t("lezioni già online", "lessons online") },
+            { v: "8", l: t("sezioni", "sections") },
+            { v: `${hours}+`, l: t("ore di lettura", "hours of reading") },
+          ].map((x) => (
+            <div key={x.l}>
+              <p className="display-lg text-gradient">{x.v}</p>
+              <p className="eyebrow mt-1 text-[10px] text-muted">{x.l}</p>
             </div>
-          );
-          return href ? <Link key={s.n} href={href} className="block">{Body}</Link> : <div key={s.n}>{Body}</div>;
-        })}
-        <p className="pt-2 text-center text-xs text-muted">
-          {t("Le sezioni I, III, IV e V sono le lezioni già online. Le altre sono in costruzione.", "Sections I, III, IV and V are the lessons already online. The others are being built.")}{" "}
-          <Link href={path("progressi", locale)} className="text-accent-2 hover:underline">{t("I tuoi progressi", "Your progress")}</Link>
-        </p>
+          ))}
+        </div>
+      </PageHero>
+
+      <div className="lux-bg">
+        <div className="mx-auto max-w-7xl px-4 py-20">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {ACADEMY_SECTIONS.map((s, i) => (
+              <Reveal key={s.n} delay={(i % 4) * 90} className="h-full">
+                <SectionPoster s={s} index={i} locale={locale} wide href={s.course ? coursePath(s.course, locale) : path("accademia", locale)} />
+              </Reveal>
+            ))}
+          </div>
+          <p className="mx-auto mt-14 max-w-2xl text-center text-xs leading-relaxed text-muted">
+            {t("Le sezioni I, III, IV e V sono le lezioni già online. Le altre sono in costruzione.", "Sections I, III, IV and V are the lessons already online. The others are being built.")}{" "}
+            <Link href={path("progressi", locale)} className="text-accent-2 hover:underline">{t("I tuoi progressi", "Your progress")}</Link>
+          </p>
+        </div>
       </div>
     </>
   );

@@ -17,6 +17,6 @@ export const ROOM_LEVEL: Record<RoomId, LevelId> = { forex: 1, smc: 2, levels: 3
 export const depositFor = (room: RoomId): number => LEVELS[ROOM_LEVEL[room]].deposit;
 export const canEnter = (level: LevelId, room: RoomId): boolean => level >= ROOM_LEVEL[room];
 
-// "300 €" in italiano, "EUR 300" non serve: in inglese "€300".
+// "1.000 €" in italiano, "€1,000" in inglese (il formato italiano di JavaScript non separa le migliaia a quattro cifre).
 export const euro = (n: number, locale: "it" | "en" = "it"): string =>
-  locale === "it" ? `${n.toLocaleString("it-IT")} €` : `€${n.toLocaleString("en-US")}`;
+  locale === "it" ? `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €` : `€${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
