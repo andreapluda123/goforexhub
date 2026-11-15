@@ -33,7 +33,7 @@ export default async function BrokerPartnerPage({ params }: { params: Promise<{ 
   const dict = getDictionary(locale);
 
   const brokerName = process.env.NEXT_PUBLIC_BROKER_NAME || "Broker Partner";
-  const brokerUrl = process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || "#";
+  const brokerUrl = process.env.NEXT_PUBLIC_BROKER_VANTAGE_URL || process.env.NEXT_PUBLIC_BROKER_AFFILIATE_URL || "#";
 
   const FEATURES = [
     { icon: ShieldCheck, title: dict.broker.featureRegulatedTitle, text: dict.broker.featureRegulatedText },
@@ -59,6 +59,11 @@ export default async function BrokerPartnerPage({ params }: { params: Promise<{ 
         >
           {dict.broker.cta}
         </a>
+        <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-muted">
+          {locale === "en"
+            ? "If the page doesn't open, use the Opera browser with its built-in VPN switched on. You only need this once, to register: after that you trade from the Vantage app on your phone."
+            : "Se la pagina non si apre, usa il browser Opera con la VPN integrata attiva. Serve solo una volta, per registrarti: dopo operi dall'app Vantage sul telefono."}
+        </p>
       </div>
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2">

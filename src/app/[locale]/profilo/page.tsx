@@ -26,7 +26,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const founder = anteprima === "fondatore" && process.env.NODE_ENV !== "production";
   const level: LevelId = founder ? 3 : 0;
   const unlockedQuery = founder ? "?stato=sbloccato" : "";
-  const BROKER_LIST = BROKERS.map((b) => ({ name: b.name, url: b.envUrl || path("broker-partner", locale) }));
+  const BROKER_LIST = BROKERS.map((b) => ({ name: b.name, url: path("broker-partner", locale) }));
 
   const INBOX = [
     { kind: "lead", title: "XAUUSD SELL NOW", room: ROOM_NAMES.smc, when: t("4 min fa", "4 min ago") },
@@ -123,7 +123,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                 <p className="eyebrow mt-6 text-muted">{t("Il broker partner", "Our partner broker")}</p>
                 <div className="mt-2 flex flex-wrap gap-3">
                   {BROKER_LIST.map((b) => (
-                    <a key={b.name} href={b.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">{b.name}</a>
+                    <a key={b.name} href={b.url} className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">{b.name}</a>
                   ))}
                   <button disabled className="cursor-not-allowed rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-muted">{t("Inserisci il numero del conto (a breve)", "Enter your account number (coming soon)")}</button>
                 </div>
