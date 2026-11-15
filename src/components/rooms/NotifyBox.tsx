@@ -123,7 +123,7 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
       const r = await fetch("/api/push/test", { method: "POST" }).then((x) => x.json()).catch(() => null);
       setMsg(r && r.sent > 0 ? (it ? "Notifica di prova inviata: dovrebbe comparire tra un attimo." : "Test sent: it should appear in a moment.") : (it ? "Non risulta nessun dispositivo iscritto: riattiva le notifiche." : "No subscribed device found: turn notifications on again."));
     } else {
-      void showLocal(it ? "Prova · XAUUSD SELL NOW" : "Test · XAUUSD SELL NOW", it ? "Questa è una notifica di prova." : "This is a test notification.");
+      void showLocal(it ? "Prova · notifica di test" : "Test · test notification", it ? "Questa è una notifica di prova." : "This is a test notification.");
     }
   }
 

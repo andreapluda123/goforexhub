@@ -81,7 +81,7 @@ export async function sendTestPush(userId: string): Promise<number> {
   const subs = (data ?? []) as Sub[];
   const res = await deliver(subs, (s) => {
     const it = s.locale !== "en";
-    return { title: it ? "Prova · XAUUSD SELL NOW" : "Test · XAUUSD SELL NOW", body: it ? "Questa è una notifica di prova: le notifiche funzionano." : "This is a test notification: notifications are working.", url: path("profilo", it ? "it" : "en"), tag: `gfh-test-${Date.now()}` };
+    return { title: it ? "Prova · notifica di test" : "Test · test notification", body: it ? "Questa è una notifica di prova: le notifiche funzionano." : "This is a test notification: notifications are working.", url: path("profilo", it ? "it" : "en"), tag: `gfh-test-${Date.now()}` };
   });
   return res.sent;
 }

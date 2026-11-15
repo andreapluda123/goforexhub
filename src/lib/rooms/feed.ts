@@ -54,13 +54,17 @@ function updateText(u: UpdateRow): { text: Bi; kind: "tp" | "breakeven" | "targe
 }
 
 // Ultimi segnali veri di una sala, nel formato della scheda (SignalCard).
-export async function getRoomSignals(room: RoomId, limit = 12): Promise<DemoSignal[]> {
+export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { closedOnly?: boolean; olderThanHours?: number } = {}): Promise<DemoSignal[]> {
   const db = createAdminClient();
   if (!db) return [];
-  const { data, error } = await db
+  let q = db
     .from("room_signals")
     .select("id, room, symbol, side, order_type, entry_low, entry_high, stop_loss, take_profits, declared_rr, status, tp_reached, opened_at, lead_message_id")
-    .eq("room", room).eq("is_test", false).order("opened_at", { ascending: false }).limit(limit);
+    .eq("is_test", false);
+  if (room) q = q.eq("room", room);
+  if (opts.closedOnly) q = q.in("status", ["target", "stopped", "closed"]);
+  if (opts.olderThanHours) q = q.lt("opened_at", new Date(Date.now() - opts.olderThanHours * 3600 * 1000).toISOString());
+  const { data, error } = await q.order("opened_at", { ascending: false }).limit(limit);
   if (error || !data?.length) return [];
   const rows = data as SignalRow[];
   const ups = await db
@@ -162,4 +166,10 @@ export function ago(iso: string | null, locale: Locale): string {
   if (h < 48) return locale === "it" ? `${h} ore fa` : `${h} h ago`;
   const d = Math.round(h / 24);
   return locale === "it" ? `${d} giorni fa` : `${d} days ago`;
+}
+
+// Per le pagine pubbliche: l'ultimo trade VERO, gia' chiuso da almeno un giorno (vincente o perdente), mai uno ancora aperto.
+// Se non ce n'e' nessuno ritorna null e la pagina mostra solo la descrizione del formato, senza numeri.
+export async function getPublicProof(): Promise<DemoSignal | null> {
+  return (await getRoomSignals(null, 1, { closedOnly: true, olderThanHours: 24 }))[0] ?? null;
 }

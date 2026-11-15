@@ -9,7 +9,7 @@ import { canEnter, depositFor, euro } from "@/lib/rooms/access";
 import { getViewer } from "@/lib/rooms/viewer";
 import { getRoomSignals } from "@/lib/rooms/feed";
 import NotifyBox from "@/components/rooms/NotifyBox";
-import { ROOM_META, demoFor } from "@/data/rooms";
+import { ROOM_META } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
 import ChartScene from "@/components/cinema/ChartScene";
 import { ROOM_LOOK } from "@/components/cinema/RoomPoster";
@@ -37,11 +37,8 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const preview = stato === "sbloccato" && process.env.NODE_ENV !== "production";
   const viewer = await getViewer();
   const unlocked = m.active && (preview || canEnter(viewer.level, id));
-  // Chi ha l'accesso vede i segnali veri; finche' non ne e' arrivato nessuno, degli esempi dichiarati come tali.
-  const real = unlocked && !preview ? await getRoomSignals(id) : [];
-  const sample = real.length === 0;
-  const signals = m.active ? (sample ? demoFor(id) : real) : [];
-  const visible = unlocked ? signals : signals.slice(0, 1);
+  // Solo trade veri, dal database. Chi non ha l'accesso non vede nessun segnale.
+  const signals = unlocked && !preview ? await getRoomSignals(id) : [];
 
   return (
     <div className="lux-bg grain relative overflow-hidden">
@@ -74,25 +71,27 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           <div className="space-y-4 lg:col-span-2">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{t("Ultimi segnali", "Latest signals")}</h2>
-              <span className="text-xs text-muted">{sample ? t("Esempi: ancora nessun segnale reale", "Examples: no real signals yet") : t("Segnali reali", "Real signals")}</span>
+              {unlocked && signals.length > 0 && <span className="text-xs text-muted">{t("Trade reali, perdite comprese", "Real trades, losses included")}</span>}
             </div>
-            {visible.map((s) => <SignalCard key={s.id} s={s} locale={locale} sample={sample || !unlocked} />)}
+
+            {unlocked && signals.map((s) => <SignalCard key={s.id} s={s} locale={locale} />)}
+
+            {unlocked && signals.length === 0 && (
+              <div className="card p-8 text-center">
+                <Bell size={22} className="mx-auto mb-2 text-accent-2" />
+                <p className="font-semibold">{t("Nessun segnale ancora", "No signals yet")}</p>
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("Appena i trader pubblicano un trade lo vedi qui, con ogni aggiornamento, e ti arriva la notifica.", "As soon as the traders post a trade you'll see it here, with every update, and get a notification.")}</p>
+              </div>
+            )}
 
             {!unlocked && (
-              <div className="relative">
-                <div className="pointer-events-none select-none space-y-4 opacity-60 blur-sm" aria-hidden>
-                  {signals.slice(1, 3).map((s) => <SignalCard key={s.id} s={s} locale={locale} />)}
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center p-4">
-                  <div className="card max-w-sm p-6 text-center shadow-xl">
-                    <Lock size={22} className="mx-auto mb-2 text-accent-2" />
-                    <p className="font-semibold">{t("Sblocca la sala", "Unlock the room")}</p>
-                    <p className="mt-1 text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul tuo conto presso Vantage.`, `With a ${euro(depositFor(id), "en")} deposit in your account at Vantage.`)}</p>
-                    <Link href={path("profilo", locale)} className="mt-4 block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">
-                      {t("Come sbloccare", "How to unlock")}
-                    </Link>
-                  </div>
-                </div>
+              <div className="card p-8 text-center">
+                <Lock size={22} className="mx-auto mb-2 text-accent-2" />
+                <p className="font-semibold">{t("Sblocca la sala", "Unlock the room")}</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t(`Con un deposito di ${euro(depositFor(id), "it")} sul tuo conto presso Vantage.`, `With a ${euro(depositFor(id), "en")} deposit in your account at Vantage.`)}</p>
+                <Link href={path("profilo", locale)} className="mt-4 inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">
+                  {t("Come sbloccare", "How to unlock")}
+                </Link>
               </div>
             )}
           </div>

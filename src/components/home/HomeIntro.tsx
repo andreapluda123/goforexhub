@@ -4,7 +4,8 @@ import { ArrowDown, ArrowRight, BellRing, BookOpen, Calculator, Check, Plus, Sen
 import type { Locale } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { ROOM_IDS } from "@/lib/rooms/config";
-import { ACADEMY_SECTIONS, DEMO_SIGNALS, TOOLS_PREVIEW } from "@/data/rooms";
+import { ACADEMY_SECTIONS, TOOLS_PREVIEW, type DemoSignal } from "@/data/rooms";
+import FormatCard from "@/components/rooms/FormatCard";
 import SignalCard from "@/components/rooms/SignalCard";
 import { FAQ_HOME } from "@/data/faq";
 import { courseTotalMinutes, lessonKeys } from "@/data/course";
@@ -28,7 +29,7 @@ function Chapter({ n, label }: { n: string; label: string }) {
 }
 
 // Home. Regole dei testi: nessuna promessa di guadagno, nessun numero non dimostrabile, conflitto di interessi dichiarato.
-export default function HomeIntro({ locale, children }: { locale: Locale; children?: ReactNode }) {
+export default function HomeIntro({ locale, children, proof = null }: { locale: Locale; children?: ReactNode; proof?: DemoSignal | null }) {
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const telegramUrl = process.env.NEXT_PUBLIC_TELEGRAM_SIGNALS_URL || path("segnali-telegram", locale);
   const external = telegramUrl.startsWith("http");
@@ -37,7 +38,7 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
   const hours = Math.round((courseTotalMinutes("beginner", locale) + courseTotalMinutes("ict", locale)) / 60);
 
   const NOTES = phoneNotes(locale);
-  const SAMPLE = DEMO_SIGNALS.find((x) => x.id === 4)!;
+  const TODAY = new Intl.DateTimeFormat(locale === "it" ? "it-IT" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date());
 
   const FREE = [
     { icon: BookOpen, title: t("Accademia completa", "The full academy"), text: t("Lezioni con esempi numerici, video, esercizi e un test a fine sezione. Dalle basi alla lettura del mercato.", "Lessons with worked examples, videos, exercises and a quiz at the end of each section. From the basics to reading the market.") },
@@ -103,18 +104,18 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
           <div className="relative mx-auto w-full max-w-md self-center py-4 lg:max-w-none">
             <div className="absolute left-1/2 top-[6%] h-[80%] w-[70%] -translate-x-1/2 rounded-full bg-gradient-to-b from-brand/45 to-accent-2/15 blur-3xl" aria-hidden />
             <div className="relative">
-              <PhoneMock notes={NOTES} date={t("Sabato 15 novembre", "Saturday, 15 November")} />
+              <PhoneMock notes={NOTES} date={TODAY.charAt(0).toUpperCase() + TODAY.slice(1)} />
               <div className="glass anim-float absolute -left-2 top-[12%] hidden w-52 rounded-2xl p-3.5 lg:block xl:-left-10">
                 <p className="eyebrow flex items-center gap-1.5 text-[10px] text-accent-2"><BellRing size={11} /> {t("Avviso", "Alert")}</p>
-                <p className="mt-1.5 text-sm font-bold">XAUUSD <span className="text-danger">SELL NOW</span></p>
+                <p className="mt-1.5 text-sm font-bold">{t("Si apre un trade", "A trade is opening")}</p>
                 <p className="text-[11px] text-muted">{t("Segnale completo in arrivo", "Full signal on the way")}</p>
               </div>
               <div className="glass anim-float-slow absolute -right-2 bottom-[18%] hidden rounded-2xl p-3.5 lg:block xl:-right-10">
-                <p className="eyebrow text-[10px] text-muted">{t("Entrata · Stop", "Entry · Stop")}</p>
-                <p className="mt-1 font-mono text-sm font-bold">{t("3982–3986", "3,982–3,986")} · <span className="text-danger">{t("3996", "3,996")}</span></p>
+                <p className="eyebrow text-[10px] text-muted">{t("Il segnale contiene", "The signal includes")}</p>
+                <p className="mt-1 text-sm font-bold">{t("Entrata · Stop · Take profit", "Entry · Stop · Take profit")}</p>
               </div>
             </div>
-            <p className="mt-4 text-center text-[11px] text-muted">{t("Anteprima grafica, con dati di esempio.", "Design preview, with sample data.")}</p>
+            <p className="mt-4 text-center text-[11px] text-muted">{t("Così arrivano le notifiche sul telefono.", "This is how notifications reach your phone.")}</p>
           </div>
         </div>
         <a href="#gratis" aria-label={t("Scorri", "Scroll")} className="eyebrow absolute bottom-5 left-1/2 z-[2] hidden -translate-x-1/2 flex-col items-center gap-2 text-[10px] text-muted lg:flex">
@@ -196,7 +197,14 @@ export default function HomeIntro({ locale, children }: { locale: Locale; childr
         <section>
           <div className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
             <Reveal>
-              <SignalCard s={SAMPLE} locale={locale} sample />
+              {proof ? (
+                <div>
+                  <SignalCard s={proof} locale={locale} />
+                  <p className="mt-2 text-[11px] text-muted">{t("Un trade reale, già chiuso: le sale mostrano anche quelli in perdita.", "A real trade, already closed: the rooms show the losing ones too.")}</p>
+                </div>
+              ) : (
+                <FormatCard locale={locale} />
+              )}
             </Reveal>
             <div>
               <Reveal>

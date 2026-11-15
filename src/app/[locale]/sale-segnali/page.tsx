@@ -5,7 +5,8 @@ import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS } from "@/lib/rooms/config";
 import { ACCESS_RULE as R } from "@/lib/rooms/access";
-import { DEMO_SIGNALS } from "@/data/rooms";
+import FormatCard from "@/components/rooms/FormatCard";
+import { getPublicProof } from "@/lib/rooms/feed";
 import { phoneNotes } from "@/data/phoneNotes";
 import LevelLadder from "@/components/rooms/LevelLadder";
 import SignalCard from "@/components/rooms/SignalCard";
@@ -27,14 +28,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
+export const revalidate = 300;
+
 export default async function RoomsHub({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
-  const sample = DEMO_SIGNALS.find((s) => s.id === 3)!;
+  const proof = await getPublicProof();
+  const TODAY = new Intl.DateTimeFormat(locale === "it" ? "it-IT" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date());
 
   const STEPS = [
-    { icon: Zap, title: t("L'avviso", "The alert"), text: t("Quando i trader stanno per entrare arriva una riga: «XAUUSD SELL NOW».", "When the traders are about to enter, you get one line: “XAUUSD SELL NOW”.") },
+    { icon: Zap, title: t("L'avviso", "The alert"), text: t("Quando i trader stanno per entrare arriva una riga: «SELL NOW» o «BUY NOW».", "When the traders are about to enter, you get one line: “SELL NOW” or “BUY NOW”.") },
     { icon: Bell, title: t("Il segnale", "The signal"), text: t("Subito dopo: strumento, direzione, entrata, stop e take profit. Solo testo, pronto da copiare.", "Right after: instrument, direction, entry, stop and take profits. Plain text, ready to copy.") },
     { icon: CheckCircle2, title: t("Gli aggiornamenti", "The updates"), text: t("Take profit preso, stop a pareggio, chiusura anticipata. E anche gli stop colpiti.", "Take profit hit, stop moved to breakeven, early close. And the stops that get hit, too.") },
     { icon: MessageSquareOff, title: t("Nessun rumore", "No noise"), text: t("Niente commenti, niente immagini: solo quello che serve per agire.", "No chatter, no images: only what you need to act.") },
@@ -99,12 +103,19 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
           </section>
 
           <section className="grid items-center gap-14 lg:grid-cols-2">
-            <Reveal><PhoneMock notes={phoneNotes(locale)} date={t("Sabato 15 novembre", "Saturday, 15 November")} label={t("Anteprima grafica, con dati di esempio.", "Design preview, with sample data.")} /></Reveal>
+            <Reveal><PhoneMock notes={phoneNotes(locale)} date={TODAY.charAt(0).toUpperCase() + TODAY.slice(1)} label={t("Così arrivano le notifiche sul telefono.", "This is how notifications reach your phone.")} /></Reveal>
             <Reveal delay={120}>
               <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>03</span><span className="h-px w-10 bg-gold/50" />{t("Dentro la sala", "Inside the room")}</p>
               <h2 className="display-lg">{t("Una scheda chiara, ", "A clear card, ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("che si aggiorna da sola.", "that updates itself.")}</span></h2>
               <p className="mb-8 mt-4 max-w-lg text-muted">{t("Ogni segnale diventa una scheda di solo testo: lo stato cambia man mano che il trade evolve, così non devi scorrere una chat per capire a che punto siamo.", "Every signal becomes a text-only card. Its status changes as the trade develops, so you never have to scroll through a chat to see where things stand.")}</p>
-              <SignalCard s={sample} locale={locale} sample />
+              {proof ? (
+                <div>
+                  <SignalCard s={proof} locale={locale} />
+                  <p className="mt-2 text-[11px] text-muted">{t("Un trade reale, già chiuso: le sale mostrano anche quelli in perdita.", "A real trade, already closed: the rooms show the losing ones too.")}</p>
+                </div>
+              ) : (
+                <FormatCard locale={locale} />
+              )}
             </Reveal>
           </section>
 

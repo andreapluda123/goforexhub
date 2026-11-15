@@ -40,7 +40,7 @@ export const ROOM_META: Record<RoomId, { slug: RoomId; tagline: Bi; description:
   },
 };
 
-// Dati di ESEMPIO per l'anteprima del design: non sono segnali veri e non vanno mai presentati come tali.
+// Forma di un segnale mostrato in una scheda (i dati arrivano dal database: nessun esempio inventato).
 export type DemoStatus = "open" | "tp" | "breakeven" | "closed" | "target" | "stopped";
 export type DemoSignal = {
   id: number;
@@ -58,61 +58,6 @@ export type DemoSignal = {
   lead?: boolean;
   updates: { text: Bi; when: Bi; kind: "tp" | "breakeven" | "target" | "stop" }[];
 };
-
-export const DEMO_SIGNALS: DemoSignal[] = [
-  {
-    id: 4, room: "smc", symbol: "XAUUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
-    entry: "3982 – 3986", stop: "3996", tps: ["3970", "3958", "3940"], status: "open", tpReached: 0, rr: "1:4",
-    when: { it: "Oggi · 09:42", en: "Today · 09:42" }, lead: true, updates: [],
-  },
-  {
-    id: 3, room: "smc", symbol: "XAUUSD", side: "buy", orderType: { it: "Buy a mercato", en: "Buy at market" },
-    entry: "3931", stop: "3921", tps: ["3944", "3958", "3975"], status: "tp", tpReached: 2, rr: "1:4",
-    when: { it: "Ieri · 15:08", en: "Yesterday · 15:08" }, lead: true,
-    updates: [
-      { text: { it: "TP 1 preso", en: "TP 1 hit" }, when: { it: "Ieri · 15:51", en: "Yesterday · 15:51" }, kind: "tp" },
-      { text: { it: "TP 2 preso · stop a pareggio", en: "TP 2 hit · stop moved to breakeven" }, when: { it: "Ieri · 17:20", en: "Yesterday · 17:20" }, kind: "tp" },
-    ],
-  },
-  {
-    id: 2, room: "smc", symbol: "XAUUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
-    entry: "3905 – 3909", stop: "3919", tps: ["3893", "3880"], status: "stopped", tpReached: 0, rr: "1:2",
-    when: { it: "2 giorni fa · 10:15", en: "2 days ago · 10:15" },
-    updates: [{ text: { it: "Stop colpito", en: "Stopped out" }, when: { it: "2 giorni fa · 11:02", en: "2 days ago · 11:02" }, kind: "stop" }],
-  },
-  {
-    id: 1, room: "smc", symbol: "XAUUSD", side: "buy", orderType: { it: "Buy limit", en: "Buy limit" },
-    entry: "3884", stop: "3874", tps: ["3898", "3912", "3930"], status: "target", tpReached: 3, rr: "1:4",
-    when: { it: "3 giorni fa · 08:30", en: "3 days ago · 08:30" },
-    updates: [
-      { text: { it: "TP 1 preso", en: "TP 1 hit" }, when: { it: "3 giorni fa · 09:12", en: "3 days ago · 09:12" }, kind: "tp" },
-      { text: { it: "Tutti i target presi", en: "All targets hit" }, when: { it: "3 giorni fa · 13:40", en: "3 days ago · 13:40" }, kind: "target" },
-    ],
-  },
-];
-
-export const DEMO_FOREX: DemoSignal[] = [
-  {
-    id: 12, room: "forex", symbol: "GBPCHF", side: "sell", orderType: { it: "Sell a mercato", en: "Sell at market" },
-    entry: "1.1285", stop: "1.1340", tps: ["1.1225", "1.1170"], status: "open", tpReached: 0, rr: "1:2",
-    when: { it: "Oggi · 08:55", en: "Today · 08:55" }, lead: true, updates: [],
-  },
-  {
-    id: 11, room: "forex", symbol: "NZDCHF", side: "buy", orderType: { it: "Buy limit", en: "Buy limit" },
-    entry: "0.4810", stop: "0.4770", tps: ["0.4850", "0.4900"], status: "tp", tpReached: 1, rr: "1:2",
-    when: { it: "Ieri · 11:20", en: "Yesterday · 11:20" },
-    updates: [{ text: { it: "TP 1 preso · stop a pareggio", en: "TP 1 hit · stop moved to breakeven" }, when: { it: "Ieri · 16:05", en: "Yesterday · 16:05" }, kind: "tp" }],
-  },
-  {
-    id: 10, room: "forex", symbol: "EURUSD", side: "sell", orderType: { it: "Sell limit", en: "Sell limit" },
-    entry: "1.0925", stop: "1.0965", tps: ["1.0880", "1.0840"], status: "stopped", tpReached: 0, rr: "1:2",
-    when: { it: "3 giorni fa · 14:10", en: "3 days ago · 14:10" },
-    updates: [{ text: { it: "Stop colpito", en: "Stopped out" }, when: { it: "3 giorni fa · 19:44", en: "3 days ago · 19:44" }, kind: "stop" }],
-  },
-];
-
-// Segnali di esempio per sala: Forex ha coppie di valute, le due sale sull'oro hanno XAUUSD.
-export const demoFor = (room: RoomId): DemoSignal[] => (room === "forex" ? DEMO_FOREX : DEMO_SIGNALS.map((s) => ({ ...s, room })));
 
 export const STATUS_LABEL: Record<DemoStatus, Bi> = {
   open: { it: "Aperto", en: "Open" },

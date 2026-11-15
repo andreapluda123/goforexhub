@@ -1,13 +1,13 @@
 import type { Locale } from "@/i18n/config";
 import type { PhoneNote } from "@/components/cinema/PhoneMock";
 
-// Notifiche di esempio mostrate nel telefono (anteprima grafica, non segnali veri).
+// Notifiche mostrate nel telefono: descrivono il FORMATO di cio' che si riceve, senza strumenti, prezzi o risultati inventati.
 export function phoneNotes(locale: Locale): PhoneNote[] {
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   return [
-    { app: "GoForexHub", title: "XAUUSD · SELL NOW", body: t("Avviso di apertura: il segnale completo arriva subito.", "Opening alert: the full signal follows right away."), when: t("ora", "now"), tone: "alert" },
-    { app: "GoForexHub", title: "XAUUSD SELL · limit", body: t("Entrata 3982–3986 · Stop 3996 · TP 3970 / 3958 / 3940", "Entry 3,982–3,986 · Stop 3,996 · TP 3,970 / 3,958 / 3,940"), when: t("1 min fa", "1m ago"), tone: "signal" },
-    { app: "GoForexHub", title: t("Aggiornamento · TP 1 preso", "Update · TP 1 hit"), body: t("Stop a pareggio sul resto della posizione.", "Stop moved to breakeven on the rest of the position."), when: t("42 min fa", "42m ago"), tone: "update" },
-    { app: "GoForexHub", title: t("Aggiornamento · stop colpito", "Update · stopped out"), body: t("Un altro trade chiuso in perdita: lo vedi anche questo.", "Another trade closed at a loss: you see those too."), when: t("ieri", "yesterday"), tone: "stop" },
+    { app: "GoForexHub", title: t("Avviso di apertura", "Opening alert"), body: t("I trader stanno per entrare: il segnale completo arriva subito.", "The traders are about to enter: the full signal follows right away."), when: t("ora", "now"), tone: "alert" },
+    { app: "GoForexHub", title: t("Segnale completo", "Full signal"), body: t("Strumento, direzione, entrata, stop e take profit. Solo testo.", "Instrument, direction, entry, stop and take profits. Plain text."), when: t("1 min fa", "1m ago"), tone: "signal" },
+    { app: "GoForexHub", title: t("Aggiornamento", "Update"), body: t("Take profit preso, stop a pareggio o chiusura anticipata.", "Take profit hit, stop moved to breakeven, or an early close."), when: t("più tardi", "later"), tone: "update" },
+    { app: "GoForexHub", title: t("Stop colpito", "Stopped out"), body: t("Anche i trade in perdita arrivano: li vedi tutti.", "Losing trades arrive too: you see every one of them."), when: t("più tardi", "later"), tone: "stop" },
   ];
 }
