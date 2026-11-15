@@ -71,3 +71,26 @@ alter table public.room_messages enable row level security;
 alter table public.room_signals enable row level security;
 alter table public.room_updates enable row level security;
 -- nessuna policy: accesso solo con la chiave di servizio, dal server.
+
+-- ============================================================
+-- Accesso alle sale: una richiesta per utente (numero del conto presso il broker partner), approvata dal fondatore.
+-- ============================================================
+create table if not exists public.room_access (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  broker text not null default 'vantage',
+  account_number text not null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'warning', 'removed', 'rejected')),
+  level int not null default 0 check (level between 0 and 3),
+  consent_at timestamptz,                        -- quando ha accettato le condizioni di accesso
+  requested_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  note text,
+  deposit_seen numeric,                          -- depositi netti visti dal portale partner (inseriti a mano dal fondatore)
+  lots_window numeric,                           -- lotti operati nella finestra di controllo
+  checked_at timestamptz,
+  warning_since timestamptz,
+  unique (broker, account_number)
+);
+create index if not exists room_access_status_idx on public.room_access (status, requested_at desc);
+alter table public.room_access enable row level security;
+-- nessuna policy: accesso solo con la chiave di servizio, dal server.

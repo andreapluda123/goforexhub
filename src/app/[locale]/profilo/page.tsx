@@ -9,6 +9,10 @@ import { BROKERS } from "@/lib/rooms/brokers";
 import { ACADEMY_SECTIONS, TOOLS_PREVIEW } from "@/data/rooms";
 import LevelLadder from "@/components/rooms/LevelLadder";
 import ChartScene from "@/components/cinema/ChartScene";
+import AccessForm from "@/components/rooms/AccessForm";
+import NotifyBox from "@/components/rooms/NotifyBox";
+import { getViewer, roomsOf } from "@/lib/rooms/viewer";
+import { getInbox } from "@/lib/rooms/feed";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params;
@@ -24,7 +28,12 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const founder = anteprima === "fondatore" && process.env.NODE_ENV !== "production";
-  const level: LevelId = founder ? 3 : 0;
+  const viewer = await getViewer();
+  const isOwner = viewer.founder;                // il fondatore vero, collegato con la sua email
+  const level: LevelId = founder ? 3 : viewer.level;
+  const access = viewer.access;
+  const realInbox = !founder && level >= 1 ? await getInbox(roomsOf(level), { limit: 8, locale }) : [];
+  const loginHref = `${path("login", locale)}?next=${encodeURIComponent(path("profilo", locale))}`;
   const unlockedQuery = founder ? "?stato=sbloccato" : "";
   const BROKER_LIST = BROKERS.map((b) => ({ name: b.name, url: path("broker-partner", locale) }));
 
@@ -44,19 +53,19 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow mb-3 flex items-center gap-2 text-gold"><span className="h-1.5 w-1.5 rotate-45 bg-gold" /> {t("Il tuo spazio", "Your space")}</p>
-            <h1 className="display-lg">{founder ? t("Ciao, Andrea", "Hi, Andrea") : t("Ciao, trader", "Hi, trader")}</h1>
-            {founder && (
+            <h1 className="display-lg">{founder || isOwner ? t("Ciao, Andrea", "Hi, Andrea") : t("Ciao, trader", "Hi, trader")}</h1>
+            {(founder || isOwner) && (
               <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold"><BadgeCheck size={14} /> {t("Fondatore · tutto sbloccato", "Founder · everything unlocked")}</p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border border-border bg-surface px-3 py-1 font-medium text-muted">{t("Anteprima con dati di esempio", "Preview with sample data")}</span>
+            {founder && <span className="rounded-full border border-border bg-surface px-3 py-1 font-medium text-muted">{t("Anteprima con dati di esempio", "Preview with sample data")}</span>}
             {process.env.NODE_ENV !== "production" && (
               <Link href={founder ? path("profilo", locale) : `${path("profilo", locale)}?anteprima=fondatore`} className="rounded-full border border-border bg-surface px-3 py-1 font-semibold transition hover:border-accent-2">
               {founder ? t("Vedi come utente nuovo", "See it as a new user") : t("Vedi come fondatore", "See it as the founder")}
             </Link>
             )}
-            {founder && (
+            {(founder || isOwner) && (
               <Link href={`${path("profilo", locale)}/admin`} className="flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-semibold text-background transition hover:opacity-90"><ShieldCheck size={13} /> {t("Pannello di gestione", "Admin panel")}</Link>
             )}
           </div>
@@ -66,10 +75,10 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           <section className="card p-6 lg:col-span-2">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-bold"><Link2 size={17} className="text-accent-2" /> {t("Conto del broker", "Broker account")}</h2>
-              {founder ? (
-                <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">{t("Collegato · verificato", "Connected · verified")}</span>
+              {founder || isOwner || access?.status === "approved" ? (
+                <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">{isOwner ? t("Fondatore", "Founder") : t("Collegato · verificato", "Connected · verified")}</span>
               ) : (
-                <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">{t("Non collegato", "Not connected")}</span>
+                <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning">{access?.status === "pending" ? t("In verifica", "Being checked") : access?.status === "warning" ? t("Attenzione", "Attention") : t("Non collegato", "Not connected")}</span>
               )}
             </div>
             {founder ? (
@@ -97,8 +106,23 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                 </div>
               </div>
             ) : null}
-            {!founder && (
+            {!founder && isOwner && (
+              <div className="space-y-3 text-sm leading-relaxed text-muted">
+                <p>{t("Sei collegato come fondatore: tutte le sale sono aperte e non devi collegare nessun conto.", "You're signed in as the founder: every room is open and you don't need to link an account.")}</p>
+                <p>{t("Dal pannello di gestione vedi cosa arriva dal VPS sala per sala, e approvi o rifiuti le richieste di accesso.", "From the admin panel you can see what's coming in from the VPS, room by room, and approve or decline access requests.")}</p>
+              </div>
+            )}
+            {!founder && !isOwner && (
               <>
+                {access && (access.status === "warning" || access.status === "removed" || access.status === "rejected" || access.status === "pending") && (
+                  <div className={`mb-4 rounded-xl border p-4 text-sm leading-relaxed ${access.status === "pending" ? "border-border bg-background/50 text-muted" : "border-warning/50 bg-warning/10 text-foreground"}`}>
+                    {access.status === "pending" && t(`Richiesta inviata per il conto •••• ${access.account_number.slice(-4)}: la stiamo controllando, di solito entro 24 ore.`, `Request sent for account •••• ${access.account_number.slice(-4)}: we're checking it, usually within 24 hours.`)}
+                    {access.status === "warning" && t(`Una condizione di accesso non risulta rispettata. Hai ${R.graceDays} giorni per rimetterti in regola, poi le sale vengono tolte. Il conto non viene toccato.`, `One of the access conditions isn't being met. You have ${R.graceDays} days to put it right, then the rooms are removed. Your account isn't touched.`)}
+                    {access.status === "removed" && t("L'accesso alle sale è stato rimosso perché le condizioni non risultavano rispettate. Puoi inviare una nuova richiesta qui sotto.", "Your access to the rooms was removed because the conditions weren't being met. You can send a new request below.")}
+                    {access.status === "rejected" && t("La richiesta non è stata approvata. Controlla il numero del conto e il deposito, poi riprova qui sotto.", "The request wasn't approved. Check the account number and the deposit, then try again below.")}
+                    {access.note && <span className="mt-2 block text-xs text-muted">{access.note}</span>}
+                  </div>
+                )}
                 <p className="text-sm leading-relaxed text-muted">
                   {t(
                     "Per sbloccare le sale apri un conto con Vantage, il nostro broker partner, deposita e inserisci qui il numero del conto. Il deposito resta tuo, sul tuo conto: noi non possiamo accedervi. Dopo la verifica l'accesso si apre entro 24 ore.",
@@ -113,7 +137,6 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                     <li>• {t(`Se manca una condizione ti avvisiamo e hai ${R.graceDays} giorni per rimetterti in regola. Poi l'accesso alle sale viene rimosso.`, `If a condition isn't met we'll tell you and you have ${R.graceDays} days to put it right. After that, room access is removed.`)}</li>
                     <li>• {t("Il conto è sempre tuo e non viene toccato. Accademia, strumenti e Telegram restano aperti.", "The account is always yours and is never touched. The academy, tools and Telegram stay open.")}</li>
                   </ul>
-                  <label className="mt-3 flex cursor-not-allowed items-start gap-2 text-foreground/70"><input type="checkbox" disabled className="mt-0.5" /> {t("Ho letto e accetto le condizioni di accesso (attive a breve)", "I've read and accept the access conditions (coming soon)")}</label>
                 </div>
                 <ol className="mt-5 space-y-3 text-sm">
                   {[t("Apri il conto con Vantage", "Open an account with Vantage"), t("Deposita: 300 € per Forex, 600 € per aggiungere Smart Money, 1.000 € per tutte e tre", "Deposit: €300 for Forex, €600 to add Smart Money, €1,000 for all three"), t("Inserisci qui il numero del conto", "Enter your account number here")].map((s, i) => (
@@ -125,8 +148,15 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                   {BROKER_LIST.map((b) => (
                     <a key={b.name} href={b.url} className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">{b.name}</a>
                   ))}
-                  <button disabled className="cursor-not-allowed rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-muted">{t("Inserisci il numero del conto (a breve)", "Enter your account number (coming soon)")}</button>
                 </div>
+                {!viewer.signedIn ? (
+                  <div className="mt-5 rounded-xl border border-border bg-background/50 p-4 text-sm">
+                    <p className="text-muted">{t("Per inviare la richiesta accedi con la tua email: ti mandiamo un codice, niente password.", "To send the request, log in with your email: we'll send you a code, no password.")}</p>
+                    <Link href={loginHref} className="mt-3 inline-block rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-black transition hover:opacity-90">{t("Accedi", "Log in")}</Link>
+                  </div>
+                ) : access && (access.status === "pending" || access.status === "approved" || access.status === "warning") ? null : (
+                  <AccessForm locale={locale} />
+                )}
               </>
             )}
           </section>
@@ -136,9 +166,12 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
               <h2 className="flex items-center gap-2 font-bold"><Bell size={17} className="text-accent-2" /> {t("Notifiche", "Notifications")}</h2>
               <span className="eyebrow text-muted">{t("ultimi 14 giorni", "last 14 days")}</span>
             </div>
-            {founder ? (
+            {!founder && level >= 1 && (
+              <div className="mb-4"><NotifyBox locale={locale} href={path("profilo", locale)} /></div>
+            )}
+            {founder || realInbox.length > 0 ? (
               <ul className="space-y-2.5">
-                {INBOX.map((n) => (
+                {(founder ? INBOX : realInbox.map((n) => ({ kind: n.kind, title: n.title, room: ROOM_NAMES[n.room], when: new Date(n.at).toLocaleString(locale === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }) }))).map((n) => (
                   <li key={n.title + n.when} className="rounded-xl border border-border bg-background/50 p-3 text-sm">
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${kindStyle[n.kind]}`}>{kindLabel[n.kind]}</span>

@@ -5,7 +5,10 @@ import { ArrowLeft, Bell, Lock, Unlock } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
 import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
-import { depositFor, euro } from "@/lib/rooms/access";
+import { canEnter, depositFor, euro } from "@/lib/rooms/access";
+import { getViewer } from "@/lib/rooms/viewer";
+import { getRoomSignals } from "@/lib/rooms/feed";
+import NotifyBox from "@/components/rooms/NotifyBox";
 import { ROOM_META, demoFor } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
 import ChartScene from "@/components/cinema/ChartScene";
@@ -31,8 +34,13 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const m = ROOM_META[id];
-  const unlocked = stato === "sbloccato" && m.active && process.env.NODE_ENV !== "production";
-  const signals = m.active ? demoFor(id) : [];
+  const preview = stato === "sbloccato" && process.env.NODE_ENV !== "production";
+  const viewer = await getViewer();
+  const unlocked = m.active && (preview || canEnter(viewer.level, id));
+  // Chi ha l'accesso vede i segnali veri; finche' non ne e' arrivato nessuno, degli esempi dichiarati come tali.
+  const real = unlocked && !preview ? await getRoomSignals(id) : [];
+  const sample = real.length === 0;
+  const signals = m.active ? (sample ? demoFor(id) : real) : [];
   const visible = unlocked ? signals : signals.slice(0, 1);
 
   return (
@@ -66,9 +74,9 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           <div className="space-y-4 lg:col-span-2">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{t("Ultimi segnali", "Latest signals")}</h2>
-              <span className="text-xs text-muted">{t("Dati di esempio", "Sample data")}</span>
+              <span className="text-xs text-muted">{sample ? t("Esempi: ancora nessun segnale reale", "Examples: no real signals yet") : t("Segnali reali", "Real signals")}</span>
             </div>
-            {visible.map((s) => <SignalCard key={s.id} s={s} locale={locale} sample />)}
+            {visible.map((s) => <SignalCard key={s.id} s={s} locale={locale} sample={sample || !unlocked} />)}
 
             {!unlocked && (
               <div className="relative">
@@ -90,13 +98,14 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           </div>
 
           <aside className="space-y-4">
-            <div className="card p-5">
-              <p className="mb-3 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent-2" /> {t("Notifiche", "Notifications")}</p>
-              <p className="text-sm text-muted">{t("Ricevi avvisi, segnali e aggiornamenti sul telefono, come in un'app. Installa il sito dalla schermata Home e attiva le notifiche.", "Get alerts, signals and updates on your phone, just like an app. Add the site to your home screen and switch notifications on.")}</p>
-              <button disabled className="mt-4 w-full cursor-not-allowed rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-muted">
-                {t("Attiva le notifiche (a breve)", "Turn on notifications (coming soon)")}
-              </button>
-            </div>
+            {unlocked ? (
+              <NotifyBox locale={locale} href={path("profilo", locale)} />
+            ) : (
+              <div className="card p-5">
+                <p className="mb-3 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent-2" /> {t("Notifiche", "Notifications")}</p>
+                <p className="text-sm text-muted">{t("Con l'accesso alla sala ricevi avvisi, segnali e aggiornamenti come notifica sul dispositivo.", "With access to the room you get alerts, signals and updates as notifications on your device.")}</p>
+              </div>
+            )}
             <div className="card p-5 text-sm">
               <p className="mb-2 font-semibold">{t("Come usarla", "How to use it")}</p>
               <ul className="space-y-1.5 text-muted">

@@ -41,7 +41,7 @@ export const ROOM_META: Record<RoomId, { slug: RoomId; tagline: Bi; description:
 };
 
 // Dati di ESEMPIO per l'anteprima del design: non sono segnali veri e non vanno mai presentati come tali.
-export type DemoStatus = "open" | "tp" | "breakeven" | "target" | "stopped";
+export type DemoStatus = "open" | "tp" | "breakeven" | "closed" | "target" | "stopped";
 export type DemoSignal = {
   id: number;
   room: RoomId;
@@ -119,6 +119,7 @@ export const STATUS_LABEL: Record<DemoStatus, Bi> = {
   tp: { it: "In corso · target preso", en: "Open · TP hit" },
   breakeven: { it: "Stop a pareggio", en: "At breakeven" },
   target: { it: "Chiuso · target", en: "Closed · targets hit" },
+  closed: { it: "Chiuso", en: "Closed" },
   stopped: { it: "Chiuso · stop", en: "Closed · stopped out" },
 };
 

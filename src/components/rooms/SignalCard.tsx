@@ -15,7 +15,7 @@ function num(v: string, l: Locale) {
 // Scheda di testo di un segnale: strumento, direzione, entrata, stop, take profit e aggiornamenti. Niente immagini.
 export default function SignalCard({ s, locale, sample = false }: { s: DemoSignal; locale: Locale; sample?: boolean }) {
   const buy = s.side === "buy";
-  const closed = s.status === "target" || s.status === "stopped";
+  const closed = s.status === "target" || s.status === "stopped" || s.status === "closed";
   const tone = s.status === "stopped" ? "text-danger" : s.status === "target" || s.status === "tp" || s.status === "breakeven" ? "text-accent" : "text-accent-2";
   return (
     <article className="card overflow-hidden">
