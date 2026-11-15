@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { hasValidKey } from "@/lib/apiKeys";
 import { createAdminClient } from "@/lib/supabase/public";
 import { parseMessage, type ParsedMessage } from "@/lib/rooms/parseSignal";
 import { roomFor } from "@/lib/rooms/config";
+import { notifyRoom } from "@/lib/rooms/push";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -62,6 +63,8 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ error: "database not configured" }, { status: 503 });
 
+  const prev = await admin.from("room_messages").select("id").eq("dest_message_id", destId).maybeSingle();
+  const isNew = !prev.data;
   const msg = await admin
     .from("room_messages")
     .upsert(
@@ -134,5 +137,12 @@ export async function POST(req: NextRequest) {
     out.linked = !!signal;
   }
 
+  // Notifica push: solo per un messaggio nuovo (non per modifiche o rinvii), non di prova, recente (la scaletta di recupero del copier
+  // rimanda anche messaggi vecchi: quelli non devono far suonare i telefoni) e che non sia un aggiornamento tardivo.
+  const fresh = Date.now() - when.getTime() < 10 * 60 * 1000;
+  if (isNew && !isTest && fresh && room && ["lead", "signal", "update"].includes(parsed.kind) && !(parsed.update?.late)) {
+    after(() => notifyRoom({ messageId, room, kind: parsed.kind, text, parsed }));
+    out.push = "scheduled";
+  }
   return NextResponse.json(out);
 }

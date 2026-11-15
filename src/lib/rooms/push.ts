@@ -1,0 +1,104 @@
+import * as webpush from "web-push";
+import { createAdminClient } from "@/lib/supabase/public";
+import { ROOM_LEVEL } from "@/lib/rooms/access";
+import { ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
+import { messageTitle } from "@/lib/rooms/feed";
+import { path } from "@/i18n/routes";
+import type { Locale } from "@/i18n/config";
+
+// Notifiche push (Web Push con chiavi VAPID). Arrivano anche a sito chiuso, sul telefono o sul computer.
+// Variabili su Vercel: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
+let ready: boolean | null = null;
+function configure(): boolean {
+  if (ready !== null) return ready;
+  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  const subject = process.env.VAPID_SUBJECT || "https://www.goforexhub.com";
+  if (!pub || !priv) return (ready = false);
+  webpush.setVapidDetails(subject, pub, priv);
+  return (ready = true);
+}
+
+type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; locale: string; is_founder: boolean };
+export type PushPayload = { title: string; body: string; url: string; tag: string };
+
+const KIND: Record<string, Record<Locale, string>> = {
+  lead: { it: "Avviso", en: "Alert" },
+  signal: { it: "Segnale", en: "Signal" },
+  update: { it: "Aggiornamento", en: "Update" },
+};
+const short = (room: RoomId) => ROOM_NAMES[room].replace("ANDREA PLUDA ", "");
+
+async function deliver(subs: Sub[], payloadFor: (s: Sub) => PushPayload): Promise<{ sent: number; removed: number }> {
+  const db = createAdminClient();
+  if (!db || !configure()) return { sent: 0, removed: 0 };
+  let sent = 0;
+  const gone: number[] = [];
+  for (let i = 0; i < subs.length; i += 40) {
+    await Promise.all(subs.slice(i, i + 40).map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payloadFor(s)), { TTL: 3600, urgency: "high" });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) gone.push(s.id); // il dispositivo ha tolto l'iscrizione
+        else console.error("push: invio fallito", code ?? (e as Error).message);
+      }
+    }));
+  }
+  if (gone.length) await db.from("push_subscriptions").delete().in("id", gone);
+  if (sent) await db.from("push_subscriptions").update({ last_ok_at: new Date().toISOString() }).in("id", subs.map((s) => s.id).filter((id) => !gone.includes(id)));
+  return { sent, removed: gone.length };
+}
+
+// Manda la notifica di un nuovo messaggio della sala a chi ha diritto: il fondatore e chi ha un accesso attivo al livello giusto.
+export async function notifyRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"] }) {
+  const db = createAdminClient();
+  if (!db || !configure()) return;
+  const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").limit(5000);
+  const subs = (data ?? []) as Sub[];
+  if (!subs.length) return;
+  const need = ROOM_LEVEL[m.room];
+  const ids = [...new Set(subs.filter((s) => !s.is_founder).map((s) => s.user_id))];
+  const ok = new Set<string>();
+  if (ids.length) {
+    const { data: acc } = await db.from("room_access").select("user_id").in("user_id", ids).in("status", ["approved", "warning"]).gte("level", need);
+    for (const r of (acc ?? []) as { user_id: string }[]) ok.add(r.user_id);
+  }
+  const eligible = subs.filter((s) => s.is_founder || ok.has(s.user_id));
+  const res = await deliver(eligible, (s) => {
+    const loc: Locale = s.locale === "en" ? "en" : "it";
+    return { title: `${short(m.room)} · ${KIND[m.kind]?.[loc] ?? KIND.update[loc]}`, body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc), url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}` };
+  });
+  console.log(`push: messaggio ${m.messageId} (${m.room}/${m.kind}): ${res.sent} inviate su ${eligible.length}, ${res.removed} iscrizioni tolte`);
+}
+
+// Notifica di prova alle sole iscrizioni di un utente.
+export async function sendTestPush(userId: string): Promise<number> {
+  const db = createAdminClient();
+  if (!db || !configure()) return -1;
+  const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").eq("user_id", userId);
+  const subs = (data ?? []) as Sub[];
+  const res = await deliver(subs, (s) => {
+    const it = s.locale !== "en";
+    return { title: it ? "Prova · XAUUSD SELL NOW" : "Test · XAUUSD SELL NOW", body: it ? "Questa è una notifica di prova: le notifiche funzionano." : "This is a test notification: notifications are working.", url: path("profilo", it ? "it" : "en"), tag: `gfh-test-${Date.now()}` };
+  });
+  return res.sent;
+}
+
+// Controllo di salute (senza inviare nulla): chiavi VAPID presenti, firma possibile, quante iscrizioni ci sono.
+export async function pushHealth(): Promise<{ configured: boolean; signs: boolean; subscriptions: number | null; founders: number | null }> {
+  const configured = configure();
+  let signs = false;
+  if (configured) {
+    try {
+      webpush.generateRequestDetails({ endpoint: "https://fcm.googleapis.com/fcm/send/health", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } }, "{}", { TTL: 60 });
+      signs = true;
+    } catch { signs = false; }
+  }
+  const db = createAdminClient();
+  if (!db) return { configured, signs, subscriptions: null, founders: null };
+  const all = await db.from("push_subscriptions").select("id", { count: "exact", head: true });
+  const fo = await db.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("is_founder", true);
+  return { configured, signs, subscriptions: all.error ? null : all.count ?? 0, founders: fo.error ? null : fo.count ?? 0 };
+}

@@ -80,6 +80,8 @@ export async function generateMetadata({
       title: titles[locale],
       description: descriptions[locale],
     },
+    icons: { apple: "/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: "GoForexHub", statusBarStyle: "black-translucent" },
     robots: { index: true, follow: true },
     verification: {
       google: process.env.NEXT_PUBLIC_GSC_VERIFICATION || undefined,

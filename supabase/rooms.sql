@@ -94,3 +94,21 @@ create table if not exists public.room_access (
 create index if not exists room_access_status_idx on public.room_access (status, requested_at desc);
 alter table public.room_access enable row level security;
 -- nessuna policy: accesso solo con la chiave di servizio, dal server.
+
+-- ============================================================
+-- Notifiche push: un'iscrizione per dispositivo (browser o app installata sulla Home).
+-- ============================================================
+create table if not exists public.push_subscriptions (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  locale text not null default 'it',
+  is_founder boolean not null default false,
+  created_at timestamptz not null default now(),
+  last_ok_at timestamptz
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+-- nessuna policy: accesso solo con la chiave di servizio, dal server.

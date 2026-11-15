@@ -89,9 +89,11 @@ export async function getRoomSignals(room: RoomId, limit = 12): Promise<DemoSign
 
 export type InboxItem = { id: number; kind: "lead" | "signal" | "update"; room: RoomId; title: string; at: string };
 
-type MsgRow = { id: number; kind: string; room: RoomId | null; text: string; posted_at: string; parsed: { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null } | null };
+type Parsed = { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null } | null;
+type MsgRow = { id: number; kind: string; room: RoomId | null; text: string; posted_at: string; parsed: Parsed };
 
-function titleOf(m: MsgRow, locale: Locale): string {
+// Titolo breve di un messaggio (per la casella notifiche e per le notifiche push).
+export function messageTitle(m: { kind: string; text: string; parsed: Parsed }, locale: Locale): string {
   const first = m.text.split("\n").map((s) => s.trim()).find(Boolean) ?? "";
   if (m.kind === "signal" && m.parsed?.symbol && m.parsed.side) {
     const p = m.parsed;
@@ -109,7 +111,7 @@ export async function getInbox(rooms: RoomId[], opts: { limit?: number; afterId?
   if (opts.afterId) q = q.gt("id", opts.afterId);
   const { data, error } = await q.order("id", { ascending: false }).limit(opts.limit ?? 20);
   if (error || !data) return [];
-  return (data as MsgRow[]).filter((m) => m.room).map((m) => ({ id: m.id, kind: m.kind as InboxItem["kind"], room: m.room as RoomId, title: titleOf(m, opts.locale ?? "it"), at: m.posted_at }));
+  return (data as MsgRow[]).filter((m) => m.room).map((m) => ({ id: m.id, kind: m.kind as InboxItem["kind"], room: m.room as RoomId, title: messageTitle(m, opts.locale ?? "it"), at: m.posted_at }));
 }
 
 export type AdminOverview = {
