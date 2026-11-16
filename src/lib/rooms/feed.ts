@@ -32,7 +32,7 @@ const ORDER: Record<string, Bi> = {
   market: { it: "A mercato", en: "At market" },
   limit: { it: "Limit", en: "Limit" },
   stop: { it: "Stop", en: "Stop" },
-  unspecified: { it: "Ordine", en: "Order" },
+  unspecified: { it: "", en: "" },
 };
 
 type SignalRow = {
@@ -94,7 +94,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
     const dir = r.side === "buy" ? { it: "Buy", en: "Buy" } : { it: "Sell", en: "Sell" };
     return {
       id: r.id, room: r.room, symbol: r.symbol ?? "—", side: r.side,
-      orderType: { it: `${dir.it} ${ordWord.it}`.replace("Buy A mercato", "Buy a mercato").replace("Sell A mercato", "Sell a mercato"), en: `${dir.en} ${ordWord.en}`.replace("Buy At market", "Buy at market").replace("Sell At market", "Sell at market") },
+      orderType: { it: `${dir.it} ${ordWord.it}`.trim().replace("Buy A mercato", "Buy a mercato").replace("Sell A mercato", "Sell a mercato"), en: `${dir.en} ${ordWord.en}`.trim().replace("Buy At market", "Buy at market").replace("Sell At market", "Sell at market") },
       entry: entry || "—", stop: n(r.stop_loss) || "—", tps: (r.take_profits ?? []).map(n), status, tpReached: r.tp_reached ?? 0,
       rr: r.declared_rr ?? "—", when: whenLabel(r.opened_at), lead: r.lead_message_id !== null,
       updates: (byId.get(r.id) ?? []).filter((u) => !u.late).flatMap((u) => {
