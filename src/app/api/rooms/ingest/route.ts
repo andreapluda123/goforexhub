@@ -58,7 +58,13 @@ export async function POST(req: NextRequest) {
   const isTest = b.test === true;
 
   const parsed = parseMessage(text);
-  const room = roomFor(source, parsed.symbol);
+  let room = roomFor(source, parsed.symbol);
+  // Una risposta a un messaggio che non e' andato in nessuna sala (es. un segnale su un indice) non appartiene a nessuna sala nemmeno lei.
+  if (room && replyTo !== null) {
+    const base = createAdminClient();
+    const t = base ? await base.from("room_messages").select("room").eq("dest_message_id", replyTo).maybeSingle() : null;
+    if (t?.data && t.data.room === null) room = null;
+  }
   if (req.nextUrl.searchParams.get("dry") === "1") return NextResponse.json({ dry: true, kind: parsed.kind, room, parsed });
 
   const admin = createAdminClient();
@@ -94,6 +100,17 @@ export async function POST(req: NextRequest) {
       entry_low: parsed.entryLow, entry_high: parsed.entryHigh, stop_loss: parsed.stopLoss, take_profits: parsed.takeProfits, tags: parsed.tags,
       declared_rr: parsed.declaredRR, consistent: parsed.consistent, opened_at: when.toISOString(), is_test: isTest,
     };
+    // Il trader a volte posta lo stesso segnale piu' volte (cancella e rimanda): stesso strumento, direzione, entrata e stop nell'ora prima = un solo segnale, una sola notifica.
+    const dup = !existing.data && parsed.entryLow !== null && parsed.stopLoss !== null
+      ? await admin.from("room_signals").select("id").eq("room", room).eq("symbol", parsed.symbol).eq("side", parsed.side).eq("entry_low", parsed.entryLow).eq("stop_loss", parsed.stopLoss)
+          .eq("is_test", isTest).gte("opened_at", new Date(when.getTime() - 3600 * 1000).toISOString()).lte("opened_at", when.toISOString()).limit(1).maybeSingle()
+      : null;
+    if (dup?.data) {
+      out.duplicate = true;
+      out.signalId = dup.data.id;
+      out.push = "non inviata: segnale gia' ricevuto";
+      return NextResponse.json(out);
+    }
     const sig = existing.data
       ? await admin.from("room_signals").update(row).eq("id", existing.data.id).select("id").single()
       : await admin.from("room_signals").insert(row).select("id").single();
@@ -123,10 +140,10 @@ export async function POST(req: NextRequest) {
       const s = await q.order("opened_at", { ascending: false }).limit(1).maybeSingle();
       if (s.data) signal = { id: s.data.id as number, tp_reached: s.data.tp_reached as number, symbol: s.data.symbol as string | null, side: s.data.side as string | null, take_profits: s.data.take_profits as number[] | null };
     }
-    const upd = await admin.from("room_updates").upsert(
-      { message_id: messageId, signal_id: signal?.id ?? null, update_type: u.type, tp_indexes: u.tpIndexes, pips: u.pips, prices: u.prices, partial: u.partial, manual: u.manual, at_entry: u.atEntry, also_breakeven: u.alsoBreakeven, late: u.late, is_test: isTest },
-      { onConflict: "message_id" }
-    );
+    const row = { message_id: messageId, signal_id: signal?.id ?? null, update_type: u.type, tp_indexes: u.tpIndexes, pips: u.pips, prices: u.prices, partial: u.partial, manual: u.manual, at_entry: u.atEntry, also_breakeven: u.alsoBreakeven, late: u.late, is_test: isTest };
+    let upd = await admin.from("room_updates").upsert(row, { onConflict: "message_id" });
+    // se il database non conosce ancora il tipo "be_hit" (vincolo vecchio) lo salviamo come chiusura all'entrata: il sito la mostra uguale
+    if (upd.error && u.type === "be_hit") upd = await admin.from("room_updates").upsert({ ...row, update_type: "close", at_entry: true }, { onConflict: "message_id" });
     if (upd.error) {
       console.error("rooms ingest: update save failed:", upd.error.message);
       return NextResponse.json({ error: "database error" }, { status: 503 });

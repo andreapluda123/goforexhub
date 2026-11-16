@@ -84,8 +84,8 @@ function parseUpdate(text: string): UpdateInfo | null {
   // "BE hit" / "breakeven hit": il prezzo e' tornato allo stop a pareggio, il trade e' chiuso a zero. NON e' lo spostamento dello stop.
   const beHit = /\bbe\s*(?:is\s*)?(?:hit|reached|taken|triggered|stopped)\b|\b(?:hit|reached)\s*be\b|break[\s-]*even\s*(?:is\s*)?(?:hit|reached|triggered)|\b(?:hit|reached)\s*break[\s-]*even/.test(low);
   // Spostare lo stop a pareggio: "set BE", "BE", "SL BE", "take partial SL BE", "take some and BE", "move to BE", "breakeven"
-  const breakeven = !beHit && (/break[\s-]*even|\bsl\s*be\b|\bset\s*be\b|\b(?:sl|stop|move|moving)\s*to\s*be\b|\b(?:and|&)\s*be\b|pareggio/.test(low) || /^[\s\W]*be[\s\W]*$/.test(low));
-  const closeWord = /\bclose\b[^\n]{0,30}\b(trade|partial|manually|position|now)\b|\bclosed\b|\bchiud\w+/.test(low);
+  const breakeven = !beHit && (/break[\s-]*even|\bsl\s*be\b|\bset\s*be\b|\b(?:sl|stop|move|moving)\s*to\s*be\b|\b(?:sl|stop(?:\s*loss)?)\s*(?:at|to|on)\s*(?:the\s*)?entry\b|\b(?:and|&)\s*be\b|pareggio/.test(low) || /^[\s\W]*be[\s\W]*$/.test(low));
+  const closeWord = /\bclose\b[^\n]{0,30}\b(trade|partial|manually|position|now)\b|\bclosed\b|\bclosing\b|\bchiud\w+/.test(low);
   const hasTp = tpIndexes.length > 0 && hitWord;
   if (!(stopHit || finalTarget || breakeven || beHit || closeWord || hasTp || prices.length || (pipsM && text.length < 60))) return null;
   const info: UpdateInfo = {

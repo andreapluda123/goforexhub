@@ -112,3 +112,18 @@ create table if not exists public.push_subscriptions (
 create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
 alter table public.push_subscriptions enable row level security;
 -- nessuna policy: accesso solo con la chiave di servizio, dal server.
+
+-- ============================================================
+-- Correzioni del 2026-11-16: "BE hit" (stop a pareggio colpito) ha un tipo suo; gli indici non stanno nelle sale dell'oro.
+-- ============================================================
+alter table public.room_updates drop constraint if exists room_updates_update_type_check;
+alter table public.room_updates add constraint room_updates_update_type_check
+  check (update_type in ('tp_hit', 'final_target', 'breakeven', 'be_hit', 'close', 'stop_hit', 'progress'));
+
+-- pulizia dei messaggi gia' arrivati su strumenti diversi dall'oro nelle sale Smart Money / Levels
+update public.room_messages set room = null where id in (
+  select message_id from public.room_updates where signal_id in (select id from public.room_signals where symbol is not null and symbol <> 'XAUUSD' and room in ('smc', 'levels')));
+delete from public.room_signals where symbol is not null and symbol <> 'XAUUSD' and room in ('smc', 'levels');
+update public.room_messages set room = null where room in ('smc', 'levels') and parsed->>'symbol' is not null and parsed->>'symbol' <> 'XAUUSD';
+update public.room_messages m set room = null where m.room is not null and m.kind = 'update'
+  and exists (select 1 from public.room_messages t where t.dest_message_id = m.reply_to_dest_id and t.room is null);

@@ -40,9 +40,9 @@ type SignalRow = {
   stop_loss: number | null; take_profits: number[]; declared_rr: string | null; status: string; tp_reached: number; opened_at: string; lead_message_id: number | null;
 };
 type PipsEntry = { price?: number; pips: number | null };
-type UpdateRow = { signal_id: number | null; update_type: string; tp_indexes: number[]; pips: number | null; prices: PipsEntry[] | null; created_at: string; late: boolean; message_id: number };
+type UpdateRow = { signal_id: number | null; update_type: string; tp_indexes: number[]; pips: number | null; prices: PipsEntry[] | null; created_at: string; late: boolean; message_id: number; at_entry?: boolean };
 
-const pipsText = (v: number) => `+${Number.isInteger(v) ? v : Number(v.toFixed(1))} pips`;
+const pipsText = (v: number) => `${v < 0 ? "" : "+"}${Number.isInteger(v) ? v : Number(v.toFixed(1))} pips`;
 
 // Testo sobrio di un aggiornamento: SOLO i pips dichiarati e, all'ultimo take profit, "Full take profit". Mai commenti dei trader.
 // Se un aggiornamento non porta nessuna informazione utile ritorna null e non viene mostrato.
@@ -80,7 +80,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
   const rows = data as SignalRow[];
   const ups = await db
     .from("room_updates")
-    .select("signal_id, update_type, tp_indexes, pips, prices, created_at, late, message_id")
+    .select("signal_id, update_type, tp_indexes, pips, prices, created_at, late, message_id, at_entry")
     .in("signal_id", rows.map((r) => r.id)).eq("is_test", false).order("created_at", { ascending: true });
   const byId = new Map<number, UpdateRow[]>();
   for (const u of (ups.data ?? []) as UpdateRow[]) {
@@ -98,9 +98,9 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
       entry: entry || "—", stop: n(r.stop_loss) || "—", tps: (r.take_profits ?? []).map(n), status, tpReached: r.tp_reached ?? 0,
       rr: r.declared_rr ?? "—", when: whenLabel(r.opened_at), lead: r.lead_message_id !== null,
       updates: (byId.get(r.id) ?? []).filter((u) => !u.late).flatMap((u) => {
-        const it = updateLabel({ type: u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "it");
+        const it = updateLabel({ type: u.update_type === "close" && u.at_entry ? "be_hit" : u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "it");
         if (!it) return [];
-        const en = updateLabel({ type: u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "en") ?? it;
+        const en = updateLabel({ type: u.update_type === "close" && u.at_entry ? "be_hit" : u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "en") ?? it;
         return [{ text: { it, en }, kind: updateKind(u.update_type), when: whenLabel(u.created_at) }];
       }),
     } satisfies DemoSignal;

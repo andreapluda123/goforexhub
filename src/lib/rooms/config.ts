@@ -27,7 +27,8 @@ const FOREX_QUOTES = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "AUD", "NZD", "
 // l'oro da un canale sconosciuto resta senza sala (non si sa se e' Smart Money o Levels).
 export function roomFor(sourceTitle: string, symbol: string | null): RoomId | null {
   const t = sourceTitle.toLowerCase();
-  for (const r of SOURCE_RULES) if (t.includes(r.match)) return r.room;
+  // Le sale Smart Money e Levels sono dell'oro: un segnale su un indice (US30, NAS100...) o su altro strumento di quei canali non va in sala.
+  for (const r of SOURCE_RULES) if (t.includes(r.match)) return r.room !== "forex" && symbol && symbol !== "XAUUSD" ? null : r.room;
   if (symbol && symbol.length === 6 && FOREX_QUOTES.has(symbol.slice(0, 3)) && FOREX_QUOTES.has(symbol.slice(3))) return "forex";
   return null;
 }
