@@ -27,13 +27,13 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
   const [fresh, setFresh] = useState<number[]>([]);
   const lastId = useRef(0);
   const localOn = useRef(false);
-  useEffect(() => { localOn.current = on && !pushOn; }, [on, pushOn]);
+  useEffect(() => { localOn.current = on; }, [on]);
 
-  const showLocal = useCallback(async (title: string, body: string) => {
+  const showLocal = useCallback(async (title: string, body: string, tag = "gfh-room") => {
     try {
       const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-      if (reg) { await reg.showNotification(title, { body, data: { url: href }, tag: "gfh-room", icon: "/icon-192.png" }); return; }
-      new Notification(title, { body });
+      if (reg) { await reg.showNotification(title, { body, data: { url: href }, tag, icon: "/icon-192.png" }); return; }
+      new Notification(title, { body, tag });
     } catch { /* il dispositivo non lo permette: resta la lista qui sotto */ }
   }, [href]);
 
@@ -49,7 +49,7 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
         setItems((cur) => [...got, ...cur].slice(0, 15));
         setFresh((cur) => [...got.map((g) => g.id), ...cur]);
         if (localOn.current && typeof Notification !== "undefined" && Notification.permission === "granted") {
-          for (const g of [...got].reverse().slice(0, 3)) void showLocal(`${g.roomName.replace("ANDREA PLUDA ", "")} · ${it ? KIND[g.kind].it : KIND[g.kind].en}`, g.title);
+          for (const g of [...got].reverse().slice(0, 3)) void showLocal(`${g.roomName.replace("ANDREA PLUDA ", "")} · ${it ? KIND[g.kind].it : KIND[g.kind].en}`, g.title, `gfh-${g.id}`); // stesso tag della push: se arrivano entrambe se ne vede una sola
         }
       }
       lastId.current = Math.max(lastId.current, ...got.map((g) => g.id));
