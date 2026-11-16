@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
   }
   const messageId = msg.data.id as number;
   const out: Record<string, unknown> = { ok: true, kind: parsed.kind, room };
+  let pushCtx: { symbol: string | null; side: string | null; tpCount: number | null } | null = null;
 
   if (parsed.kind === "signal" && room && parsed.side) {
     const existing = await admin.from("room_signals").select("id").eq("message_id", messageId).maybeSingle();
@@ -105,21 +106,21 @@ export async function POST(req: NextRequest) {
 
   if (parsed.kind === "update" && parsed.update) {
     const u = parsed.update;
-    let signal: { id: number; tp_reached: number } | null = null;
+    let signal: { id: number; tp_reached: number; symbol?: string | null; side?: string | null; take_profits?: number[] | null } | null = null;
     if (replyTo !== null) {
       const target = await admin.from("room_messages").select("id").eq("dest_message_id", replyTo).maybeSingle();
       if (target.data) {
-        const s = await admin.from("room_signals").select("id, tp_reached").eq("message_id", target.data.id).maybeSingle();
+        const s = await admin.from("room_signals").select("id, tp_reached, symbol, side, take_profits").eq("message_id", target.data.id).maybeSingle();
         if (s.data) signal = s.data;
       }
     }
     if (!signal) {
       // senza risposta (o risposta a un messaggio che non e' un segnale): l'ultimo segnale aperto dello stesso canale, e dello stesso strumento se lo dice
       const since = new Date(when.getTime() - FALLBACK_WINDOW_MS).toISOString();
-      let q = admin.from("room_signals").select("id, tp_reached, room_messages!room_signals_message_id_fkey!inner(source_title)").in("status", ["open", "tp", "breakeven"]).gte("opened_at", since).lte("opened_at", when.toISOString()).eq("room_messages.source_title", source);
+      let q = admin.from("room_signals").select("id, tp_reached, symbol, side, take_profits, room_messages!room_signals_message_id_fkey!inner(source_title)").in("status", ["open", "tp", "breakeven"]).gte("opened_at", since).lte("opened_at", when.toISOString()).eq("room_messages.source_title", source);
       if (parsed.symbol) q = q.eq("symbol", parsed.symbol);
       const s = await q.order("opened_at", { ascending: false }).limit(1).maybeSingle();
-      if (s.data) signal = { id: s.data.id as number, tp_reached: s.data.tp_reached as number };
+      if (s.data) signal = { id: s.data.id as number, tp_reached: s.data.tp_reached as number, symbol: s.data.symbol as string | null, side: s.data.side as string | null, take_profits: s.data.take_profits as number[] | null };
     }
     const upd = await admin.from("room_updates").upsert(
       { message_id: messageId, signal_id: signal?.id ?? null, update_type: u.type, tp_indexes: u.tpIndexes, pips: u.pips, prices: u.prices, partial: u.partial, manual: u.manual, at_entry: u.atEntry, also_breakeven: u.alsoBreakeven, late: u.late, is_test: isTest },
@@ -135,6 +136,7 @@ export async function POST(req: NextRequest) {
     }
     out.signalId = signal?.id ?? null;
     out.linked = !!signal;
+    if (signal) pushCtx = { symbol: signal.symbol ?? null, side: signal.side ?? null, tpCount: signal.take_profits?.length ?? null };
   }
 
   // Notifica push: solo per un messaggio nuovo (non per modifiche o rinvii), non di prova, recente (la scaletta di recupero del copier
@@ -142,7 +144,7 @@ export async function POST(req: NextRequest) {
   const fresh = Date.now() - when.getTime() < 10 * 60 * 1000;
   const wanted = ["lead", "signal", "update"].includes(parsed.kind);
   const reason = !room ? "nessuna sala" : !wanted ? "non e' un avviso, segnale o aggiornamento" : parsed.update?.late ? "aggiornamento tardivo" : !isNew ? "messaggio gia' ricevuto" : isTest ? "messaggio di prova" : !fresh ? "messaggio vecchio (oltre 10 minuti)" : null;
-  const payload = room && wanted ? { messageId, room, kind: parsed.kind, text, parsed } : null;
+  const payload = room && wanted ? { messageId, room, kind: parsed.kind, text, parsed, ctx: pushCtx } : null;
   if (payload && !reason) {
     after(() => notifyRoom(payload));
     out.push = "scheduled";

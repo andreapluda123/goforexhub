@@ -108,7 +108,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
 
 export type InboxItem = { id: number; kind: "lead" | "signal" | "update"; room: RoomId; title: string; at: string };
 
-type Parsed = { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null; update?: { type: string; tpIndexes?: number[]; pips?: number | null; prices?: PipsEntry[] } | null } | null;
+type Parsed = { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null; orderType?: string; takeProfits?: number[]; update?: { type: string; tpIndexes?: number[]; pips?: number | null; prices?: PipsEntry[] } | null } | null;
 type MsgRow = { id: number; kind: string; room: RoomId | null; text: string; posted_at: string; parsed: Parsed };
 
 // Titolo breve di un messaggio (per la casella notifiche e per le notifiche push). Costruito SOLO dai dati letti (strumento, direzione,
@@ -122,6 +122,42 @@ export function messageTitle(m: { kind: string; text: string; parsed: Parsed }, 
   if (m.kind === "lead" && p?.side) return `${p.symbol ? `${p.symbol} ` : ""}${String(p.side).toUpperCase()} NOW`;
   if (m.kind === "update" && p?.update) return updateLabel({ type: p.update.type, tpIndexes: p.update.tpIndexes ?? [], pips: p.update.pips ?? null, prices: p.update.prices ?? null }, null, locale) ?? "";
   return "";
+}
+
+// Contenuto della notifica push, nello stile dei canali di segnali: titolo "SALA · 🔴 XAUUSD SELL" e corpo "TP2 ✅ +100 pips";
+// per un segnale nuovo "SALA · Nuovo segnale" e corpo con entrata, take profit e stop. Solo dati letti, mai testo libero dei trader.
+// `ctx` e' il segnale a cui si riferisce un aggiornamento (strumento, direzione, numero di take profit).
+export type PushCtx = { symbol: string | null; side: string | null; tpCount: number | null } | null;
+export function pushContent(m: { kind: string; parsed: Parsed }, room: string, ctx: PushCtx, loc: Locale): { title: string; body: string } | null {
+  const p = m.parsed;
+  const dot = (side: string | null | undefined) => (side === "sell" ? "🔴" : side === "buy" ? "🟢" : "");
+  const dir = (symbol: string | null | undefined, side: string | null | undefined) => [dot(side), symbol, side ? String(side).toUpperCase() : ""].filter(Boolean).join(" ");
+  const it = loc === "it";
+  if (m.kind === "signal" && p?.symbol && p.side) {
+    const type = p.orderType === "limit" ? " LIMIT" : p.orderType === "stop" ? " STOP" : "";
+    const entry = p.entryLow !== null && p.entryLow !== undefined ? (p.entryHigh && p.entryHigh !== p.entryLow ? `${n(p.entryLow)}–${n(p.entryHigh)}` : n(p.entryLow)) : "";
+    const parts = [`${dir(p.symbol, p.side)}${type}`, entry ? `${it ? "Entrata" : "Entry"} ${entry}` : "", p.takeProfits?.length ? `TP ${p.takeProfits.map(n).join(" / ")}` : "", p.stopLoss ? `SL ${n(p.stopLoss)}` : ""];
+    return { title: `${room} · ${it ? "Nuovo segnale" : "New signal"}`, body: parts.filter(Boolean).join(" · ") };
+  }
+  if (m.kind === "lead" && p?.side) return { title: `${room} · ${it ? "Nuovo avviso" : "New alert"}`, body: `${dir(p.symbol, p.side)} NOW` };
+  if (m.kind === "update" && p?.update) {
+    const u = p.update;
+    const nums = [u.pips, ...(u.prices ?? []).map((x) => x.pips)].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+    const pips = nums.length ? Math.max(...nums) : null;
+    const idx = u.tpIndexes?.length ? Math.max(...u.tpIndexes) : 0;
+    const full = u.type === "final_target" || (ctx?.tpCount != null && ctx.tpCount > 0 && idx >= ctx.tpCount);
+    const pt = pips !== null ? ` ${pipsText(pips)}` : "";
+    let body: string | null = null;
+    if (full) body = `Full take profit ✅${pt}`;
+    else if (u.type === "tp_hit") body = idx ? `TP${idx} ✅${pt}` : pips !== null ? `✅${pt}` : "Take profit ✅";
+    else if (u.type === "breakeven") body = it ? "Stop a pareggio" : "Stop to breakeven";
+    else if (u.type === "close") body = `${it ? "Chiuso" : "Closed"}${pt}${pips !== null && pips > 0 ? " ✅" : ""}`;
+    else if (u.type === "stop_hit") body = "Stop loss";
+    else if (pips !== null) body = `${pt.trim()} ✅`;
+    if (!body) return null;
+    return { title: ctx?.symbol && ctx.side ? `${room} · ${dir(ctx.symbol, ctx.side)}` : `${room} · ${it ? "Aggiornamento" : "Update"}`, body };
+  }
+  return null;
 }
 
 // Ultimi avvisi, segnali e aggiornamenti delle sale indicate (per la casella notifiche e per il controllo "c'e' qualcosa di nuovo").

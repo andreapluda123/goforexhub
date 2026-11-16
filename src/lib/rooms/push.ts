@@ -2,7 +2,7 @@ import * as webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/public";
 import { ROOM_LEVEL } from "@/lib/rooms/access";
 import { ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
-import { messageTitle } from "@/lib/rooms/feed";
+import { messageTitle, pushContent, type PushCtx } from "@/lib/rooms/feed";
 import { path } from "@/i18n/routes";
 import type { Locale } from "@/i18n/config";
 
@@ -22,11 +22,6 @@ function configure(): boolean {
 type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; locale: string; is_founder: boolean };
 export type PushPayload = { title: string; body: string; url: string; tag: string; urgent?: boolean };
 
-const KIND: Record<string, Record<Locale, string>> = {
-  lead: { it: "Avviso", en: "Alert" },
-  signal: { it: "Segnale", en: "Signal" },
-  update: { it: "Aggiornamento", en: "Update" },
-};
 const short = (room: RoomId) => ROOM_NAMES[room].replace("ANDREA PLUDA ", "");
 
 async function deliver(subs: Sub[], payloadFor: (s: Sub) => PushPayload): Promise<{ sent: number; removed: number }> {
@@ -52,7 +47,7 @@ async function deliver(subs: Sub[], payloadFor: (s: Sub) => PushPayload): Promis
 }
 
 // Manda la notifica di un nuovo messaggio della sala a chi ha diritto: il fondatore e chi ha un accesso attivo al livello giusto.
-export async function notifyRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"] }): Promise<{ eligible: number; sent: number; removed: number; reason?: string }> {
+export async function notifyRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"]; ctx?: PushCtx }): Promise<{ eligible: number; sent: number; removed: number; reason?: string }> {
   const none = (reason: string) => ({ eligible: 0, sent: 0, removed: 0, reason });
   const db = createAdminClient();
   if (!db || !configure()) return none("push non configurato");
@@ -70,7 +65,8 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
   const eligible = subs.filter((s) => s.is_founder || ok.has(s.user_id));
   const res = await deliver(eligible, (s) => {
     const loc: Locale = s.locale === "en" ? "en" : "it";
-    return { title: `${short(m.room)} · ${KIND[m.kind]?.[loc] ?? KIND.update[loc]}`, body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc), url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}`, urgent: m.kind !== "update" };
+    const c = pushContent({ kind: m.kind, parsed: m.parsed }, short(m.room), m.ctx ?? null, loc) ?? { title: short(m.room), body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc) };
+    return { title: c.title, body: c.body, url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}`, urgent: m.kind !== "update" };
   });
   console.log(`push: messaggio ${m.messageId} (${m.room}/${m.kind}): ${res.sent} inviate su ${eligible.length}, ${res.removed} iscrizioni tolte`);
   return { eligible: eligible.length, sent: res.sent, removed: res.removed };
