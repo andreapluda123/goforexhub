@@ -21,6 +21,8 @@ const STATIC_ROUTES: { key: RouteKey; changeFrequency: MetadataRoute.Sitemap[num
   { key: "news", changeFrequency: "hourly", priority: 0.9 },
   { key: "community", changeFrequency: "hourly", priority: 0.8 },
   { key: "analisi", changeFrequency: "daily", priority: 0.9 },
+  { key: "accademia", changeFrequency: "weekly", priority: 0.9 },
+  { key: "sale-segnali", changeFrequency: "weekly", priority: 0.8 },
   { key: "guide", changeFrequency: "weekly", priority: 0.8 },
   { key: "strumenti", changeFrequency: "weekly", priority: 0.8 },
   { key: "indicatori", changeFrequency: "weekly", priority: 0.7 },
@@ -40,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${siteUrl}/${locale}`,
     changeFrequency: "always",
     priority: 1,
+    alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `${siteUrl}/${l}`])) },
   }));
 
   const staticRoutes: MetadataRoute.Sitemap = LOCALES.flatMap((locale) =>
@@ -47,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${siteUrl}${path(s.key, locale)}`,
       changeFrequency: s.changeFrequency,
       priority: s.priority,
+      alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `${siteUrl}${path(s.key, l)}`])) },
     }))
   );
 

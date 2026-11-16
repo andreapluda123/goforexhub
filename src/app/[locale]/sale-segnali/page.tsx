@@ -19,11 +19,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   return {
-    title: locale === "it" ? "Sale segnali: forex e oro" : "Signal rooms: forex and gold",
+    title: locale === "it" ? "Segnali di trading forex e oro (XAUUSD) sul telefono" : "Forex and gold (XAUUSD) trading signals on your phone",
     description:
       locale === "it"
-        ? "Segnali di trading con entrata, take profit e stop, avvisi di apertura e aggiornamenti in tempo reale, direttamente sul telefono."
-        : "Trading signals with entry, take profit and stop, opening alerts and live updates, straight to your phone.",
+        ? "Sale segnali forex e oro: entrata, stop loss e take profit, avvisi di apertura e aggiornamenti in pips con notifiche push, direttamente sul telefono. Il trading comporta rischi."
+        : "Forex and gold signal rooms: entry, stop loss and take profit, opening alerts and pip updates with push notifications, straight to your phone. Trading carries risk.",
     alternates: alternates("sale-segnali", locale),
   };
 }

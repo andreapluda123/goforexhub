@@ -12,11 +12,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale: raw } = await params;
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   return {
-    title: locale === "it" ? "Accademia di trading: lezioni, esercizi e test" : "Trading academy: lessons, exercises and quizzes",
+    title: locale === "it" ? "Corso di trading online gratuito: forex, oro e gestione del rischio" : "Free online trading course: forex, gold and risk management",
     description:
       locale === "it"
-        ? "Un percorso completo per imparare a fare trading: dalle basi al rischio, alla psicologia, alla struttura di mercato. Lezioni, esercizi e test."
-        : "A complete path to learn trading: from the basics to risk, psychology and market structure. Lessons, exercises and quizzes.",
+        ? "Impara il trading online da zero con un corso gratuito in italiano: forex, oro (XAUUSD), gestione del rischio, psicologia e Smart Money Concepts. Lezioni, esercizi e test."
+        : "Learn online trading from scratch with a free course: forex, gold (XAUUSD), risk management, psychology and Smart Money Concepts. Lessons, exercises and quizzes.",
     alternates: alternates("accademia", locale),
   };
 }

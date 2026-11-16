@@ -44,6 +44,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       "@type": "Organization",
       name: "GoForexHub",
       url: siteUrl,
+      logo: `${siteUrl}/icon-512.png`,
       sameAs: tgPublic && tgPublic.startsWith("http") ? [tgPublic] : undefined,
     },
   ];

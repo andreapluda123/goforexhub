@@ -61,8 +61,8 @@ export async function generateMetadata({
     description: descriptions[locale],
     keywords:
       locale === "it"
-        ? ["calendario economico forex", "news forex tempo reale", "forum trading", "segnali forex gratis", "analisi forex"]
-        : ["forex economic calendar", "live forex news", "trading forum", "free forex signals", "forex analysis"],
+        ? ["corso di trading online gratuito", "impara il trading", "segnali forex", "segnali oro XAUUSD", "smart money concepts", "gestione del rischio trading", "calendario economico forex", "news forex tempo reale", "analisi forex"]
+        : ["free online trading course", "learn to trade", "forex signals", "gold XAUUSD signals", "smart money concepts", "trading risk management", "forex economic calendar", "live forex news", "forex analysis"],
     alternates: {
       canonical: `/${locale}`,
       languages: { it: "/it", en: "/en", "x-default": "/it" },
