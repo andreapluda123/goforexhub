@@ -35,6 +35,7 @@ function statusAfter(p: ParsedMessage, reached: number): { status: string; tpRea
   if (u.type === "final_target") return { status: "target", tpReached };
   if (u.type === "close") return { status: "closed", tpReached };
   if (u.type === "breakeven") return { status: "breakeven", tpReached };
+  if (u.type === "be_hit") return { status: "closed", tpReached }; // stop a pareggio colpito: il trade e' chiuso a zero
   if (u.type === "tp_hit") return { status: "tp", tpReached };
   return { status: "open", tpReached };
 }

@@ -55,13 +55,14 @@ export function updateLabel(u: { type: string; tpIndexes: number[]; pips: number
   switch (u.type) {
     case "tp_hit": return idx ? `TP ${idx}${pips !== null ? ` · ${pipsText(pips)}` : ""}` : pips !== null ? pipsText(pips) : "Take profit";
     case "breakeven": return loc === "it" ? "Stop a pareggio" : "Stop to breakeven";
+    case "be_hit": return loc === "it" ? "Chiuso a pareggio" : "Closed at breakeven";
     case "close": return pips !== null ? `${loc === "it" ? "Chiuso" : "Closed"} · ${pipsText(pips)}` : loc === "it" ? "Chiuso" : "Closed";
     case "stop_hit": return "Stop loss";
     default: return pips !== null ? pipsText(pips) : null;
   }
 }
 
-const updateKind = (type: string): "tp" | "breakeven" | "target" | "stop" => (type === "final_target" ? "target" : type === "breakeven" ? "breakeven" : type === "stop_hit" ? "stop" : "tp");
+const updateKind = (type: string): "tp" | "breakeven" | "target" | "stop" => (type === "final_target" ? "target" : type === "breakeven" || type === "be_hit" ? "breakeven" : type === "stop_hit" ? "stop" : "tp");
 
 // Ultimi segnali veri di una sala, nel formato della scheda (SignalCard).
 export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { closedOnly?: boolean; olderThanHours?: number } = {}): Promise<DemoSignal[]> {
@@ -151,6 +152,7 @@ export function pushContent(m: { kind: string; parsed: Parsed }, room: string, c
     if (full) body = `Full take profit ✅${pt}`;
     else if (u.type === "tp_hit") body = idx ? `TP${idx} ✅${pt}` : pips !== null ? `✅${pt}` : "Take profit ✅";
     else if (u.type === "breakeven") body = it ? "Stop a pareggio" : "Stop to breakeven";
+    else if (u.type === "be_hit") body = it ? "Chiuso a pareggio" : "Closed at breakeven";
     else if (u.type === "close") body = `${it ? "Chiuso" : "Closed"}${pt}${pips !== null && pips > 0 ? " ✅" : ""}`;
     else if (u.type === "stop_hit") body = "Stop loss";
     else if (pips !== null) body = `${pt.trim()} ✅`;

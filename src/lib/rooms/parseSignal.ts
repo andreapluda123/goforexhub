@@ -12,7 +12,7 @@ export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop" | "unspecified";
 export type Kind = "signal" | "lead" | "update" | "comment";
 
-export type UpdateType = "tp_hit" | "final_target" | "breakeven" | "close" | "stop_hit" | "progress";
+export type UpdateType = "tp_hit" | "final_target" | "breakeven" | "be_hit" | "close" | "stop_hit" | "progress";
 export interface UpdateInfo {
   type: UpdateType;
   tpIndexes: number[]; // quali TP risultano presi (1, 2, 3...)
@@ -81,12 +81,15 @@ function parseUpdate(text: string): UpdateInfo | null {
   const pipsM = text.match(new RegExp(String.raw`([+-]?\d+(?:[.,]\d+)?)\s*pips?\b`, "i"));
   const stopHit = /\b(stopped\s*out|stop\s*loss\s*hit|sl\s*hit|hit\s*sl|stop\s*hit|stoppato)\b/.test(low);
   const finalTarget = /\bfinal\s*target\b|\ball\s*targets?\b/.test(low);
-  const breakeven = /break[\s-]*even|\bsl\s*be\b|\bset\s*be\b|\bsl\s*to\s*be\b|pareggio/.test(low);
+  // "BE hit" / "breakeven hit": il prezzo e' tornato allo stop a pareggio, il trade e' chiuso a zero. NON e' lo spostamento dello stop.
+  const beHit = /\bbe\s*(?:is\s*)?(?:hit|reached|taken|triggered|stopped)\b|\b(?:hit|reached)\s*be\b|break[\s-]*even\s*(?:is\s*)?(?:hit|reached|triggered)|\b(?:hit|reached)\s*break[\s-]*even/.test(low);
+  // Spostare lo stop a pareggio: "set BE", "BE", "SL BE", "take partial SL BE", "take some and BE", "move to BE", "breakeven"
+  const breakeven = !beHit && (/break[\s-]*even|\bsl\s*be\b|\bset\s*be\b|\b(?:sl|stop|move|moving)\s*to\s*be\b|\b(?:and|&)\s*be\b|pareggio/.test(low) || /^[\s\W]*be[\s\W]*$/.test(low));
   const closeWord = /\bclose\b[^\n]{0,30}\b(trade|partial|manually|position|now)\b|\bclosed\b|\bchiud\w+/.test(low);
   const hasTp = tpIndexes.length > 0 && hitWord;
-  if (!(stopHit || finalTarget || breakeven || closeWord || hasTp || prices.length || (pipsM && text.length < 60))) return null;
+  if (!(stopHit || finalTarget || breakeven || beHit || closeWord || hasTp || prices.length || (pipsM && text.length < 60))) return null;
   const info: UpdateInfo = {
-    type: closeWord ? "close" : stopHit ? "stop_hit" : breakeven ? "breakeven" : finalTarget ? "final_target" : hasTp ? "tp_hit" : "progress",
+    type: beHit ? "be_hit" : closeWord ? "close" : stopHit ? "stop_hit" : breakeven ? "breakeven" : finalTarget ? "final_target" : hasTp ? "tp_hit" : "progress",
     tpIndexes: hasTp || closeWord ? tpIndexes : [],
     prices,
     pips: pipsM ? toNum(pipsM[1]) : null,
