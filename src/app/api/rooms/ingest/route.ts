@@ -140,9 +140,17 @@ export async function POST(req: NextRequest) {
   // Notifica push: solo per un messaggio nuovo (non per modifiche o rinvii), non di prova, recente (la scaletta di recupero del copier
   // rimanda anche messaggi vecchi: quelli non devono far suonare i telefoni) e che non sia un aggiornamento tardivo.
   const fresh = Date.now() - when.getTime() < 10 * 60 * 1000;
-  if (isNew && !isTest && fresh && room && ["lead", "signal", "update"].includes(parsed.kind) && !(parsed.update?.late)) {
-    after(() => notifyRoom({ messageId, room, kind: parsed.kind, text, parsed }));
+  const wanted = ["lead", "signal", "update"].includes(parsed.kind);
+  const reason = !room ? "nessuna sala" : !wanted ? "non e' un avviso, segnale o aggiornamento" : parsed.update?.late ? "aggiornamento tardivo" : !isNew ? "messaggio gia' ricevuto" : isTest ? "messaggio di prova" : !fresh ? "messaggio vecchio (oltre 10 minuti)" : null;
+  const payload = room && wanted ? { messageId, room, kind: parsed.kind, text, parsed } : null;
+  if (payload && !reason) {
+    after(() => notifyRoom(payload));
     out.push = "scheduled";
+  } else if (payload && isTest && req.nextUrl.searchParams.get("push") === "1") {
+    // prova del collegamento push con la chiave delle sale: il messaggio di prova resta nascosto, la notifica parte davvero e l'esito torna qui
+    out.push = await notifyRoom(payload);
+  } else {
+    out.push = `non inviata: ${reason ?? "nessuna sala"}`;
   }
   return NextResponse.json(out);
 }

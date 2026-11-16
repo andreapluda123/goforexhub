@@ -39,19 +39,29 @@ type SignalRow = {
   id: number; room: RoomId; symbol: string | null; side: "buy" | "sell"; order_type: string; entry_low: number | null; entry_high: number | null;
   stop_loss: number | null; take_profits: number[]; declared_rr: string | null; status: string; tp_reached: number; opened_at: string; lead_message_id: number | null;
 };
-type UpdateRow = { signal_id: number | null; update_type: string; tp_indexes: number[]; created_at: string; late: boolean; message_id: number };
+type PipsEntry = { price?: number; pips: number | null };
+type UpdateRow = { signal_id: number | null; update_type: string; tp_indexes: number[]; pips: number | null; prices: PipsEntry[] | null; created_at: string; late: boolean; message_id: number };
 
-function updateText(u: UpdateRow): { text: Bi; kind: "tp" | "breakeven" | "target" | "stop" } {
-  const idx = u.tp_indexes?.length ? Math.max(...u.tp_indexes) : 0;
-  switch (u.update_type) {
-    case "tp_hit": return { text: { it: idx ? `TP ${idx} preso` : "Take profit preso", en: idx ? `TP ${idx} hit` : "Take profit hit" }, kind: "tp" };
-    case "final_target": return { text: { it: "Tutti i target presi", en: "All targets hit" }, kind: "target" };
-    case "breakeven": return { text: { it: "Stop a pareggio", en: "Stop moved to breakeven" }, kind: "breakeven" };
-    case "close": return { text: { it: "Operazione chiusa", en: "Trade closed" }, kind: "tp" };
-    case "stop_hit": return { text: { it: "Stop colpito", en: "Stopped out" }, kind: "stop" };
-    default: return { text: { it: "Aggiornamento", en: "Update" }, kind: "tp" };
+const pipsText = (v: number) => `+${Number.isInteger(v) ? v : Number(v.toFixed(1))} pips`;
+
+// Testo sobrio di un aggiornamento: SOLO i pips dichiarati e, all'ultimo take profit, "Full take profit". Mai commenti dei trader.
+// Se un aggiornamento non porta nessuna informazione utile ritorna null e non viene mostrato.
+export function updateLabel(u: { type: string; tpIndexes: number[]; pips: number | null; prices: PipsEntry[] | null }, tpCount: number | null, loc: Locale): string | null {
+  const nums = [u.pips, ...(u.prices ?? []).map((p) => p.pips)].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+  const pips = nums.length ? Math.max(...nums) : null; // se il messaggio elenca piu' livelli vale il piu' lontano raggiunto
+  const idx = u.tpIndexes?.length ? Math.max(...u.tpIndexes) : 0;
+  const full = u.type === "final_target" || (tpCount !== null && tpCount > 0 && idx >= tpCount);
+  if (full) return pips !== null ? `Full take profit · ${pipsText(pips)}` : "Full take profit";
+  switch (u.type) {
+    case "tp_hit": return idx ? `TP ${idx}${pips !== null ? ` · ${pipsText(pips)}` : ""}` : pips !== null ? pipsText(pips) : "Take profit";
+    case "breakeven": return loc === "it" ? "Stop a pareggio" : "Stop to breakeven";
+    case "close": return pips !== null ? `${loc === "it" ? "Chiuso" : "Closed"} · ${pipsText(pips)}` : loc === "it" ? "Chiuso" : "Closed";
+    case "stop_hit": return "Stop loss";
+    default: return pips !== null ? pipsText(pips) : null;
   }
 }
+
+const updateKind = (type: string): "tp" | "breakeven" | "target" | "stop" => (type === "final_target" ? "target" : type === "breakeven" ? "breakeven" : type === "stop_hit" ? "stop" : "tp");
 
 // Ultimi segnali veri di una sala, nel formato della scheda (SignalCard).
 export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { closedOnly?: boolean; olderThanHours?: number } = {}): Promise<DemoSignal[]> {
@@ -69,7 +79,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
   const rows = data as SignalRow[];
   const ups = await db
     .from("room_updates")
-    .select("signal_id, update_type, tp_indexes, created_at, late, message_id")
+    .select("signal_id, update_type, tp_indexes, pips, prices, created_at, late, message_id")
     .in("signal_id", rows.map((r) => r.id)).eq("is_test", false).order("created_at", { ascending: true });
   const byId = new Map<number, UpdateRow[]>();
   for (const u of (ups.data ?? []) as UpdateRow[]) {
@@ -86,25 +96,32 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
       orderType: { it: `${dir.it} ${ordWord.it}`.replace("Buy A mercato", "Buy a mercato").replace("Sell A mercato", "Sell a mercato"), en: `${dir.en} ${ordWord.en}`.replace("Buy At market", "Buy at market").replace("Sell At market", "Sell at market") },
       entry: entry || "—", stop: n(r.stop_loss) || "—", tps: (r.take_profits ?? []).map(n), status, tpReached: r.tp_reached ?? 0,
       rr: r.declared_rr ?? "—", when: whenLabel(r.opened_at), lead: r.lead_message_id !== null,
-      updates: (byId.get(r.id) ?? []).filter((u) => !u.late).map((u) => ({ ...updateText(u), when: whenLabel(u.created_at) })),
+      updates: (byId.get(r.id) ?? []).filter((u) => !u.late).flatMap((u) => {
+        const it = updateLabel({ type: u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "it");
+        if (!it) return [];
+        const en = updateLabel({ type: u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "en") ?? it;
+        return [{ text: { it, en }, kind: updateKind(u.update_type), when: whenLabel(u.created_at) }];
+      }),
     } satisfies DemoSignal;
   });
 }
 
 export type InboxItem = { id: number; kind: "lead" | "signal" | "update"; room: RoomId; title: string; at: string };
 
-type Parsed = { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null } | null;
+type Parsed = { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null; update?: { type: string; tpIndexes?: number[]; pips?: number | null; prices?: PipsEntry[] } | null } | null;
 type MsgRow = { id: number; kind: string; room: RoomId | null; text: string; posted_at: string; parsed: Parsed };
 
-// Titolo breve di un messaggio (per la casella notifiche e per le notifiche push).
+// Titolo breve di un messaggio (per la casella notifiche e per le notifiche push). Costruito SOLO dai dati letti (strumento, direzione,
+// livelli, pips): il testo libero dei trader non viene mai mostrato. Ritorna "" se non c'e' nulla di utile da dire.
 export function messageTitle(m: { kind: string; text: string; parsed: Parsed }, locale: Locale): string {
-  const first = m.text.split("\n").map((s) => s.trim()).find(Boolean) ?? "";
-  if (m.kind === "signal" && m.parsed?.symbol && m.parsed.side) {
-    const p = m.parsed;
+  const p = m.parsed;
+  if (m.kind === "signal" && p?.symbol && p.side) {
     const entry = p.entryLow !== null && p.entryLow !== undefined ? (p.entryHigh && p.entryHigh !== p.entryLow ? `${n(p.entryLow)}–${n(p.entryHigh)}` : n(p.entryLow)) : "";
     return `${p.symbol} ${String(p.side).toUpperCase()}${entry ? ` · ${locale === "it" ? "entrata" : "entry"} ${entry}` : ""}${p.stopLoss ? ` · stop ${n(p.stopLoss)}` : ""}`;
   }
-  return first.length > 110 ? `${first.slice(0, 107)}…` : first;
+  if (m.kind === "lead" && p?.side) return `${p.symbol ? `${p.symbol} ` : ""}${String(p.side).toUpperCase()} NOW`;
+  if (m.kind === "update" && p?.update) return updateLabel({ type: p.update.type, tpIndexes: p.update.tpIndexes ?? [], pips: p.update.pips ?? null, prices: p.update.prices ?? null }, null, locale) ?? "";
+  return "";
 }
 
 // Ultimi avvisi, segnali e aggiornamenti delle sale indicate (per la casella notifiche e per il controllo "c'e' qualcosa di nuovo").
@@ -115,7 +132,7 @@ export async function getInbox(rooms: RoomId[], opts: { limit?: number; afterId?
   if (opts.afterId) q = q.gt("id", opts.afterId);
   const { data, error } = await q.order("id", { ascending: false }).limit(opts.limit ?? 20);
   if (error || !data) return [];
-  return (data as MsgRow[]).filter((m) => m.room).map((m) => ({ id: m.id, kind: m.kind as InboxItem["kind"], room: m.room as RoomId, title: messageTitle(m, opts.locale ?? "it"), at: m.posted_at }));
+  return (data as MsgRow[]).filter((m) => m.room).map((m) => ({ id: m.id, kind: m.kind as InboxItem["kind"], room: m.room as RoomId, title: messageTitle(m, opts.locale ?? "it"), at: m.posted_at })).filter((i) => i.title !== "");
 }
 
 export type AdminOverview = {

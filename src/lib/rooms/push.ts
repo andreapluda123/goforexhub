@@ -52,12 +52,14 @@ async function deliver(subs: Sub[], payloadFor: (s: Sub) => PushPayload): Promis
 }
 
 // Manda la notifica di un nuovo messaggio della sala a chi ha diritto: il fondatore e chi ha un accesso attivo al livello giusto.
-export async function notifyRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"] }) {
+export async function notifyRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"] }): Promise<{ eligible: number; sent: number; removed: number; reason?: string }> {
+  const none = (reason: string) => ({ eligible: 0, sent: 0, removed: 0, reason });
   const db = createAdminClient();
-  if (!db || !configure()) return;
+  if (!db || !configure()) return none("push non configurato");
+  if (!messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, "it")) return none("niente di utile da notificare");
   const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").limit(5000);
   const subs = (data ?? []) as Sub[];
-  if (!subs.length) return;
+  if (!subs.length) return none("nessun dispositivo iscritto");
   const need = ROOM_LEVEL[m.room];
   const ids = [...new Set(subs.filter((s) => !s.is_founder).map((s) => s.user_id))];
   const ok = new Set<string>();
@@ -71,6 +73,7 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
     return { title: `${short(m.room)} · ${KIND[m.kind]?.[loc] ?? KIND.update[loc]}`, body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc), url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}`, urgent: m.kind !== "update" };
   });
   console.log(`push: messaggio ${m.messageId} (${m.room}/${m.kind}): ${res.sent} inviate su ${eligible.length}, ${res.removed} iscrizioni tolte`);
+  return { eligible: eligible.length, sent: res.sent, removed: res.removed };
 }
 
 // Notifica di prova alle sole iscrizioni di un utente.
