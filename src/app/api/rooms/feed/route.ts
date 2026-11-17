@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getViewer, roomsOf } from "@/lib/rooms/viewer";
 import { getInbox } from "@/lib/rooms/feed";
-import { ROOM_NAMES } from "@/lib/rooms/config";
+import { ROOM_NAMES, ROOM_IDS } from "@/lib/rooms/config";
 import { isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
   const after = Number(req.nextUrl.searchParams.get("after") ?? 0);
   const rawLocale = req.nextUrl.searchParams.get("locale") ?? "";
   const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
-  const items = await getInbox(roomsOf(viewer.level), { limit: 15, afterId: Number.isFinite(after) && after > 0 ? after : undefined, locale });
+  // ?room=levels: solo i messaggi di quella sala (se l'utente ne ha diritto)
+  const wanted = req.nextUrl.searchParams.get("room");
+  const allowed = roomsOf(viewer.level);
+  const rooms = wanted && (ROOM_IDS as string[]).includes(wanted) ? allowed.filter((r) => r === wanted) : allowed;
+  const items = await getInbox(rooms, { limit: 15, afterId: Number.isFinite(after) && after > 0 ? after : undefined, locale });
   return NextResponse.json({ items: items.map((i) => ({ ...i, roomName: ROOM_NAMES[i.room] })) }, { headers });
 }

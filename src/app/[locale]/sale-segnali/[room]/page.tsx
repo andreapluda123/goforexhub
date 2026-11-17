@@ -102,7 +102,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
 
           <aside className="space-y-4">
             {unlocked ? (
-              <NotifyBox locale={locale} href={path("profilo", locale)} />
+              <NotifyBox locale={locale} href={path("sale-segnali", locale, `/${id}`)} room={id} />
             ) : (
               <div className="card p-5">
                 <p className="mb-3 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent-2" /> {t("Notifiche", "Notifications")}</p>

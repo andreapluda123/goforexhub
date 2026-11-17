@@ -15,7 +15,7 @@ const KIND: Record<string, { it: string; en: string; cls: string }> = {
 
 // Casella notifiche. Con la notifica push (consigliata) gli avvisi arrivano sul dispositivo anche a sito chiuso; dove il push non c'e',
 // il sito controlla ogni 20 secondi e notifica finche' resta aperto. La lista qui sotto si aggiorna comunque da sola.
-export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href: string }) {
+export default function NotifyBox({ locale, href, room }: { locale: "it" | "en"; href: string; room?: string }) {
   const it = locale === "it";
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   const [canPush, setCanPush] = useState(false);
@@ -40,7 +40,7 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
   const poll = useCallback(async (first: boolean) => {
     try {
       // sempre l'elenco completo degli ultimi messaggi: se il trader ne cancella uno, sparisce anche da qui
-      const r = await fetch(`/api/rooms/feed?locale=${locale}`, { cache: "no-store" });
+      const r = await fetch(`/api/rooms/feed?locale=${locale}${room ? `&room=${room}` : ""}`, { cache: "no-store" });
       if (!r.ok) return;
       const { items: got } = (await r.json()) as { items: Item[] };
       setItems(got);
@@ -56,7 +56,7 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
         try { localStorage.setItem(LS_LAST, String(lastId.current)); } catch {}
       }
     } catch { /* rete assente: riprova al prossimo giro */ }
-  }, [locale, it, showLocal]);
+  }, [locale, it, room, showLocal]);
 
   const save = useCallback((sub: PushSubscription) => saveSubscription(sub, locale), [locale]);
 
