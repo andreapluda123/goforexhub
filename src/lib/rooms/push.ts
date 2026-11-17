@@ -20,7 +20,7 @@ function configure(): boolean {
 }
 
 type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; locale: string; is_founder: boolean };
-export type PushPayload = { title: string; body: string; url: string; tag: string; urgent?: boolean };
+export type PushPayload = { title: string; body: string; url: string; tag: string; urgent?: boolean; remove?: boolean };
 
 const short = (room: RoomId) => ROOM_NAMES[room].replace("ANDREA PLUDA ", "");
 
@@ -70,6 +70,29 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
   });
   console.log(`push: messaggio ${m.messageId} (${m.room}/${m.kind}): ${res.sent} inviate su ${eligible.length}, ${res.removed} iscrizioni tolte`);
   return { eligible: eligible.length, sent: res.sent, removed: res.removed };
+}
+
+
+// Ritira la notifica di un messaggio che il trader ha cancellato: stessa audience di quando e' partita, stesso tag. Il service worker
+// chiude la notifica gia' mostrata (se ancora sullo schermo) e ne mostra una breve che sparisce da sola.
+export async function recallRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"] }): Promise<{ sent: number }> {
+  const db = createAdminClient();
+  if (!db || !configure()) return { sent: 0 };
+  const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").limit(5000);
+  const subs = (data ?? []) as Sub[];
+  const need = ROOM_LEVEL[m.room];
+  const ids = [...new Set(subs.filter((s) => !s.is_founder).map((s) => s.user_id))];
+  const ok = new Set<string>();
+  if (ids.length) {
+    const { data: acc } = await db.from("room_access").select("user_id").in("user_id", ids).in("status", ["approved", "warning"]).gte("level", need);
+    for (const r of (acc ?? []) as { user_id: string }[]) ok.add(r.user_id);
+  }
+  const eligible = subs.filter((s) => s.is_founder || ok.has(s.user_id));
+  const res = await deliver(eligible, (s) => {
+    const loc: Locale = s.locale === "en" ? "en" : "it";
+    return { title: `${short(m.room)} · ${loc === "it" ? "Messaggio rimosso" : "Message removed"}`, body: loc === "it" ? "Il trader ha cancellato il messaggio: ignoralo." : "The trader deleted this message: ignore it.", url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}`, remove: true };
+  });
+  return { sent: res.sent };
 }
 
 // Notifica di prova alle sole iscrizioni di un utente.

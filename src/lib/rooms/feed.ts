@@ -56,13 +56,14 @@ export function updateLabel(u: { type: string; tpIndexes: number[]; pips: number
     case "tp_hit": return idx ? `TP ${idx}${pips !== null ? ` · ${pipsText(pips)}` : ""}` : pips !== null ? pipsText(pips) : "Take profit";
     case "breakeven": return loc === "it" ? "Stop a pareggio" : "Stop to breakeven";
     case "be_hit": return loc === "it" ? "Chiuso a pareggio" : "Closed at breakeven";
+    case "cancel": return loc === "it" ? "Ordine annullato" : "Order cancelled";
     case "close": return pips !== null ? `${loc === "it" ? "Chiuso" : "Closed"} · ${pipsText(pips)}` : loc === "it" ? "Chiuso" : "Closed";
     case "stop_hit": return "Stop loss";
     default: return pips !== null ? pipsText(pips) : null;
   }
 }
 
-const updateKind = (type: string): "tp" | "breakeven" | "target" | "stop" => (type === "final_target" ? "target" : type === "breakeven" || type === "be_hit" ? "breakeven" : type === "stop_hit" ? "stop" : "tp");
+const updateKind = (type: string): "tp" | "breakeven" | "target" | "stop" => (type === "final_target" ? "target" : type === "breakeven" || type === "be_hit" ? "breakeven" : type === "stop_hit" || type === "cancel" ? "stop" : "tp");
 
 // Ultimi segnali veri di una sala, nel formato della scheda (SignalCard).
 export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { closedOnly?: boolean; olderThanHours?: number } = {}): Promise<DemoSignal[]> {
@@ -89,7 +90,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
   }
   return rows.map((r) => {
     const entry = r.entry_low !== null && r.entry_high !== null && r.entry_high !== r.entry_low ? `${n(r.entry_low)} – ${n(r.entry_high)}` : n(r.entry_low ?? r.entry_high);
-    const status: DemoStatus = (["open", "tp", "breakeven", "closed", "target", "stopped"] as const).includes(r.status as DemoStatus) ? (r.status as DemoStatus) : "open";
+    const status: DemoStatus = (["open", "tp", "breakeven", "closed", "target", "stopped", "cancelled"] as const).includes(r.status as DemoStatus) ? (r.status as DemoStatus) : "open";
     const ordWord = ORDER[r.order_type] ?? ORDER.unspecified;
     const dir = r.side === "buy" ? { it: "Buy", en: "Buy" } : { it: "Sell", en: "Sell" };
     return {
@@ -153,6 +154,7 @@ export function pushContent(m: { kind: string; parsed: Parsed }, room: string, c
     else if (u.type === "tp_hit") body = idx ? `TP${idx} ✅${pt}` : pips !== null ? `✅${pt}` : "Take profit ✅";
     else if (u.type === "breakeven") body = it ? "Stop a pareggio" : "Stop to breakeven";
     else if (u.type === "be_hit") body = it ? "Chiuso a pareggio" : "Closed at breakeven";
+    else if (u.type === "cancel") body = it ? "Ordine annullato" : "Order cancelled";
     else if (u.type === "close") body = `${it ? "Chiuso" : "Closed"}${pt}${pips !== null && pips > 0 ? " ✅" : ""}`;
     else if (u.type === "stop_hit") body = "Stop loss";
     else if (pips !== null) body = `${pt.trim()} ✅`;
@@ -180,12 +182,13 @@ export type AdminOverview = {
   messagesTotal: number;
   openSignals: number;
   lastByRoom: Record<RoomId, string | null>;
+  vpsLastSeen: string | null; // ultimo battito del copier sul VPS (null = mai o tabella mancante)
   recent: { id: number; at: string; source: string; kind: string; room: RoomId | null; text: string; test: boolean }[];
 };
 
 // Quadro per il pannello del fondatore: cosa sta arrivando dal VPS, sala per sala.
 export async function getAdminOverview(): Promise<AdminOverview> {
-  const empty: AdminOverview = { configured: false, users: null, messagesToday: 0, messagesTotal: 0, openSignals: 0, lastByRoom: { forex: null, smc: null, levels: null }, recent: [] };
+  const empty: AdminOverview = { configured: false, users: null, messagesToday: 0, messagesTotal: 0, openSignals: 0, lastByRoom: { forex: null, smc: null, levels: null }, vpsLastSeen: null, recent: [] };
   const db = createAdminClient();
   if (!db) return empty;
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -197,6 +200,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     db.from("room_messages").select("id, posted_at, source_title, kind, room, text, is_test").order("id", { ascending: false }).limit(30),
     ...ROOM_IDS.map((r) => db.from("room_messages").select("posted_at").eq("room", r).eq("is_test", false).order("posted_at", { ascending: false }).limit(1).maybeSingle()),
   ]);
+  const hb = await db.from("vps_heartbeat").select("at").eq("id", 1).maybeSingle();
   const lastByRoom = { forex: null, smc: null, levels: null } as Record<RoomId, string | null>;
   ROOM_IDS.forEach((r, i) => { lastByRoom[r] = (lasts[i].data as { posted_at: string } | null)?.posted_at ?? null; });
   return {
@@ -206,6 +210,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     messagesTotal: total.count ?? 0,
     openSignals: open.count ?? 0,
     lastByRoom,
+    vpsLastSeen: (hb.data as { at: string } | null)?.at ?? null,
     recent: ((recent.data ?? []) as { id: number; posted_at: string; source_title: string; kind: string; room: RoomId | null; text: string; is_test: boolean }[]).map((m) => ({
       id: m.id, at: m.posted_at, source: m.source_title, kind: m.kind, room: m.room, text: m.text.length > 140 ? `${m.text.slice(0, 137)}…` : m.text, test: m.is_test,
     })),

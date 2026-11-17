@@ -5,6 +5,10 @@ Cosa fa
   Il sito lo legge, lo smista nella sala giusta (Forex, XAU Smart Money, XAU Levels) e lo trasforma in notifica.
   Il copier NON cambia come lavora: l'invio al sito e' in una coda a parte, dopo la copia. Se il sito e' lento o spento il copier non aspetta e non si ferma.
 
+Novita' (17 novembre): oltre ai messaggi inoltra (1) i messaggi che il trader CANCELLA nel canale sorgente: il sito li toglie e ritira
+  la notifica gia' arrivata; (2) un battito ogni 4 minuti: nel pannello admin del sito la riga "Collegamento col VPS" dice se e' attivo.
+  Nella finestra SIGNAL compare "[sito] battito inviato al sito" all'avvio.
+
 Prima di installare
   1. Le tabelle del sito devono essere create (file supabase/rooms.sql eseguito in Supabase).
   2. Tieni a portata di mano la chiave ROOMS_INGEST_API_KEY che ti ho dato nella chat.

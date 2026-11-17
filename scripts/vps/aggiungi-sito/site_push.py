@@ -5,7 +5,11 @@ Regole di sicurezza (il copier alimenta anche l'EA che apre operazioni: questo m
   - l'invio avviene in una coda a parte, DOPO la copia: se il sito e' lento o spento il copier non aspetta;
   - se mancano SITE_INGEST_KEY o l'URL non fa nulla;
   - verso Telegram fa solo UNA lettura leggera per messaggio copiato (rilegge il testo gia' ripulito), con una pausa tra l'una e l'altra; non scrive nulla.
-Variabili in .env (lette al momento dell'uso, non all'avvio):  SITE_INGEST_KEY, SITE_INGEST_URL (facoltativa).
+Oltre ai messaggi copiati inoltra al sito due cose in piu', sempre senza scrivere nulla su Telegram:
+  - un messaggio CANCELLATO dal trader nel canale sorgente (il sito lo toglie e ritira la notifica gia' arrivata);
+  - un battito ("sono vivo") ogni 4 minuti, cosi' il pannello del sito mostra se il collegamento e' attivo.
+Variabili in .env (lette al momento dell'uso, non all'avvio):  SITE_INGEST_KEY, SITE_INGEST_URL (facoltativa), SITE_SOURCES (facoltativa,
+nomi dei canali da seguire per le cancellazioni, separati da virgola; di serie: dan elite,dan golden,easy long term).
 Prova di collegamento:  python site_push.py --selftest
 """
 import asyncio
@@ -72,7 +76,26 @@ async def _source_title(source_chat_id):
     return title
 
 
+def _sources():
+    raw = os.getenv("SITE_SOURCES", "") or "dan elite,dan golden,easy long term"
+    return [x.strip().lower() for x in raw.split(",") if x.strip()]
+
+
+async def _handle_delete(chat_id, message_id):
+    title = await _source_title(chat_id)
+    if not any(k in title.lower() for k in _sources()):
+        return  # non e' uno dei canali sorgente: ignorato
+    payload = {"source": title, "sourceMessageId": int(message_id), "deleted": True}
+    loop = asyncio.get_running_loop()
+    code, body = await loop.run_in_executor(None, _post, payload)
+    if code == 200 and '"found":true' in body.replace(" ", ""):
+        _log(f"messaggio {message_id} cancellato dal trader: tolto anche dal sito")
+
+
 async def _handle(item):
+    if len(item) == 3 and item[0] == "del":
+        await _handle_delete(item[1], item[2])
+        return
     source_chat_id, source_message_id, dest_chat_id, dest_message_id = item
     msg = await _client.get_messages(dest_chat_id, ids=dest_message_id)  # il messaggio gia' ripulito, come e' nel canale VIP
     if msg is None:
@@ -102,12 +125,41 @@ async def _run():
         await asyncio.sleep(0.6)  # pausa tra un invio e l'altro: mai raffiche di richieste a Telegram
 
 
+async def _heartbeat():
+    """Ogni 4 minuti dice al sito 'il copier e' vivo' (solo se la chiave c'e')."""
+    loop = asyncio.get_running_loop()
+    first = True
+    while True:
+        if os.getenv("SITE_INGEST_KEY"):
+            code, body = await loop.run_in_executor(None, _post, {"heartbeat": True})
+            if first or code != 200:
+                _log("battito inviato al sito" if code == 200 else f"battito non inviato ({code}: {body})")
+            first = first and code != 200
+        await asyncio.sleep(240)
+
+
 def set_client(client):
     """Da chiamare una volta in main(), dopo client.start()."""
     global _client, _queue, _worker
     _client = client
     _queue = asyncio.Queue(maxsize=500)
     _worker = asyncio.get_event_loop().create_task(_run())
+    try:
+        from telethon import events
+
+        async def _on_deleted(event):
+            try:
+                if event.chat_id is None or _queue is None:
+                    return
+                for mid in event.deleted_ids or []:
+                    _queue.put_nowait(("del", event.chat_id, mid))
+            except Exception as exc:  # mai disturbare il copier
+                _log(f"cancellazione ignorata: {type(exc).__name__}: {exc}")
+
+        _client.add_event_handler(_on_deleted, events.MessageDeleted())
+    except Exception as exc:
+        _log(f"ascolto cancellazioni non attivo: {type(exc).__name__}: {exc}")
+    asyncio.get_event_loop().create_task(_heartbeat())
     _log("collegamento al sito attivo" if os.getenv("SITE_INGEST_KEY") else "SITE_INGEST_KEY mancante: collegamento al sito spento")
 
 

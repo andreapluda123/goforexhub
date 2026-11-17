@@ -42,7 +42,7 @@ export const ROOM_META: Record<RoomId, { slug: RoomId; tagline: Bi; description:
 };
 
 // Forma di un segnale mostrato in una scheda (i dati arrivano dal database: nessun esempio inventato).
-export type DemoStatus = "open" | "tp" | "breakeven" | "closed" | "target" | "stopped";
+export type DemoStatus = "open" | "tp" | "breakeven" | "closed" | "target" | "stopped" | "cancelled";
 export type DemoSignal = {
   id: number;
   room: RoomId;
@@ -67,6 +67,7 @@ export const STATUS_LABEL: Record<DemoStatus, Bi> = {
   target: { it: "Chiuso · target", en: "Closed · targets hit" },
   closed: { it: "Chiuso", en: "Closed" },
   stopped: { it: "Chiuso · stop", en: "Closed · stopped out" },
+  cancelled: { it: "Annullato", en: "Cancelled" },
 };
 
 // Percorso dell'accademia (anteprima del design). `level` = livello di accesso richiesto.

@@ -11,12 +11,15 @@ import { getRoomSignals } from "@/lib/rooms/feed";
 import NotifyBox from "@/components/rooms/NotifyBox";
 import { ROOM_META } from "@/data/rooms";
 import SignalCard from "@/components/rooms/SignalCard";
+import LiveRefresh from "@/components/rooms/LiveRefresh";
 import ChartScene from "@/components/cinema/ChartScene";
 import { ROOM_LOOK } from "@/components/cinema/RoomPoster";
 
 export function generateStaticParams() {
   return ROOM_IDS.map((room) => ({ room }));
 }
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; room: string }> }): Promise<Metadata> {
   const { locale: raw, room } = await params;
@@ -42,6 +45,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
 
   return (
     <div className="lux-bg grain relative overflow-hidden">
+      {unlocked && <LiveRefresh seconds={10} />}
       <ChartScene seed={ROOM_IDS.indexOf(id) * 7 + 5} levels={false} className="!bottom-auto h-[34rem] opacity-50" />
       <div className="spotlight left-1/2 top-0 h-[30rem] w-[56rem] -translate-x-1/2" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, color-mix(in srgb, ${ROOM_LOOK[id].color} 38%, transparent), transparent)` }} />
     <div className="relative z-[2] mx-auto max-w-5xl px-4 py-12">

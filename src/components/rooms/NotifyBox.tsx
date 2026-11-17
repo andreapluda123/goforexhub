@@ -39,21 +39,22 @@ export default function NotifyBox({ locale, href }: { locale: "it" | "en"; href:
 
   const poll = useCallback(async (first: boolean) => {
     try {
-      const r = await fetch(`/api/rooms/feed?locale=${locale}${lastId.current ? `&after=${lastId.current}` : ""}`, { cache: "no-store" });
+      // sempre l'elenco completo degli ultimi messaggi: se il trader ne cancella uno, sparisce anche da qui
+      const r = await fetch(`/api/rooms/feed?locale=${locale}`, { cache: "no-store" });
       if (!r.ok) return;
       const { items: got } = (await r.json()) as { items: Item[] };
-      if (!got.length) return;
-      if (first) {
-        setItems(got);
-      } else {
-        setItems((cur) => [...got, ...cur].slice(0, 15));
-        setFresh((cur) => [...got.map((g) => g.id), ...cur]);
+      setItems(got);
+      const fresh = first ? [] : got.filter((g) => g.id > lastId.current);
+      if (fresh.length) {
+        setFresh((cur) => [...fresh.map((g) => g.id), ...cur]);
         if (localOn.current && typeof Notification !== "undefined" && Notification.permission === "granted") {
-          for (const g of [...got].reverse().slice(0, 3)) void showLocal(`${g.roomName.replace("ANDREA PLUDA ", "")} · ${it ? KIND[g.kind].it : KIND[g.kind].en}`, g.title, `gfh-${g.id}`); // stesso tag della push: se arrivano entrambe se ne vede una sola
+          for (const g of [...fresh].reverse().slice(0, 3)) void showLocal(`${g.roomName.replace("ANDREA PLUDA ", "")} · ${it ? KIND[g.kind].it : KIND[g.kind].en}`, g.title, `gfh-${g.id}`); // stesso tag della push: se arrivano entrambe se ne vede una sola
         }
       }
-      lastId.current = Math.max(lastId.current, ...got.map((g) => g.id));
-      try { localStorage.setItem(LS_LAST, String(lastId.current)); } catch {}
+      if (got.length) {
+        lastId.current = Math.max(lastId.current, ...got.map((g) => g.id));
+        try { localStorage.setItem(LS_LAST, String(lastId.current)); } catch {}
+      }
     } catch { /* rete assente: riprova al prossimo giro */ }
   }, [locale, it, showLocal]);
 

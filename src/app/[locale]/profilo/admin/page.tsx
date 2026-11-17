@@ -80,6 +80,19 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="card p-6">
             <h2 className="mb-4 flex items-center gap-2 font-bold"><Radio size={17} className="text-accent-2" /> Ricezione dei segnali</h2>
+            <p className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2 text-sm">
+              <span className="font-medium">Collegamento col VPS</span>
+              {(() => {
+                const mins = ov.vpsLastSeen ? Math.round((Date.now() - Date.parse(ov.vpsLastSeen)) / 60000) : null;
+                const alive = mins !== null && mins <= 10;
+                return (
+                  <span className={`flex items-center gap-1.5 text-xs font-semibold ${alive ? "text-accent" : "text-danger"}`}>
+                    <span className={`h-2 w-2 rounded-full ${alive ? "live-dot bg-accent" : "bg-danger"}`} />
+                    {mins === null ? "nessun battito ricevuto (reinstalla il collegamento)" : alive ? `attivo · ultimo contatto ${ago(ov.vpsLastSeen, "it")}` : `SPENTO · ultimo contatto ${ago(ov.vpsLastSeen, "it")}`}
+                  </span>
+                );
+              })()}
+            </p>
             <ul className="space-y-3 text-sm">
               {ROOM_IDS.map((id) => (
                 <li key={id} className="flex items-center justify-between gap-3">

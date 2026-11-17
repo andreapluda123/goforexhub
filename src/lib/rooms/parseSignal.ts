@@ -12,7 +12,7 @@ export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit" | "stop" | "unspecified";
 export type Kind = "signal" | "lead" | "update" | "comment";
 
-export type UpdateType = "tp_hit" | "final_target" | "breakeven" | "be_hit" | "close" | "stop_hit" | "progress";
+export type UpdateType = "tp_hit" | "final_target" | "breakeven" | "be_hit" | "cancel" | "close" | "stop_hit" | "progress";
 export interface UpdateInfo {
   type: UpdateType;
   tpIndexes: number[]; // quali TP risultano presi (1, 2, 3...)
@@ -83,13 +83,15 @@ function parseUpdate(text: string): UpdateInfo | null {
   const finalTarget = /\bfinal\s*target\b|\ball\s*targets?\b/.test(low);
   // "BE hit" / "breakeven hit": il prezzo e' tornato allo stop a pareggio, il trade e' chiuso a zero. NON e' lo spostamento dello stop.
   const beHit = /\bbe\s*(?:is\s*)?(?:hit|reached|taken|triggered|stopped)\b|\b(?:hit|reached)\s*be\b|break[\s-]*even\s*(?:is\s*)?(?:hit|reached|triggered)|\b(?:hit|reached)\s*break[\s-]*even/.test(low);
+  // "Cancel": l'ordine in attesa e' stato annullato (prezzo ripartito senza toccare l'entrata). Solo in messaggi brevi.
+  const cancel = /\bcancel(?:l?ed|ling)?\b|\bannull\w+/.test(low) && text.length < 100;
   // Spostare lo stop a pareggio: "set BE", "BE", "SL BE", "take partial SL BE", "take some and BE", "move to BE", "breakeven"
   const breakeven = !beHit && (/break[\s-]*even|\bsl\s*be\b|\bset\s*be\b|\b(?:sl|stop|move|moving)\s*to\s*be\b|\b(?:sl|stop(?:\s*loss)?)\s*(?:at|to|on)\s*(?:the\s*)?entry\b|\b(?:and|&)\s*be\b|pareggio/.test(low) || /^[\s\W]*be[\s\W]*$/.test(low));
   const closeWord = /\bclose\b[^\n]{0,30}\b(trade|partial|manually|position|now)\b|\bclosed\b|\bclosing\b|\bchiud\w+/.test(low);
   const hasTp = tpIndexes.length > 0 && hitWord;
-  if (!(stopHit || finalTarget || breakeven || beHit || closeWord || hasTp || prices.length || (pipsM && text.length < 60))) return null;
+  if (!(stopHit || finalTarget || breakeven || beHit || cancel || closeWord || hasTp || prices.length || (pipsM && text.length < 60))) return null;
   const info: UpdateInfo = {
-    type: beHit ? "be_hit" : closeWord ? "close" : stopHit ? "stop_hit" : breakeven ? "breakeven" : finalTarget ? "final_target" : hasTp ? "tp_hit" : "progress",
+    type: beHit ? "be_hit" : cancel ? "cancel" : closeWord ? "close" : stopHit ? "stop_hit" : breakeven ? "breakeven" : finalTarget ? "final_target" : hasTp ? "tp_hit" : "progress",
     tpIndexes: hasTp || closeWord ? tpIndexes : [],
     prices,
     pips: pipsM ? toNum(pipsM[1]) : null,

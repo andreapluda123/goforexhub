@@ -20,6 +20,7 @@ const CHIP = {
   target: { it: "Chiuso · target", en: "Closed · targets hit" },
   closed: { it: "Chiuso", en: "Closed" },
   stopped: { it: "Chiuso · stop", en: "Closed · stopped out" },
+  cancelled: { it: "Annullato", en: "Cancelled" },
 } as const;
 
 // Scheda di un segnale: direzione e strumento, stato, barra SL → entrata → take profit, livelli, ultimo movimento e "Copia i livelli".
@@ -27,7 +28,7 @@ const CHIP = {
 export default function SignalCard({ s, locale, sample = false }: { s: DemoSignal; locale: Locale; sample?: boolean }) {
   const buy = s.side === "buy";
   const edge = buy ? "#3ddc97" : "#ef4f55";
-  const closed = s.status === "target" || s.status === "stopped" || s.status === "closed";
+  const closed = s.status === "target" || s.status === "stopped" || s.status === "closed" || s.status === "cancelled";
   const last = s.updates[s.updates.length - 1];
   const lastTone = last?.kind === "stop" ? "#ff7a80" : "#3ddc97";
   const stops = [

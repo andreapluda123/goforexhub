@@ -6,6 +6,17 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : "" }; }
+  if (d.remove === true) {
+    // messaggio cancellato dal trader: chiude la notifica gia' mostrata con lo stesso tag, ne mostra una breve che sparisce da sola
+    event.waitUntil((async () => {
+      const old = await self.registration.getNotifications({ tag: d.tag });
+      old.forEach((n) => n.close());
+      await self.registration.showNotification(d.title || "GoForexHub", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", tag: d.tag, silent: true, data: { url: d.url || "/" } });
+      await new Promise((r) => setTimeout(r, 6000));
+      (await self.registration.getNotifications({ tag: d.tag })).forEach((n) => n.close());
+    })());
+    return;
+  }
   event.waitUntil(
     self.registration.showNotification(d.title || "GoForexHub", {
       body: d.body || "",

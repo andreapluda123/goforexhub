@@ -3,7 +3,7 @@ import { hasValidKey } from "@/lib/apiKeys";
 import { createAdminClient } from "@/lib/supabase/public";
 import { parseMessage, type ParsedMessage } from "@/lib/rooms/parseSignal";
 import { roomFor } from "@/lib/rooms/config";
-import { notifyRoom } from "@/lib/rooms/push";
+import { notifyRoom, recallRoom } from "@/lib/rooms/push";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -19,7 +19,7 @@ const MAX_TEXT = 4000;
 const LEAD_WINDOW_MS = 30 * 60 * 1000;
 const FALLBACK_WINDOW_MS = 48 * 3600 * 1000;
 
-type Body = { source?: unknown; destMessageId?: unknown; sourceMessageId?: unknown; replyToDestMessageId?: unknown; date?: unknown; text?: unknown; edited?: unknown; test?: unknown };
+type Body = { source?: unknown; destMessageId?: unknown; sourceMessageId?: unknown; replyToDestMessageId?: unknown; date?: unknown; text?: unknown; edited?: unknown; test?: unknown; deleted?: unknown; heartbeat?: unknown };
 
 const int = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : typeof v === "string" && /^\d{1,18}$/.test(v) ? Number(v) : null);
 
@@ -32,6 +32,7 @@ function statusAfter(p: ParsedMessage, reached: number): { status: string; tpRea
   const u = p.update!;
   const tpReached = Math.max(reached, ...u.tpIndexes, 0);
   if (u.type === "stop_hit") return { status: "stopped", tpReached };
+  if (u.type === "cancel") return { status: "cancelled", tpReached };
   if (u.type === "final_target") return { status: "target", tpReached };
   if (u.type === "close") return { status: "closed", tpReached };
   if (u.type === "breakeven") return { status: "breakeven", tpReached };
@@ -45,6 +46,36 @@ export async function POST(req: NextRequest) {
 
   const b = (await req.json().catch(() => null)) as Body | null;
   if (!b || typeof b !== "object") return NextResponse.json({ error: "corpo JSON non valido" }, { status: 400 });
+  // Battito del VPS: ogni pochi minuti il copier dice "sono vivo". Il pannello del fondatore mostra da quanto non si sente.
+  if (b.heartbeat === true) {
+    const hb = createAdminClient();
+    if (!hb) return NextResponse.json({ error: "database not configured" }, { status: 503 });
+    const r = await hb.from("vps_heartbeat").upsert({ id: 1, at: new Date().toISOString() }, { onConflict: "id" });
+    return NextResponse.json({ ok: true, heartbeat: !r.error });
+  }
+  // Messaggio rimosso dal canale sorgente dal trader: sparisce anche dal sito e la notifica gia' arrivata viene ritirata.
+  if (b.deleted === true) {
+    const del = createAdminClient();
+    if (!del) return NextResponse.json({ error: "database not configured" }, { status: 503 });
+    const dsource = typeof b.source === "string" ? b.source.trim().slice(0, 200) : "";
+    const dsrc = int(b.sourceMessageId);
+    const ddest = int(b.destMessageId);
+    let q = del.from("room_messages").select("id, room, kind, text, parsed, posted_at, is_test");
+    if (dsrc !== null && dsource) q = q.eq("source_title", dsource).eq("source_message_id", dsrc);
+    else if (ddest !== null) q = q.eq("dest_message_id", ddest);
+    else return NextResponse.json({ error: "serve source + sourceMessageId oppure destMessageId" }, { status: 400 });
+    const found = await q.limit(5);
+    const rows = (found.data ?? []) as { id: number; room: "forex" | "smc" | "levels" | null; kind: string; text: string; parsed: ParsedMessage; posted_at: string; is_test: boolean }[];
+    if (!rows.length) return NextResponse.json({ ok: true, found: false });
+    for (const r of rows) {
+      if (r.room && !r.is_test && ["lead", "signal", "update"].includes(r.kind) && Date.now() - new Date(r.posted_at).getTime() < 6 * 3600 * 1000) {
+        const payload = { messageId: r.id, room: r.room, kind: r.kind, text: r.text, parsed: r.parsed };
+        after(() => recallRoom(payload));
+      }
+    }
+    await del.from("room_messages").delete().in("id", rows.map((r) => r.id));
+    return NextResponse.json({ ok: true, found: true, removed: rows.length });
+  }
   const text = typeof b.text === "string" ? b.text.trim() : "";
   const source = typeof b.source === "string" ? b.source.trim().slice(0, 200) : "";
   const destId = int(b.destMessageId);
@@ -144,13 +175,15 @@ export async function POST(req: NextRequest) {
     let upd = await admin.from("room_updates").upsert(row, { onConflict: "message_id" });
     // se il database non conosce ancora il tipo "be_hit" (vincolo vecchio) lo salviamo come chiusura all'entrata: il sito la mostra uguale
     if (upd.error && u.type === "be_hit") upd = await admin.from("room_updates").upsert({ ...row, update_type: "close", at_entry: true }, { onConflict: "message_id" });
+    if (upd.error && u.type === "cancel") upd = await admin.from("room_updates").upsert({ ...row, update_type: "close" }, { onConflict: "message_id" }); // vincolo vecchio: salvato come chiusura
     if (upd.error) {
       console.error("rooms ingest: update save failed:", upd.error.message);
       return NextResponse.json({ error: "database error" }, { status: 503 });
     }
     if (signal && !u.late) {
       const st = statusAfter(parsed, signal.tp_reached);
-      await admin.from("room_signals").update({ status: st.status, tp_reached: st.tpReached, last_update_at: when.toISOString() }).eq("id", signal.id);
+      const done = await admin.from("room_signals").update({ status: st.status, tp_reached: st.tpReached, last_update_at: when.toISOString() }).eq("id", signal.id);
+      if (done.error && st.status === "cancelled") await admin.from("room_signals").update({ status: "closed", last_update_at: when.toISOString() }).eq("id", signal.id); // vincolo vecchio
     }
     out.signalId = signal?.id ?? null;
     out.linked = !!signal;
