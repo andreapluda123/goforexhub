@@ -3,16 +3,17 @@ import type { Metadata } from "next";
 import { ArrowRight, Bell, CheckCircle2, MessageSquareOff, Zap } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
-import { ROOM_IDS } from "@/lib/rooms/config";
+import { ROOM_IDS, type RoomId } from "@/lib/rooms/config";
 import { ACCESS_RULE as R } from "@/lib/rooms/access";
 import FormatCard from "@/components/rooms/FormatCard";
-import { getPublicProof } from "@/lib/rooms/feed";
+import { getPublicProof, getRoomSignals } from "@/lib/rooms/feed";
+import { roomStats, type RoomStats } from "@/lib/rooms/stats";
+import RoomProviderCard from "@/components/rooms/RoomProviderCard";
 import { phoneNotes } from "@/data/phoneNotes";
 import LevelLadder from "@/components/rooms/LevelLadder";
 import SignalCard from "@/components/rooms/SignalCard";
 import PageHero from "@/components/cinema/PageHero";
 import PhoneMock from "@/components/cinema/PhoneMock";
-import RoomPoster from "@/components/cinema/RoomPoster";
 import Reveal from "@/components/cinema/Reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -35,6 +36,7 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
   const locale: Locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const t = (it: string, en: string) => (locale === "it" ? it : en);
   const proof = await getPublicProof();
+  const roomStatsById = Object.fromEntries(await Promise.all(ROOM_IDS.map(async (id) => [id, roomStats(await getRoomSignals(id, 100))]))) as Record<RoomId, RoomStats>;
   const TODAY = new Intl.DateTimeFormat(locale === "it" ? "it-IT" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(new Date());
 
   const STEPS = [
@@ -77,7 +79,7 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
             </Reveal>
             <div className="mt-12 grid gap-5 md:grid-cols-3">
               {ROOM_IDS.map((id, i) => (
-                <Reveal key={id} delay={i * 110} className="h-full"><RoomPoster id={id} locale={locale} size="lg" /></Reveal>
+                <Reveal key={id} delay={i * 110} className="h-full"><RoomProviderCard id={id} stats={roomStatsById[id]} locale={locale} /></Reveal>
               ))}
             </div>
           </section>

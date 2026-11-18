@@ -57,7 +57,10 @@ export type DemoSignal = {
   rr: string;
   when: Bi;
   lead?: boolean;
-  updates: { text: Bi; when: Bi; kind: "tp" | "breakeven" | "target" | "stop" }[];
+  openedAt: string;          // ISO: serve a raggruppare per giorno e alle statistiche
+  time: string;              // "10:10" (ora di Roma)
+  pips: number | null;       // risultato dichiarato dai trader finora (ultimo aggiornamento con pips); non verificato
+  updates: { text: Bi; label: Bi; pips: number | null; when: Bi; kind: "tp" | "breakeven" | "target" | "stop" }[];
 };
 
 export const STATUS_LABEL: Record<DemoStatus, Bi> = {

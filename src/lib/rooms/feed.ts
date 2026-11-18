@@ -36,7 +36,7 @@ const ORDER: Record<string, Bi> = {
 };
 
 type SignalRow = {
-  id: number; room: RoomId; symbol: string | null; side: "buy" | "sell"; order_type: string; entry_low: number | null; entry_high: number | null;
+  message_id: number; id: number; room: RoomId; symbol: string | null; side: "buy" | "sell"; order_type: string; entry_low: number | null; entry_high: number | null;
   stop_loss: number | null; take_profits: number[]; declared_rr: string | null; status: string; tp_reached: number; opened_at: string; lead_message_id: number | null;
 };
 type PipsEntry = { price?: number; pips: number | null };
@@ -71,7 +71,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
   if (!db) return [];
   let q = db
     .from("room_signals")
-    .select("id, room, symbol, side, order_type, entry_low, entry_high, stop_loss, take_profits, declared_rr, status, tp_reached, opened_at, lead_message_id")
+    .select("id, message_id, room, symbol, side, order_type, entry_low, entry_high, stop_loss, take_profits, declared_rr, status, tp_reached, opened_at, lead_message_id")
     .eq("is_test", false);
   if (room) q = q.eq("room", room);
   if (opts.closedOnly) q = q.in("status", ["target", "stopped", "closed"]);
@@ -83,6 +83,16 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
     .from("room_updates")
     .select("signal_id, update_type, tp_indexes, pips, prices, created_at, late, message_id, at_entry")
     .in("signal_id", rows.map((r) => r.id)).eq("is_test", false).order("created_at", { ascending: true });
+  // Un aggiornamento e' "legato davvero" al segnale solo se e' una risposta al suo messaggio: gli altri (generici, senza risposta) sono
+  // attaccati al segnale piu' recente per approssimazione, quindi i loro pips non entrano nei risultati ne' nelle statistiche.
+  const sigMsgIds = rows.map((r) => r.message_id);
+  const updMsgIds = ((ups.data ?? []) as UpdateRow[]).map((u) => u.message_id);
+  const [sigMsgs, updMsgs] = await Promise.all([
+    db.from("room_messages").select("id, dest_message_id").in("id", sigMsgIds),
+    updMsgIds.length ? db.from("room_messages").select("id, reply_to_dest_id").in("id", updMsgIds) : Promise.resolve({ data: [] as { id: number; reply_to_dest_id: number | null }[] }),
+  ]);
+  const destOfSignalMsg = new Map(((sigMsgs.data ?? []) as { id: number; dest_message_id: number }[]).map((m) => [m.id, m.dest_message_id]));
+  const replyOfUpdateMsg = new Map(((updMsgs.data ?? []) as { id: number; reply_to_dest_id: number | null }[]).map((m) => [m.id, m.reply_to_dest_id]));
   const byId = new Map<number, UpdateRow[]>();
   for (const u of (ups.data ?? []) as UpdateRow[]) {
     if (u.signal_id === null) continue;
@@ -93,17 +103,30 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
     const status: DemoStatus = (["open", "tp", "breakeven", "closed", "target", "stopped", "cancelled"] as const).includes(r.status as DemoStatus) ? (r.status as DemoStatus) : "open";
     const ordWord = ORDER[r.order_type] ?? ORDER.unspecified;
     const dir = r.side === "buy" ? { it: "Buy", en: "Buy" } : { it: "Sell", en: "Sell" };
+    const tpN = (r.take_profits ?? []).length;
+    const ups2 = (byId.get(r.id) ?? []).filter((u) => !u.late).flatMap((u) => {
+      const type = u.update_type === "close" && u.at_entry ? "be_hit" : u.update_type;
+      const base = { type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices };
+      const it = updateLabel(base, tpN, "it");
+      if (!it) return [];
+      const en = updateLabel(base, tpN, "en") ?? it;
+      const nums = [u.pips, ...(u.prices ?? []).map((p) => p.pips)].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+      const linked = replyOfUpdateMsg.get(u.message_id) !== null && replyOfUpdateMsg.get(u.message_id) === destOfSignalMsg.get(r.message_id);
+      const pips = linked && nums.length ? Math.max(...nums) : null;
+      const bare = { ...base, pips: null, prices: null };
+      const labIt = updateLabel(bare, tpN, "it") ?? (type === "progress" ? "In corso" : it);
+      const labEn = updateLabel(bare, tpN, "en") ?? (type === "progress" ? "Running" : en);
+      return [{ text: { it, en }, label: { it: labIt, en: labEn }, pips, kind: updateKind(type), when: whenLabel(u.created_at) }];
+    });
+    const lastPips = [...ups2].reverse().find((x) => x.pips !== null)?.pips ?? null;
     return {
       id: r.id, room: r.room, symbol: r.symbol ?? "—", side: r.side,
       orderType: { it: `${dir.it} ${ordWord.it}`.trim().replace("Buy A mercato", "Buy a mercato").replace("Sell A mercato", "Sell a mercato"), en: `${dir.en} ${ordWord.en}`.trim().replace("Buy At market", "Buy at market").replace("Sell At market", "Sell at market") },
       entry: entry || "—", stop: n(r.stop_loss) || "—", tps: (r.take_profits ?? []).map(n), status, tpReached: r.tp_reached ?? 0,
       rr: r.declared_rr ?? "—", when: whenLabel(r.opened_at), lead: r.lead_message_id !== null,
-      updates: (byId.get(r.id) ?? []).filter((u) => !u.late).flatMap((u) => {
-        const it = updateLabel({ type: u.update_type === "close" && u.at_entry ? "be_hit" : u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "it");
-        if (!it) return [];
-        const en = updateLabel({ type: u.update_type === "close" && u.at_entry ? "be_hit" : u.update_type, tpIndexes: u.tp_indexes ?? [], pips: u.pips, prices: u.prices }, (r.take_profits ?? []).length, "en") ?? it;
-        return [{ text: { it, en }, kind: updateKind(u.update_type), when: whenLabel(u.created_at) }];
-      }),
+      openedAt: r.opened_at, time: hhmm(new Date(r.opened_at)),
+      pips: lastPips,
+      updates: ups2,
     } satisfies DemoSignal;
   });
 }

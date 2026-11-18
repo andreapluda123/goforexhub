@@ -10,7 +10,9 @@ import { getViewer } from "@/lib/rooms/viewer";
 import { getRoomSignals } from "@/lib/rooms/feed";
 import NotifyBox from "@/components/rooms/NotifyBox";
 import { ROOM_META } from "@/data/rooms";
-import SignalCard from "@/components/rooms/SignalCard";
+import SignalFeed from "@/components/rooms/SignalFeed";
+import RoomStatsCard from "@/components/rooms/RoomStatsCard";
+import { roomStats } from "@/lib/rooms/stats";
 import LiveRefresh from "@/components/rooms/LiveRefresh";
 import ChartScene from "@/components/cinema/ChartScene";
 import { ROOM_LOOK } from "@/components/cinema/RoomPoster";
@@ -41,17 +43,27 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const viewer = await getViewer();
   const unlocked = m.active && (preview || canEnter(viewer.level, id));
   // Solo trade veri, dal database. Chi non ha l'accesso non vede nessun segnale.
-  const signals = unlocked && !preview ? await getRoomSignals(id) : [];
+  const signals = unlocked && !preview ? await getRoomSignals(id, 100) : [];
+  const stats = roomStats(signals);
 
   return (
     <div className="lux-bg grain relative overflow-hidden">
       {unlocked && <LiveRefresh seconds={10} />}
       <ChartScene seed={ROOM_IDS.indexOf(id) * 7 + 5} levels={false} className="!bottom-auto h-[34rem] opacity-50" />
       <div className="spotlight left-1/2 top-0 h-[30rem] w-[56rem] -translate-x-1/2" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, color-mix(in srgb, ${ROOM_LOOK[id].color} 38%, transparent), transparent)` }} />
-    <div className="relative z-[2] mx-auto max-w-5xl px-4 py-12">
+    <div className="relative z-[2] mx-auto max-w-6xl px-4 py-12">
       <Link href={path("sale-segnali", locale)} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
         <ArrowLeft size={15} /> {t("Tutte le sale", "All rooms")}
       </Link>
+
+      <nav aria-label={t("Cambia sala", "Switch room")} className="sticky top-16 z-20 mb-6 flex w-fit max-w-full gap-1.5 overflow-x-auto rounded-full border border-border bg-surface/90 p-1.5 shadow-lg backdrop-blur">
+        {ROOM_IDS.map((r) => (
+          <Link key={r} href={path("sale-segnali", locale, `/${r}`)} aria-current={r === id ? "page" : undefined} className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold transition ${r === id ? "bg-foreground text-background" : "text-muted hover:text-foreground"}`}>
+            <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] ${r === id ? "bg-gold/90 text-black" : "bg-surface-2"}`}>{ROOM_LOOK[r].mark}</span>
+            {r === id ? ROOM_NAMES[r].replace("ANDREA PLUDA ", "") : ROOM_NAMES[r].replace("ANDREA PLUDA ", "").replace("XAU ", "")}
+          </Link>
+        ))}
+      </nav>
 
       <header className="mb-10">
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -59,6 +71,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted">
             {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} className="text-gold" />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Locked")}
           </span>
+          {unlocked && <span className="flex items-center gap-1.5 text-xs text-muted"><span className="live-dot h-2 w-2 rounded-full bg-accent" /> {t("Live · si aggiorna ogni 10 secondi", "Live · refreshes every 10 seconds")}</span>}
         </div>
         <h1 className="display-lg">{ROOM_NAMES[id].replace("ANDREA PLUDA ", "")}</h1>
         <p className="eyebrow mt-2 text-[10px] text-gold">Andrea Pluda</p>
@@ -73,12 +86,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
       ) : (
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">{t("Ultimi segnali", "Latest signals")}</h2>
-              {unlocked && signals.length > 0 && <span className="text-xs text-muted">{t("Trade reali, perdite comprese", "Real trades, losses included")}</span>}
-            </div>
-
-            {unlocked && signals.map((s) => <SignalCard key={s.id} s={s} locale={locale} />)}
+            {unlocked && signals.length > 0 && <SignalFeed signals={signals} locale={locale} />}
 
             {unlocked && signals.length === 0 && (
               <div className="card p-8 text-center">
@@ -101,6 +109,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           </div>
 
           <aside className="space-y-4">
+            {unlocked && <RoomStatsCard stats={stats} locale={locale} />}
             {unlocked ? (
               <NotifyBox locale={locale} href={path("sale-segnali", locale, `/${id}`)} room={id} />
             ) : (
