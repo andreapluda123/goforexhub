@@ -12,6 +12,8 @@ import NotifyBox from "@/components/rooms/NotifyBox";
 import { ROOM_META } from "@/data/rooms";
 import SignalFeed from "@/components/rooms/SignalFeed";
 import LiveRefresh from "@/components/rooms/LiveRefresh";
+import RoomBell from "@/components/rooms/RoomBell";
+import { getRoomPrefs } from "@/lib/rooms/prefs";
 import ChartScene from "@/components/cinema/ChartScene";
 import { ROOM_LOOK } from "@/components/cinema/RoomPoster";
 
@@ -40,6 +42,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const preview = stato === "sbloccato" && process.env.NODE_ENV !== "production";
   const viewer = await getViewer();
   const unlocked = m.active && (preview || canEnter(viewer.level, id));
+  const prefs = unlocked ? await getRoomPrefs(viewer.userId) : null;
   // Solo trade veri, dal database. Chi non ha l'accesso non vede nessun segnale.
   const signals = unlocked && !preview ? await getRoomSignals(id, 100) : [];
 
@@ -68,6 +71,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted">
             {unlocked ? <Unlock size={12} className="text-accent" /> : <Lock size={12} className="text-gold" />} {unlocked ? t("Accesso attivo", "Access active") : t("Sala bloccata", "Locked")}
           </span>
+          {unlocked && prefs && <RoomBell room={id} initial={prefs[id]} label={t("Notifiche di questa sala", "Notifications for this room")} />}
           {unlocked && <span className="flex items-center gap-1.5 text-xs text-muted"><span className="live-dot h-2 w-2 rounded-full bg-accent" /> {t("Live · si aggiorna ogni 10 secondi", "Live · refreshes every 10 seconds")}</span>}
         </div>
         <h1 className="display-lg">{ROOM_NAMES[id].replace("ANDREA PLUDA ", "")}</h1>
@@ -82,7 +86,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
+          <div className="min-w-0 space-y-4 lg:col-span-2">
             {unlocked && signals.length > 0 && <SignalFeed signals={signals} locale={locale} />}
 
             {unlocked && signals.length === 0 && (
@@ -105,9 +109,9 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
             )}
           </div>
 
-          <aside className="space-y-4">
+          <aside className="min-w-0 space-y-4">
             {unlocked ? (
-              <NotifyBox locale={locale} href={path("sale-segnali", locale, `/${id}`)} room={id} />
+              <NotifyBox locale={locale} href={path("sale-segnali", locale, `/${id}`)} room={id} allHref={`${path("profilo", locale)}/notifiche`} />
             ) : (
               <div className="card p-5">
                 <p className="mb-3 flex items-center gap-2 font-semibold"><Bell size={16} className="text-accent-2" /> {t("Notifiche", "Notifications")}</p>

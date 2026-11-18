@@ -52,7 +52,7 @@ export default function SignalCard({ s, locale, sample = false, timeOnly = false
   const bigTone = s.pips !== null && s.pips < 0 ? "#ff7a80" : "#3ddc97";
 
   return (
-    <article className="overflow-hidden rounded-[28px] bg-[#17130f] text-[#f3efe6] shadow-lg" style={{ borderLeft: `6px solid ${edge}`, opacity: closed ? 0.95 : 1 }}>
+    <article className="min-w-0 max-w-full overflow-hidden rounded-[28px] bg-[#17130f] text-[#f3efe6] shadow-lg" style={{ borderLeft: `6px solid ${edge}`, opacity: closed ? 0.95 : 1 }}>
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-sm font-extrabold uppercase tracking-wide text-[#17130f]" style={{ background: edge }}>
@@ -85,21 +85,22 @@ export default function SignalCard({ s, locale, sample = false, timeOnly = false
           </div>
         </div>
 
-        <dl className="mt-3 grid grid-cols-2 gap-2 font-mono sm:[grid-template-columns:var(--cols)]" style={{ "--cols": `repeat(${2 + s.tps.length}, minmax(0, 1fr))` } as React.CSSProperties}>
-          <div className="rounded-xl bg-white/[0.06] px-3 py-2.5">
+        <dl className="mt-3 grid grid-cols-6 gap-2 font-mono sm:[grid-template-columns:var(--cols)]" style={{ "--cols": `repeat(${2 + s.tps.length}, minmax(0, 1fr))` } as React.CSSProperties}>
+          <div className="col-span-3 min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5 sm:col-span-1">
             <dt className="text-[10px] font-bold uppercase tracking-widest text-[#a79f8f]">{t(locale, "Entrata", "Entry")}</dt>
-            <dd className="mt-0.5 text-xl font-extrabold">{num(s.entry, locale)}</dd>
+            <dd className="mt-0.5 break-words text-xl font-extrabold leading-tight">{num(s.entry, locale)}</dd>
           </div>
-          <div className="rounded-xl bg-white/[0.06] px-3 py-2.5">
+          <div className="col-span-3 min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5 sm:col-span-1">
             <dt className="text-[10px] font-bold uppercase tracking-widest text-[#a79f8f]">Stop</dt>
-            <dd className="mt-0.5 text-xl font-extrabold text-[#ff7a80]">{num(s.stop, locale)}</dd>
+            <dd className="mt-0.5 break-words text-xl font-extrabold leading-tight text-[#ff7a80]">{num(s.stop, locale)}</dd>
           </div>
           {s.tps.map((tp, i) => {
             const hit = i < s.tpReached;
+            const span = s.tps.length === 1 ? "col-span-6" : s.tps.length === 2 || s.tps.length === 4 ? "col-span-3" : "col-span-2";
             return (
-              <div key={`${tp}-${i}`} className={`rounded-xl px-3 py-2.5 ${hit ? "bg-[#3ddc97]/15 ring-1 ring-[#3ddc97]/50" : "bg-white/[0.06]"}`}>
+              <div key={`${tp}-${i}`} className={`${span} min-w-0 rounded-xl px-3 py-2.5 sm:col-span-1 ${hit ? "bg-[#3ddc97]/15 ring-1 ring-[#3ddc97]/50" : "bg-white/[0.06]"}`}>
                 <dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#a79f8f]">TP{i + 1} {hit && <CheckCircle2 size={12} className="text-[#3ddc97]" />}</dt>
-                <dd className={`mt-0.5 text-xl font-extrabold ${hit ? "text-[#3ddc97]" : ""}`}>{num(tp, locale)}</dd>
+                <dd className={`mt-0.5 break-words text-xl font-extrabold leading-tight ${hit ? "text-[#3ddc97]" : ""}`}>{num(tp, locale)}</dd>
               </div>
             );
           })}

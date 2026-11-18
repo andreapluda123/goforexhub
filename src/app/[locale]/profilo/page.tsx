@@ -200,7 +200,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
               <h2 className="flex items-center gap-2 font-bold"><Bell size={17} className="text-accent-2" /> {t("Notifiche", "Notifications")}</h2>
               <span className="eyebrow text-muted">{t("ultimi 14 giorni", "last 14 days")}</span>
             </div>
-            {level >= 1 && <div className="mb-4"><NotifyBox locale={locale} href={path("profilo", locale)} /></div>}
+            {level >= 1 && <div className="mb-4"><NotifyBox locale={locale} href={path("profilo", locale)} allHref={`${path("profilo", locale)}/notifiche`} /></div>}
             {inbox.length > 0 ? (
               <ul className="space-y-2.5">
                 {inbox.map((n) => (
@@ -209,8 +209,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${kindStyle[n.kind]}`}>{kindLabel[n.kind]}</span>
                       <span className="text-[11px] text-muted">{new Date(n.at).toLocaleString(locale === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" })}</span>
                     </div>
+                    <p className="text-[11px] text-muted">{n.heading}</p>
                     <p className="font-semibold leading-snug">{n.title}</p>
-                    <p className="mt-0.5 text-[11px] text-muted">{ROOM_NAMES[n.room]}</p>
                   </li>
                 ))}
               </ul>

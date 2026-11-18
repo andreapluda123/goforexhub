@@ -10,6 +10,8 @@ import AIAssistant from "@/components/AIAssistant";
 import LiveVisitors from "@/components/LiveVisitors";
 import CookieBanner from "@/components/CookieBanner";
 import PushKeepAlive from "@/components/rooms/PushKeepAlive";
+import MobileTabBar from "@/components/MobileTabBar";
+import { path } from "@/i18n/routes";
 import { LOCALES, Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/getDictionary";
 import { notFound } from "next/navigation";
@@ -134,10 +136,20 @@ export default async function LocaleLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <Header locale={locale} dict={dict} />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 pb-20 md:pb-0">{children}</main>
         <Footer locale={locale} dict={dict} />
         <AIAssistant locale={locale} dict={dict} />
         <LiveVisitors label={locale === "it" ? "online ora" : "online now"} />
+        <MobileTabBar
+          liveLabel={locale === "it" ? "Segnali in diretta" : "Live signals"}
+          items={[
+            { key: "home", href: `/${locale}`, label: "Home" },
+            { key: "academy", href: path("accademia", locale), label: locale === "it" ? "Accademia" : "Academy" },
+            { key: "signals", href: path("sale-segnali", locale), label: locale === "it" ? "Segnali" : "Signals" },
+            { key: "notifications", href: `${path("profilo", locale)}/notifiche`, label: locale === "it" ? "Notifiche" : "Alerts" },
+            { key: "dashboard", href: path("profilo", locale), label: locale === "it" ? "Cruscotto" : "Dashboard" },
+          ]}
+        />
         <PushKeepAlive locale={locale} />
         <CookieBanner locale={locale} />
       </body>

@@ -127,3 +127,8 @@ delete from public.room_signals where symbol is not null and symbol <> 'XAUUSD' 
 update public.room_messages set room = null where room in ('smc', 'levels') and parsed->>'symbol' is not null and parsed->>'symbol' <> 'XAUUSD';
 update public.room_messages m set room = null where m.room is not null and m.kind = 'update'
   and exists (select 1 from public.room_messages t where t.dest_message_id = m.reply_to_dest_id and t.room is null);
+
+-- ============================================================
+-- Notifiche per sala (2026-11-18): l'utente sceglie quali sale lo notificano. null = tutte quelle a cui ha diritto.
+-- ============================================================
+alter table public.push_subscriptions add column if not exists rooms text[];

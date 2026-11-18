@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellRing, Check } from "lucide-react";
 import { VAPID, keyBytes, saveSubscription } from "@/lib/rooms/pushClient";
 
-type Item = { id: number; kind: "lead" | "signal" | "update"; room: string; roomName: string; title: string; at: string };
+type Item = { id: number; kind: "lead" | "signal" | "update"; room: string; roomName: string; title: string; heading: string; at: string };
 const LS_LAST = "gfh-rooms-last-id";
 const LS_ON = "gfh-rooms-notify";
 const KIND: Record<string, { it: string; en: string; cls: string }> = {
@@ -15,7 +15,7 @@ const KIND: Record<string, { it: string; en: string; cls: string }> = {
 
 // Casella notifiche. Con la notifica push (consigliata) gli avvisi arrivano sul dispositivo anche a sito chiuso; dove il push non c'e',
 // il sito controlla ogni 20 secondi e notifica finche' resta aperto. La lista qui sotto si aggiorna comunque da sola.
-export default function NotifyBox({ locale, href, room }: { locale: "it" | "en"; href: string; room?: string }) {
+export default function NotifyBox({ locale, href, room, allHref, hideList = false }: { locale: "it" | "en"; href: string; room?: string; allHref: string; hideList?: boolean }) {
   const it = locale === "it";
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   const [canPush, setCanPush] = useState(false);
@@ -48,7 +48,7 @@ export default function NotifyBox({ locale, href, room }: { locale: "it" | "en";
       if (fresh.length) {
         setFresh((cur) => [...fresh.map((g) => g.id), ...cur]);
         if (localOn.current && typeof Notification !== "undefined" && Notification.permission === "granted") {
-          for (const g of [...fresh].reverse().slice(0, 3)) void showLocal(`${g.roomName.replace("ANDREA PLUDA ", "")} · ${it ? KIND[g.kind].it : KIND[g.kind].en}`, g.title, `gfh-${g.id}`); // stesso tag della push: se arrivano entrambe se ne vede una sola
+          for (const g of [...fresh].reverse().slice(0, 3)) void showLocal(g.heading, g.title, `gfh-${g.id}`); // stesso tag della push: se arrivano entrambe se ne vede una sola
         }
       }
       if (got.length) {
@@ -56,7 +56,7 @@ export default function NotifyBox({ locale, href, room }: { locale: "it" | "en";
         try { localStorage.setItem(LS_LAST, String(lastId.current)); } catch {}
       }
     } catch { /* rete assente: riprova al prossimo giro */ }
-  }, [locale, it, room, showLocal]);
+  }, [locale, room, showLocal]);
 
   const save = useCallback((sub: PushSubscription) => saveSubscription(sub, locale), [locale]);
 
@@ -149,6 +149,8 @@ export default function NotifyBox({ locale, href, room }: { locale: "it" | "en";
       )}
       {active && <button onClick={test} className="mt-3 text-xs text-accent-2 underline">{it ? "Mandami una notifica di prova" : "Send me a test notification"}</button>}
       {msg && <p className="mt-2 text-xs text-muted" role="status">{msg}</p>}
+      {!hideList && (
+        <>
       <ul className="mt-4 space-y-2">
         {items.length === 0 && <li className="text-xs text-muted">{it ? "Nessun avviso ancora. Quando arriva qualcosa dalle sale compare qui." : "Nothing yet. When something comes in from the rooms, it shows up here."}</li>}
         {items.slice(0, 6).map((n) => (
@@ -157,10 +159,14 @@ export default function NotifyBox({ locale, href, room }: { locale: "it" | "en";
               <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${KIND[n.kind].cls}`}>{it ? KIND[n.kind].it : KIND[n.kind].en}</span>
               <span className="text-[10px] text-muted">{new Date(n.at).toLocaleTimeString(it ? "it-IT" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" })}</span>
             </div>
+            <p className="text-[10px] text-muted">{n.heading}</p>
             <p className="font-semibold leading-snug">{n.title}</p>
           </li>
         ))}
       </ul>
+      <a href={allHref} className="mt-3 inline-block text-xs font-semibold text-accent-2 hover:underline">{it ? "Tutte le notifiche →" : "All notifications →"}</a>
+        </>
+      )}
     </div>
   );
 }

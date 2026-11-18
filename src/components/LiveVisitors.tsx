@@ -44,7 +44,7 @@ export default function LiveVisitors({ label }: { label: string }) {
 
   if (!count) return null;
   return (
-    <div className="no-print fixed bottom-4 left-4 z-30 flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur" aria-live="polite">
+    <div className="no-print fixed bottom-24 left-3 z-30 md:bottom-4 md:left-4 flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur" aria-live="polite">
       <span className="relative flex h-2 w-2">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />

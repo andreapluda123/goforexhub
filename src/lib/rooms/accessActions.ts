@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/public";
 import { getFounderEmail } from "@/lib/rooms/founder";
 import { LEVELS } from "@/lib/rooms/access";
+import { ROOM_NAMES } from "@/lib/rooms/config";
+import { notifyFounders, notifyUser } from "@/lib/rooms/push";
+import { path } from "@/i18n/routes";
 
 export type ActionResult = { ok?: string; error?: string };
 
@@ -35,6 +38,8 @@ export async function requestAccess(_prev: ActionResult, formData: FormData): Pr
     return { error: it ? "Non sono riuscito a salvare la richiesta, riprova." : "Couldn't save the request, please try again." };
   }
   revalidatePath("/", "layout");
+  // avvisa il fondatore sul telefono: c'e' una richiesta da approvare
+  try { await notifyFounders((loc) => ({ title: loc === "it" ? "Nuova richiesta di accesso" : "New access request", body: loc === "it" ? `Conto •••• ${account.slice(-4)} da verificare` : `Account •••• ${account.slice(-4)} to check`, url: `${path("profilo", loc)}/admin` }), "gfh-request"); } catch { /* la notifica e' un extra */ }
   return { ok: it ? "Richiesta inviata. Controlliamo il conto e ti apriamo l'accesso, di solito entro 24 ore." : "Request sent. We'll check the account and open your access, usually within 24 hours." };
 }
 
@@ -67,4 +72,9 @@ export async function reviewAccess(formData: FormData): Promise<void> {
   if (action === "reject" || action === "remove") patch.level = 0;
   await db.from("room_access").update(patch).eq("user_id", userId);
   revalidatePath("/", "layout");
+  // l'utente riceve la notifica dell'approvazione, come sul servizio di riferimento
+  if (action === "approve") {
+    const rooms = LEVELS[level as 1 | 2 | 3].rooms.map((r) => ROOM_NAMES[r].replace("ANDREA PLUDA ", ""));
+    try { await notifyUser(userId, (loc) => ({ title: loc === "it" ? "Accesso approvato ✅" : "Access approved ✅", body: loc === "it" ? `Hai sbloccato: ${rooms.join(", ")}.` : `You've unlocked: ${rooms.join(", ")}.`, url: path("sale-segnali", loc) }), "gfh-approved"); } catch { /* la notifica e' un extra */ }
+  }
 }

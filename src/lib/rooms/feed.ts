@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/public";
 import type { Locale } from "@/i18n/config";
 import type { DemoSignal, DemoStatus } from "@/data/rooms";
-import { ROOM_IDS, type RoomId } from "@/lib/rooms/config";
+import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
 
 // Lettura dei dati veri delle sale (tabelle room_*). Solo lato server, con la chiave di servizio.
 // I messaggi di prova (is_test) non escono mai da qui, tranne nel pannello del fondatore dove sono segnati.
@@ -131,7 +131,7 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
   });
 }
 
-export type InboxItem = { id: number; kind: "lead" | "signal" | "update"; room: RoomId; title: string; at: string };
+export type InboxItem = { id: number; kind: "lead" | "signal" | "update"; room: RoomId; title: string; heading: string; at: string };
 
 type Parsed = { symbol?: string | null; side?: string | null; entryLow?: number | null; entryHigh?: number | null; stopLoss?: number | null; orderType?: string; takeProfits?: number[]; update?: { type: string; tpIndexes?: number[]; pips?: number | null; prices?: PipsEntry[] } | null } | null;
 type MsgRow = { id: number; kind: string; room: RoomId | null; text: string; posted_at: string; parsed: Parsed };
@@ -180,22 +180,48 @@ export function pushContent(m: { kind: string; parsed: Parsed }, room: string, c
     else if (u.type === "cancel") body = it ? "Ordine annullato" : "Order cancelled";
     else if (u.type === "close") body = `${it ? "Chiuso" : "Closed"}${pt}${pips !== null && pips > 0 ? " ✅" : ""}`;
     else if (u.type === "stop_hit") body = "Stop loss";
-    else if (pips !== null) body = `${pt.trim()} ✅`;
+    else if (pips !== null) body = `${it ? "In corso" : "Running"} ${pt.trim()} 🚀`;
     if (!body) return null;
     return { title: ctx?.symbol && ctx.side ? `${room} · ${dir(ctx.symbol, ctx.side)}` : `${room} · ${it ? "Aggiornamento" : "Update"}`, body };
   }
   return null;
 }
 
-// Ultimi avvisi, segnali e aggiornamenti delle sale indicate (per la casella notifiche e per il controllo "c'e' qualcosa di nuovo").
-export async function getInbox(rooms: RoomId[], opts: { limit?: number; afterId?: number; locale?: Locale } = {}): Promise<InboxItem[]> {
+// Registro delle notifiche di una persona: avvisi, segnali e aggiornamenti delle sue sale degli ultimi giorni, nello stesso formato del push
+// ("XAU LEVELS · 🔴 XAUUSD SELL" / "TP2 ✅ +100 pips"), anche quelli persi o scartati sul telefono. I messaggi cancellati dal trader non ci sono piu'.
+export async function getInbox(rooms: RoomId[], opts: { limit?: number; afterId?: number; days?: number; locale?: Locale } = {}): Promise<InboxItem[]> {
   const db = createAdminClient();
   if (!db || !rooms.length) return [];
-  let q = db.from("room_messages").select("id, kind, room, text, posted_at, parsed").eq("is_test", false).in("room", rooms).in("kind", ["lead", "signal", "update"]);
+  const loc = opts.locale ?? "it";
+  const since = new Date(Date.now() - (opts.days ?? 14) * 86400000).toISOString();
+  let q = db.from("room_messages").select("id, kind, room, text, posted_at, parsed").eq("is_test", false).in("room", rooms).in("kind", ["lead", "signal", "update"]).gte("posted_at", since);
   if (opts.afterId) q = q.gt("id", opts.afterId);
   const { data, error } = await q.order("id", { ascending: false }).limit(opts.limit ?? 20);
   if (error || !data) return [];
-  return (data as MsgRow[]).filter((m) => m.room).map((m) => ({ id: m.id, kind: m.kind as InboxItem["kind"], room: m.room as RoomId, title: messageTitle(m, opts.locale ?? "it"), at: m.posted_at })).filter((i) => i.title !== "");
+  const msgs = (data as MsgRow[]).filter((m) => m.room);
+  // per gli aggiornamenti serve sapere di quale segnale parlano (strumento e direzione)
+  const updIds = msgs.filter((m) => m.kind === "update").map((m) => m.id);
+  const ctxByMsg = new Map<number, { ctx: PushCtx; late: boolean }>();
+  if (updIds.length) {
+    const ups = ((await db.from("room_updates").select("message_id, signal_id, late").in("message_id", updIds)).data ?? []) as { message_id: number; signal_id: number | null; late: boolean }[];
+    const sigIds = [...new Set(ups.map((u) => u.signal_id).filter((x): x is number => x !== null))];
+    const sigs = sigIds.length ? ((await db.from("room_signals").select("id, symbol, side, take_profits").in("id", sigIds)).data ?? []) as { id: number; symbol: string | null; side: string | null; take_profits: number[] | null }[] : [];
+    const sigById = new Map(sigs.map((x) => [x.id, x]));
+    for (const u of ups) {
+      const sg = u.signal_id !== null ? sigById.get(u.signal_id) : undefined;
+      ctxByMsg.set(u.message_id, { late: u.late, ctx: sg ? { symbol: sg.symbol, side: sg.side, tpCount: sg.take_profits?.length ?? null } : null });
+    }
+  }
+  const out: InboxItem[] = [];
+  for (const m of msgs) {
+    const c = m.kind === "update" ? ctxByMsg.get(m.id) : undefined;
+    if (c?.late) continue;
+    const room = ROOM_NAMES[m.room as RoomId].replace("ANDREA PLUDA ", "");
+    const content = pushContent({ kind: m.kind, parsed: m.parsed }, room, c?.ctx ?? null, loc);
+    if (!content) continue;
+    out.push({ id: m.id, kind: m.kind as InboxItem["kind"], room: m.room as RoomId, title: content.body, heading: content.title, at: m.posted_at });
+  }
+  return out;
 }
 
 export type AdminOverview = {

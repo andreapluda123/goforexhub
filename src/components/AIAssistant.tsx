@@ -56,13 +56,13 @@ export default function AIAssistant({ locale, dict }: { locale: Locale; dict: Di
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={dict.aiAssistant.headerLabel}
-        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg transition hover:scale-105"
+        className="fixed bottom-24 right-4 z-50 md:bottom-5 md:right-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg transition hover:scale-105"
       >
         {open ? <X size={22} /> : <Bot size={24} />}
       </button>
 
       {open && (
-        <div className="fixed bottom-24 right-5 z-50 flex h-[480px] w-[350px] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xl">
+        <div className="fixed bottom-40 right-3 z-50 flex h-[480px] w-[calc(100vw-1.5rem)] max-w-[350px] md:bottom-24 md:right-5 md:w-[350px] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xl">
           <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-4 py-3">
             <Bot size={18} className="text-accent-2" />
             <p className="font-semibold text-sm">{dict.aiAssistant.headerLabel}</p>

@@ -19,9 +19,11 @@ function configure(): boolean {
   return (ready = true);
 }
 
-type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; locale: string; is_founder: boolean };
+type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; locale: string; is_founder: boolean; rooms?: string[] | null };
 export type PushPayload = { title: string; body: string; url: string; tag: string; urgent?: boolean; remove?: boolean };
 
+// Chi ha scelto di non ricevere una sala (interruttore della campanella) non la riceve; null = tutte.
+const wantsRoom = (s: Sub, room: RoomId) => !Array.isArray(s.rooms) || s.rooms.includes(room);
 const short = (room: RoomId) => ROOM_NAMES[room].replace("ANDREA PLUDA ", "");
 
 async function deliver(subs: Sub[], payloadFor: (s: Sub) => PushPayload): Promise<{ sent: number; removed: number }> {
@@ -52,7 +54,7 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
   const db = createAdminClient();
   if (!db || !configure()) return none("push non configurato");
   if (!messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, "it")) return none("niente di utile da notificare");
-  const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").limit(5000);
+  const { data } = await db.from("push_subscriptions").select("*").limit(5000);
   const subs = (data ?? []) as Sub[];
   if (!subs.length) return none("nessun dispositivo iscritto");
   const need = ROOM_LEVEL[m.room];
@@ -62,7 +64,7 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
     const { data: acc } = await db.from("room_access").select("user_id").in("user_id", ids).in("status", ["approved", "warning"]).gte("level", need);
     for (const r of (acc ?? []) as { user_id: string }[]) ok.add(r.user_id);
   }
-  const eligible = subs.filter((s) => s.is_founder || ok.has(s.user_id));
+  const eligible = subs.filter((s) => (s.is_founder || ok.has(s.user_id)) && wantsRoom(s, m.room));
   const res = await deliver(eligible, (s) => {
     const loc: Locale = s.locale === "en" ? "en" : "it";
     const c = pushContent({ kind: m.kind, parsed: m.parsed }, short(m.room), m.ctx ?? null, loc) ?? { title: short(m.room), body: messageTitle({ kind: m.kind, text: m.text, parsed: m.parsed }, loc) };
@@ -78,7 +80,7 @@ export async function notifyRoom(m: { messageId: number; room: RoomId; kind: str
 export async function recallRoom(m: { messageId: number; room: RoomId; kind: string; text: string; parsed: Parameters<typeof messageTitle>[0]["parsed"] }): Promise<{ sent: number }> {
   const db = createAdminClient();
   if (!db || !configure()) return { sent: 0 };
-  const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").limit(5000);
+  const { data } = await db.from("push_subscriptions").select("*").limit(5000);
   const subs = (data ?? []) as Sub[];
   const need = ROOM_LEVEL[m.room];
   const ids = [...new Set(subs.filter((s) => !s.is_founder).map((s) => s.user_id))];
@@ -87,7 +89,7 @@ export async function recallRoom(m: { messageId: number; room: RoomId; kind: str
     const { data: acc } = await db.from("room_access").select("user_id").in("user_id", ids).in("status", ["approved", "warning"]).gte("level", need);
     for (const r of (acc ?? []) as { user_id: string }[]) ok.add(r.user_id);
   }
-  const eligible = subs.filter((s) => s.is_founder || ok.has(s.user_id));
+  const eligible = subs.filter((s) => (s.is_founder || ok.has(s.user_id)) && wantsRoom(s, m.room));
   const res = await deliver(eligible, (s) => {
     const loc: Locale = s.locale === "en" ? "en" : "it";
     return { title: `${short(m.room)} · ${loc === "it" ? "Messaggio rimosso" : "Message removed"}`, body: loc === "it" ? "Il trader ha cancellato il messaggio: ignoralo." : "The trader deleted this message: ignore it.", url: path("sale-segnali", loc, `/${m.room}`), tag: `gfh-${m.messageId}`, remove: true };
@@ -99,7 +101,7 @@ export async function recallRoom(m: { messageId: number; room: RoomId; kind: str
 export async function sendTestPush(userId: string): Promise<number> {
   const db = createAdminClient();
   if (!db || !configure()) return -1;
-  const { data } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth, locale, is_founder").eq("user_id", userId);
+  const { data } = await db.from("push_subscriptions").select("*").eq("user_id", userId);
   const subs = (data ?? []) as Sub[];
   const res = await deliver(subs, (s) => {
     const it = s.locale !== "en";
@@ -123,4 +125,22 @@ export async function pushHealth(): Promise<{ configured: boolean; signs: boolea
   const all = await db.from("push_subscriptions").select("id", { count: "exact", head: true });
   const fo = await db.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("is_founder", true);
   return { configured, signs, subscriptions: all.error ? null : all.count ?? 0, founders: fo.error ? null : fo.count ?? 0 };
+}
+
+// Notifica diretta a un utente (tutti i suoi dispositivi): per esempio "Accesso approvato". Non dipende dalle sale scelte.
+export async function notifyUser(userId: string, make: (loc: Locale) => { title: string; body: string; url: string }, tag: string): Promise<number> {
+  const db = createAdminClient();
+  if (!db || !configure()) return 0;
+  const { data } = await db.from("push_subscriptions").select("*").eq("user_id", userId);
+  const res = await deliver((data ?? []) as Sub[], (s) => ({ ...make(s.locale === "en" ? "en" : "it"), tag: `${tag}-${Date.now()}`, urgent: true }));
+  return res.sent;
+}
+
+// Notifica ai dispositivi del fondatore (es. nuova richiesta di accesso).
+export async function notifyFounders(make: (loc: Locale) => { title: string; body: string; url: string }, tag: string): Promise<number> {
+  const db = createAdminClient();
+  if (!db || !configure()) return 0;
+  const { data } = await db.from("push_subscriptions").select("*").eq("is_founder", true);
+  const res = await deliver((data ?? []) as Sub[], (s) => ({ ...make(s.locale === "en" ? "en" : "it"), tag: `${tag}-${Date.now()}`, urgent: true }));
+  return res.sent;
 }

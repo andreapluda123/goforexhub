@@ -53,8 +53,8 @@ export default function SignalFeed({ signals, locale }: { signals: DemoSignal[];
   }
 
   return (
-    <div>
-      <div className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label={it ? "Filtra per stato" : "Filter by status"}>
+    <div className="min-w-0">
+      <div className="-mx-1 mb-5 flex max-w-full gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label={it ? "Filtra per stato" : "Filter by status"}>
         {(Object.keys(labels) as Cat[]).map((k) => (
           <button
             key={k}
