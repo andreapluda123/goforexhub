@@ -6,6 +6,7 @@ import type { RoomId } from "@/lib/rooms/config";
 export type AccessRow = {
   broker: string; account_number: string; status: "pending" | "approved" | "warning" | "removed" | "rejected"; level: number;
   requested_at: string; reviewed_at: string | null; note: string | null; warning_since: string | null; consent_at: string | null;
+  deposit_seen: number | string | null; lots_window: number | string | null; checked_at: string | null;
 };
 
 export type Viewer = {
@@ -31,7 +32,7 @@ export async function getViewer(): Promise<Viewer> {
   if (founder) return { signedIn: true, userId: user.id, founder: true, level: 3, access: null };
   const db = createAdminClient();
   const { data: row } = db
-    ? await db.from("room_access").select("broker, account_number, status, level, requested_at, reviewed_at, note, warning_since, consent_at").eq("user_id", user.id).maybeSingle()
+    ? await db.from("room_access").select("broker, account_number, status, level, requested_at, reviewed_at, note, warning_since, consent_at, deposit_seen, lots_window, checked_at").eq("user_id", user.id).maybeSingle()
     : { data: null };
   const access = (row as AccessRow | null) ?? null;
   const live = access && (access.status === "approved" || access.status === "warning");

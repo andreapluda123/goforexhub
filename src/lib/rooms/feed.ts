@@ -183,12 +183,13 @@ export type AdminOverview = {
   openSignals: number;
   lastByRoom: Record<RoomId, string | null>;
   vpsLastSeen: string | null; // ultimo battito del copier sul VPS (null = mai o tabella mancante)
+  vpsAlive: boolean; // battito negli ultimi 10 minuti
   recent: { id: number; at: string; source: string; kind: string; room: RoomId | null; text: string; test: boolean }[];
 };
 
 // Quadro per il pannello del fondatore: cosa sta arrivando dal VPS, sala per sala.
 export async function getAdminOverview(): Promise<AdminOverview> {
-  const empty: AdminOverview = { configured: false, users: null, messagesToday: 0, messagesTotal: 0, openSignals: 0, lastByRoom: { forex: null, smc: null, levels: null }, vpsLastSeen: null, recent: [] };
+  const empty: AdminOverview = { configured: false, users: null, messagesToday: 0, messagesTotal: 0, openSignals: 0, lastByRoom: { forex: null, smc: null, levels: null }, vpsLastSeen: null, vpsAlive: false, recent: [] };
   const db = createAdminClient();
   if (!db) return empty;
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -211,6 +212,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     openSignals: open.count ?? 0,
     lastByRoom,
     vpsLastSeen: (hb.data as { at: string } | null)?.at ?? null,
+    vpsAlive: !!(hb.data as { at: string } | null)?.at && Date.now() - Date.parse((hb.data as { at: string }).at) <= 10 * 60 * 1000,
     recent: ((recent.data ?? []) as { id: number; posted_at: string; source_title: string; kind: string; room: RoomId | null; text: string; is_test: boolean }[]).map((m) => ({
       id: m.id, at: m.posted_at, source: m.source_title, kind: m.kind, room: m.room, text: m.text.length > 140 ? `${m.text.slice(0, 137)}…` : m.text, test: m.is_test,
     })),
