@@ -11,8 +11,6 @@ import { getRoomSignals } from "@/lib/rooms/feed";
 import NotifyBox from "@/components/rooms/NotifyBox";
 import { ROOM_META } from "@/data/rooms";
 import SignalFeed from "@/components/rooms/SignalFeed";
-import RoomStatsCard from "@/components/rooms/RoomStatsCard";
-import { roomStats } from "@/lib/rooms/stats";
 import LiveRefresh from "@/components/rooms/LiveRefresh";
 import ChartScene from "@/components/cinema/ChartScene";
 import { ROOM_LOOK } from "@/components/cinema/RoomPoster";
@@ -44,7 +42,6 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
   const unlocked = m.active && (preview || canEnter(viewer.level, id));
   // Solo trade veri, dal database. Chi non ha l'accesso non vede nessun segnale.
   const signals = unlocked && !preview ? await getRoomSignals(id, 100) : [];
-  const stats = roomStats(signals);
 
   return (
     <div className="lux-bg grain relative overflow-hidden">
@@ -109,7 +106,6 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
           </div>
 
           <aside className="space-y-4">
-            {unlocked && <RoomStatsCard stats={stats} locale={locale} />}
             {unlocked ? (
               <NotifyBox locale={locale} href={path("sale-segnali", locale, `/${id}`)} room={id} />
             ) : (
