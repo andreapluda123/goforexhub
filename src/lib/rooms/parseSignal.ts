@@ -23,6 +23,7 @@ export interface UpdateInfo {
   atEntry: boolean; // chiusa all'entrata (a pareggio)
   alsoBreakeven: boolean; // oltre al resto, sposta lo stop a pareggio
   late: boolean; // "se qualcuno e' ancora dentro"
+  r: number | null; // risultato in multipli del rischio ("1R", "2r"): distanza entrata-stop moltiplicata
 }
 
 export interface ParsedMessage {
@@ -71,6 +72,9 @@ function findSymbol(text: string): string | null {
 
 function parseUpdate(text: string): UpdateInfo | null {
   const low = text.toLowerCase();
+  // "1r", "2R", "1.5r": il trader dice a che punto e' il trade in multipli del rischio (distanza entrata-stop)
+  const rM = low.trim().match(/^(\d+(?:[.,]\d+)?)\s*r\b\W*$/);
+  if (rM) return { type: "progress", tpIndexes: [], prices: [], pips: null, partial: false, manual: false, atEntry: false, alsoBreakeven: false, late: false, r: toNum(rM[1]) };
   const tpIndexes = [...new Set([...low.matchAll(/\btp[\s-]*([1-9])\b/g)].map((m) => parseInt(m[1], 10)))].sort();
   const hitWord = /\b(hit|smashed|done|reached|raggiunto|preso|taken)\b/.test(low);
   const prices: UpdateInfo["prices"] = [];
@@ -100,6 +104,7 @@ function parseUpdate(text: string): UpdateInfo | null {
     atEntry: /\bat\s*entry\b|\ba\s*pareggio\b/.test(low),
     alsoBreakeven: breakeven && closeWord,
     late: /still\s*holding|ancora\s*dentro/.test(low),
+    r: null,
   };
   return info;
 }

@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/public";
 import type { Locale } from "@/i18n/config";
 import type { DemoSignal, DemoStatus } from "@/data/rooms";
 import { ROOM_IDS, ROOM_NAMES, type RoomId } from "@/lib/rooms/config";
+import { derivePips } from "@/lib/rooms/pips";
 
 // Lettura dei dati veri delle sale (tabelle room_*). Solo lato server, con la chiave di servizio.
 // I messaggi di prova (is_test) non escono mai da qui, tranne nel pannello del fondatore dove sono segnati.
@@ -112,7 +113,9 @@ export async function getRoomSignals(room: RoomId | null, limit = 12, opts: { cl
       const en = updateLabel(base, tpN, "en") ?? it;
       const nums = [u.pips, ...(u.prices ?? []).map((p) => p.pips)].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
       const linked = replyOfUpdateMsg.get(u.message_id) !== null && replyOfUpdateMsg.get(u.message_id) === destOfSignalMsg.get(r.message_id);
-      const pips = linked && nums.length ? Math.max(...nums) : null;
+      const stated = nums.length ? Math.max(...nums) : null;
+      // pips non scritti dal trader: calcolati dai prezzi del segnale (solo se l'aggiornamento risponde a questo segnale)
+      const pips = !linked ? null : stated !== null ? stated : derivePips({ symbol: r.symbol, entryLow: r.entry_low, entryHigh: r.entry_high, stopLoss: r.stop_loss, takeProfits: r.take_profits }, { type: u.update_type, tpIndexes: u.tp_indexes ?? [] });
       const bare = { ...base, pips: null, prices: null };
       const labIt = updateLabel(bare, tpN, "it") ?? (type === "progress" ? "In corso" : it);
       const labEn = updateLabel(bare, tpN, "en") ?? (type === "progress" ? "Running" : en);

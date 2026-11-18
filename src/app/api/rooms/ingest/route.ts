@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/public";
 import { parseMessage, type ParsedMessage } from "@/lib/rooms/parseSignal";
 import { roomFor } from "@/lib/rooms/config";
 import { notifyRoom, recallRoom } from "@/lib/rooms/push";
+import { derivePips } from "@/lib/rooms/pips";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -155,12 +156,13 @@ export async function POST(req: NextRequest) {
 
   if (parsed.kind === "update" && parsed.update) {
     const u = parsed.update;
-    let signal: { id: number; tp_reached: number; symbol?: string | null; side?: string | null; take_profits?: number[] | null } | null = null;
+    let signal: { id: number; tp_reached: number; symbol?: string | null; side?: string | null; take_profits?: number[] | null; entry_low?: number | null; entry_high?: number | null; stop_loss?: number | null } | null = null;
+    let viaReply = false;
     if (replyTo !== null) {
       const target = await admin.from("room_messages").select("id").eq("dest_message_id", replyTo).maybeSingle();
       if (target.data) {
-        const s = await admin.from("room_signals").select("id, tp_reached, symbol, side, take_profits").eq("message_id", target.data.id).maybeSingle();
-        if (s.data) signal = s.data;
+        const s = await admin.from("room_signals").select("id, tp_reached, symbol, side, take_profits, entry_low, entry_high, stop_loss").eq("message_id", target.data.id).maybeSingle();
+        if (s.data) { signal = s.data; viaReply = true; }
       }
     }
     if (!signal) {
@@ -170,6 +172,16 @@ export async function POST(req: NextRequest) {
       if (parsed.symbol) q = q.eq("symbol", parsed.symbol);
       const s = await q.order("opened_at", { ascending: false }).limit(1).maybeSingle();
       if (s.data) signal = { id: s.data.id as number, tp_reached: s.data.tp_reached as number, symbol: s.data.symbol as string | null, side: s.data.side as string | null, take_profits: s.data.take_profits as number[] | null };
+    }
+    // Il trader non sempre scrive i pips ("TP1 hit"): se l'aggiornamento risponde a un segnale li calcoliamo dai prezzi del segnale.
+    // (Solo per le risposte: un aggiornamento attaccato per approssimazione potrebbe riguardare un altro trade.)
+    const hasStated = u.pips !== null || u.prices.some((p) => p.pips !== null);
+    if (viaReply && signal && !hasStated) {
+      const d = derivePips({ symbol: signal.symbol ?? null, entryLow: signal.entry_low ?? null, entryHigh: signal.entry_high ?? null, stopLoss: signal.stop_loss ?? null, takeProfits: signal.take_profits ?? null }, { type: u.type, tpIndexes: u.tpIndexes, r: u.r });
+      if (d !== null) {
+        u.pips = d;
+        await admin.from("room_messages").update({ parsed }).eq("id", messageId); // il registro e le notifiche leggono i pips da qui
+      }
     }
     const row = { message_id: messageId, signal_id: signal?.id ?? null, update_type: u.type, tp_indexes: u.tpIndexes, pips: u.pips, prices: u.prices, partial: u.partial, manual: u.manual, at_entry: u.atEntry, also_breakeven: u.alsoBreakeven, late: u.late, is_test: isTest };
     let upd = await admin.from("room_updates").upsert(row, { onConflict: "message_id" });
