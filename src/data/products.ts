@@ -7,8 +7,8 @@ export const PRODUCT_SLUGS: Record<ProductKey, Record<Locale, string>> = {
   "zone-trader-xau": { it: "zone-trader-xau", en: "zone-trader-xau" },
 };
 
-// Il prodotto e' dal 2026-11-19 "Infinity SMC Liquidity Model · 3 TP" (prima: "VIDYA XAU M30 v4"); la chiave e l'indirizzo "zone-trader-xau"
-// restano gli stessi (link, acquisti gia' registrati). Chi ha comprato prima di quella data continua a ricevere VIDYA (vedi lib/products/sources.ts).
+// Il prodotto e' dal 2026-11-19 "Infinity SMC Liquidity Model · 3 TP" (prima: "VIDYA XAU M30 v4", mai venduto); la chiave e l'indirizzo
+// "zone-trader-xau" restano gli stessi (link e prodotto Stripe: 50 euro).
 // Il vecchio indicatore (Confluence Trend Signals) reindirizza qui (vedi next.config.ts).
 
 export function findProductKeyBySlug(slug: string): ProductKey | undefined {

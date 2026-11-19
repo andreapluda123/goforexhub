@@ -6,7 +6,7 @@ import { getResend, EMAIL_FROM } from "@/lib/resend";
 import { isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { findProductKeyBySlug, PRODUCTS, PRODUCT_SLUGS } from "@/data/products";
-import { PRODUCT_SOURCES, fileNameFor } from "@/lib/products/sources";
+import { PRODUCT_SOURCES, PRODUCT_FILE_NAMES } from "@/lib/products/sources";
 import { buildOrderEmail } from "@/lib/products/orderEmail";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
             to: email,
             subject,
             html,
-            attachments: [{ filename: fileNameFor(key, "current"), content: Buffer.from(PRODUCT_SOURCES[key]).toString("base64") }],
+            attachments: [{ filename: PRODUCT_FILE_NAMES[key], content: Buffer.from(PRODUCT_SOURCES[key]).toString("base64") }],
           });
         } catch {
           // l'email è un backup: se fallisce, il cliente ha comunque gia' ricevuto tutto sulla pagina di successo

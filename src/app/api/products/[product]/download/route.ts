@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findProductKeyBySlug } from "@/data/products";
-import { purchaseVersion } from "@/lib/products/verifyPurchase";
-import { sourceFor, fileNameFor } from "@/lib/products/sources";
+import { verifyPurchase } from "@/lib/products/verifyPurchase";
+import { PRODUCT_SOURCES, PRODUCT_FILE_NAMES } from "@/lib/products/sources";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +11,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prod
   const sessionId = req.nextUrl.searchParams.get("session_id") ?? "";
   if (!key) return NextResponse.json({ error: "Prodotto sconosciuto" }, { status: 404 });
 
-  const version = await purchaseVersion(sessionId, key);
-  if (!version) return NextResponse.json({ error: "Acquisto non verificato" }, { status: 403 });
+  const ok = await verifyPurchase(sessionId, key);
+  if (!ok) return NextResponse.json({ error: "Acquisto non verificato" }, { status: 403 });
 
-  return new NextResponse(sourceFor(key, version), {
+  return new NextResponse(PRODUCT_SOURCES[key], {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${fileNameFor(key, version)}"`,
+      "Content-Disposition": `attachment; filename="${PRODUCT_FILE_NAMES[key]}"`,
       "Cache-Control": "no-store",
     },
   });
