@@ -68,14 +68,17 @@ function ModeBars({ tps, slLabel }: { tps: number[]; slLabel: string }) {
 }
 
 const SAMPLE_JSON = `{
+  "event": "new",
   "symbol": "XAUUSD",
-  "tf": "30",
-  "strategy": "VIDYA-XAU",
-  "mode": "1TP",
-  "side": "BUY",
-  "entry": 4120.00,
-  "sl": 4110.80,
-  "tp1": 4147.60
+  "tf": "15",
+  "side": "long",
+  "entry": 3862.4,
+  "sl": 3854.2,
+  "tp1": 3873.88,
+  "tp2": 3883.72,
+  "tp3": 3895.2,
+  "grade": "A",
+  "r": 0
 }`;
 
 export default async function ProductPage({ params }: { params: Params }) {
@@ -169,8 +172,8 @@ export default async function ProductPage({ params }: { params: Params }) {
               <div className="absolute -inset-4 -z-10 rounded-[2rem] opacity-60 blur-2xl" style={{ background: "linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--brand) 22%, transparent))" }} />
               <div className="card overflow-hidden p-3 shadow-xl md:p-4">
                 <div className="mb-2 flex items-center justify-between px-1 text-[11px] font-semibold text-muted">
-                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" /> XAUUSD · 30m</span>
-                  <span>VIDYA XAU v4</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" /> XAUUSD · M15</span>
+                  <span>Infinity SMC 3TP</span>
                 </div>
                 <TradeChartArt labels={L.chartLabels} />
               </div>
@@ -319,8 +322,8 @@ export default async function ProductPage({ params }: { params: Params }) {
               <div className="card flex items-center gap-3 p-4 shadow-md">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"><BellRing size={20} /></span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">TradingView · VIDYA XAU BUY signal</p>
-                  <p className="text-xs text-muted">XAUUSD · 30m</p>
+                  <p className="truncate text-sm font-semibold">TradingView · Infinity SMC 3TP · new setup</p>
+                  <p className="text-xs text-muted">XAUUSD · 15</p>
                 </div>
               </div>
               <div className="card overflow-hidden shadow-md">

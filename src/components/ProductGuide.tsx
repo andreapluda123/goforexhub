@@ -1,5 +1,6 @@
 import { Locale } from "@/i18n/config";
 import { GUIDE, type GuideSection } from "@/data/productGuide";
+import { GUIDE_SMC } from "@/data/productGuideSmc";
 import CopyCodeBlock from "@/components/CopyCodeBlock";
 
 const INSTALL_IDS = new Set(["installazione", "install"]);
@@ -69,8 +70,9 @@ function Body({ s }: { s: GuideSection }) {
 
 // Guida completa mostrata dopo il pagamento: cosa fa l'indicatore, legenda, installazione (con il codice incluso nel punto
 // giusto), avvisi, esempio con numeri, tutte le impostazioni e risoluzione dei problemi.
-export default function ProductGuide({ locale, code, downloadUrl }: { locale: Locale; code: string; downloadUrl: string }) {
-  const g = GUIDE[locale];
+export default function ProductGuide({ locale, code, downloadUrl, legacy = false }: { locale: Locale; code: string; downloadUrl: string; legacy?: boolean }) {
+  // legacy: chi ha comprato prima del 2026-11-19 ha comprato VIDYA XAU M30 v4 e continua a vedere la sua guida
+  const g = (legacy ? GUIDE : GUIDE_SMC)[locale];
   const l = LABELS[locale];
   return (
     <div>

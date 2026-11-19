@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { path } from "@/i18n/routes";
 import { findProductKeyBySlug, PRODUCTS } from "@/data/products";
-import { verifyPurchase } from "@/lib/products/verifyPurchase";
-import { PRODUCT_SOURCES } from "@/lib/products/sources";
+import { purchaseVersion } from "@/lib/products/verifyPurchase";
+import { sourceFor } from "@/lib/products/sources";
 import ProductGuide from "@/components/ProductGuide";
 
 type Params = Promise<{ locale: string; product: string }>;
@@ -49,9 +49,9 @@ export default async function ProductSuccessPage({ params, searchParams }: { par
 
   const ui = UI[locale];
   const c = PRODUCTS[key][locale];
-  const ok = sessionId ? await verifyPurchase(sessionId, key) : false;
+  const version = sessionId ? await purchaseVersion(sessionId, key) : null;
 
-  if (!ok) {
+  if (!version) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">{ui.invalidTitle}</h1>
@@ -63,15 +63,16 @@ export default async function ProductSuccessPage({ params, searchParams }: { par
     );
   }
 
-  const code = PRODUCT_SOURCES[key];
+  const legacy = version === "legacy";
+  const code = sourceFor(key, version);
   const downloadUrl = `/api/products/${product}/download?session_id=${encodeURIComponent(sessionId!)}`;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-2xl font-bold">{ui.title}</h1>
-      <p className="mt-1 text-sm text-muted">{c.shortTitle}</p>
+      <p className="mt-1 text-sm text-muted">{legacy ? "VIDYA XAU M30 v4" : c.shortTitle}</p>
 
-      <ProductGuide locale={locale} code={code} downloadUrl={downloadUrl} />
+      <ProductGuide locale={locale} code={code} downloadUrl={downloadUrl} legacy={legacy} />
     </div>
   );
 }

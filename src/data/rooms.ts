@@ -135,5 +135,5 @@ export const TOOLS_PREVIEW: { key: string; title: Bi; text: Bi; status: "ready" 
   { key: "smc", title: { it: "Analisi SMC dei grafici", en: "SMC chart analysis" }, text: { it: "Struttura, zone e livelli sul tuo strumento.", en: "Structure, zones and key levels on your instrument." }, status: "ready" },
   { key: "killzone", title: { it: "Orologio delle sessioni", en: "Session clock" }, text: { it: "Quando aprono Londra e New York, a colpo d'occhio.", en: "See at a glance when London and New York open." }, status: "soon" },
   { key: "game", title: { it: "Buy or Sell?", en: "Buy or Sell?" }, text: { it: "Un grafico, una scelta, tre secondi: allena l'occhio.", en: "One chart, one decision, three seconds. Train your eye." }, status: "soon" },
-  { key: "indicator", title: { it: "Indicatore per TradingView", en: "TradingView indicator" }, text: { it: "VIDYA XAU M30 con riquadro di posizione.", en: "VIDYA XAU M30 with a position box." }, status: "ready" },
+  { key: "indicator", title: { it: "Indicatore per TradingView", en: "TradingView indicator" }, text: { it: "Infinity SMC: sweep di liquidità, CHoCH e tre target, con il trade disegnato sul grafico.", en: "Infinity SMC: liquidity sweep, CHoCH and three targets, with the trade drawn on the chart." }, status: "ready" },
 ];
