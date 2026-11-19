@@ -2,7 +2,7 @@ import type { Candle } from "./engine";
 import type { SmcSymbol } from "./symbols";
 
 // Profilo di volume (POC, area di valore) per il blocco "confluenze" delle analisi.
-// Fonte dei volumi: i future perpetui di Binance (XAUUSDT, BTCUSDT), gli stessi usati da GoldFlow. I prezzi dei
+// Fonte dei volumi: i future perpetui di Binance (XAUUSDT, BTCUSDT). I prezzi dei
 // perpetui differiscono di poco dallo spot, quindi tutto il profilo viene traslato della differenza tra l'ultimo
 // prezzo spot (quello delle candele del motore) e l'ultimo prezzo del future.
 // Se Binance non risponde o lo strumento non ha un future (es. GBPUSD) si ripiega su un profilo "per tempo"
