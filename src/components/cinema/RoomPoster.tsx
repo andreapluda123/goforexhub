@@ -11,6 +11,9 @@ export const ROOM_LOOK: Record<RoomId, { color: string; mark: string; line: stri
   forex: { color: "var(--accent-2)", mark: "FX", line: "M0 70 L30 58 L60 64 L90 40 L120 48 L150 26 L180 34 L210 12" },
   smc: { color: "var(--brand)", mark: "SMC", line: "M0 30 L25 52 L50 40 L80 66 L110 44 L140 58 L170 22 L210 16" },
   levels: { color: "var(--gold)", mark: "LVL", line: "M0 56 L40 56 L45 30 L90 30 L96 62 L140 62 L146 20 L210 20" },
+  asia: { color: "var(--gold)", mark: "ASIA", line: "M0 50 L30 44 L60 52 L90 36 L120 42 L150 28 L180 34 L210 18" },
+  crypto: { color: "var(--accent-2)", mark: "BTC", line: "M0 64 L30 40 L55 58 L85 20 L115 48 L145 30 L175 54 L210 14" },
+  indices: { color: "var(--brand)", mark: "IDX", line: "M0 60 L35 52 L70 56 L105 38 L140 44 L175 26 L210 22" },
 };
 
 export default function RoomPoster({ id, locale, unlocked = false, href, size = "md" }: { id: RoomId; locale: Locale; unlocked?: boolean; href?: string; size?: "md" | "lg" }) {

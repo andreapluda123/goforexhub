@@ -52,7 +52,7 @@ const INDEX_ALIASES: Record<string, string> = {
   GER40: "GER40", DE40: "GER40", DAX: "GER40", GER30: "GER40",
   UK100: "UK100", FTSE: "UK100", JPN225: "JPN225", NIKKEI: "JPN225",
 };
-const CRYPTO = new Set(["BTCUSD", "ETHUSD", "BTCUSDT", "ETHUSDT", "SOLUSD", "XRPUSD"]);
+const CRYPTO = new Set(["BTCUSD", "ETHUSD", "BTCUSDT", "ETHUSDT", "SOLUSD", "XRPUSD", "BNBUSD", "BNBUSDT", "SOLUSDT", "XRPUSDT", "ADAUSD", "DOGEUSD", "LTCUSD", "DOTUSD", "AVAXUSD", "LINKUSD", "TRXUSD"]);
 const CCY = new Set(["USD", "EUR", "GBP", "JPY", "CHF", "AUD", "NZD", "CAD"]);
 
 function findSymbol(text: string): string | null {
