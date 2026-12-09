@@ -217,7 +217,7 @@ export default function HomeIntro({ locale, children, proof = null }: { locale: 
                   {t("Prima l'avviso di apertura, poi strumento, direzione, entrata, stop e take profit, poi ogni aggiornamento: take profit preso, stop a pareggio, chiusura. E anche gli stop colpiti. Niente commenti, niente immagini.", "First the opening alert, then instrument, direction, entry, stop and take profits, then every update: take profit hit, stop to breakeven, close. And the stops that get hit, too. No chatter, no images.")}
                 </p>
               </Reveal>
-              <div className="mt-9 grid gap-4 sm:grid-cols-3">
+              <div className="mt-9 grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {ROOM_IDS.map((id, i) => (
                   <Reveal key={id} delay={i * 100} className="h-full"><RoomPoster id={id} locale={locale} /></Reveal>
                 ))}

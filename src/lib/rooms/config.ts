@@ -6,6 +6,13 @@
 export type RoomId = "forex" | "smc" | "levels" | "asia" | "crypto" | "indices";
 export const ROOM_IDS: RoomId[] = ["forex", "smc", "levels", "asia", "crypto", "indices"];
 
+// Gruppi per mostrare le sale ordinate nel sito: oro, forex, crypto e indici.
+export const ROOM_GROUPS: { key: string; it: string; en: string; rooms: RoomId[] }[] = [
+  { key: "gold", it: "Oro", en: "Gold", rooms: ["smc", "levels", "asia"] },
+  { key: "forex", it: "Forex", en: "Forex", rooms: ["forex"] },
+  { key: "multi", it: "Crypto e indici", en: "Crypto and indices", rooms: ["crypto", "indices"] },
+];
+
 // Sale attive adesso.
 export const ACTIVE_ROOMS: RoomId[] = ["forex", "smc", "levels", "asia", "crypto", "indices"];
 
