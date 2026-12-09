@@ -5,6 +5,7 @@ export function pipSize(symbol: string | null | undefined): number {
   const s = (symbol ?? "").toUpperCase();
   if (s === "XAUUSD") return 0.1;
   if (s === "XAGUSD") return 0.01;
+  if (/^(BTC|ETH|BNB|SOL|XRP|ADA|DOGE|LTC|DOT|AVAX|LINK|TRX)USDT?$/.test(s)) return 1; // crypto: BTCUSD ha 6 lettere ma non e' una coppia di valute
   if (/^[A-Z]{3}JPY$/.test(s) || /^JPY[A-Z]{3}$/.test(s)) return 0.01;
   if (/^[A-Z]{6}$/.test(s)) return 0.0001;
   return 1;

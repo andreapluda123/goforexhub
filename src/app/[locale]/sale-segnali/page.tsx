@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ArrowRight, Bell, CheckCircle2, MessageSquareOff, Zap } from "lucide-react";
 import { Locale, isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { alternates, path } from "@/i18n/routes";
-import { ROOM_IDS, type RoomId } from "@/lib/rooms/config";
+import { ROOM_IDS, ROOM_GROUPS, type RoomId } from "@/lib/rooms/config";
 import { ACCESS_RULE as R } from "@/lib/rooms/access";
 import FormatCard from "@/components/rooms/FormatCard";
 import { getPublicProof, getRoomSignals } from "@/lib/rooms/feed";
@@ -74,12 +74,19 @@ export default async function RoomsHub({ params }: { params: Promise<{ locale: s
         <div className="mx-auto max-w-7xl space-y-28 px-4 py-24">
           <section>
             <Reveal>
-              <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>01</span><span className="h-px w-10 bg-gold/50" />{t("Le tre sale", "The three rooms")}</p>
+              <p className="eyebrow mb-5 flex items-center gap-3 text-gold"><span>01</span><span className="h-px w-10 bg-gold/50" />{t("Le sale", "The rooms")}</p>
               <h2 className="display-lg max-w-3xl">{t("Scegli la sala ", "Pick the room ")}<span className="font-display text-gold-grad" style={{ fontWeight: 400 }}>{t("che fa per te.", "that suits you.")}</span></h2>
             </Reveal>
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
-              {ROOM_IDS.map((id, i) => (
-                <Reveal key={id} delay={i * 110} className="h-full"><RoomProviderCard id={id} stats={roomStatsById[id]} locale={locale} /></Reveal>
+            <div className="mt-12 space-y-12">
+              {ROOM_GROUPS.map((g) => (
+                <div key={g.key}>
+                  <p className="eyebrow mb-5 flex items-center gap-3 text-muted">{t(g.it, g.en)}<span className="h-px flex-1 bg-foreground/10" /></p>
+                  <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    {g.rooms.map((id, i) => (
+                      <Reveal key={id} delay={i * 110} className="h-full"><RoomProviderCard id={id} stats={roomStatsById[id]} locale={locale} /></Reveal>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </section>

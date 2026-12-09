@@ -39,6 +39,39 @@ export const ROOM_META: Record<RoomId, { slug: RoomId; tagline: Bi; description:
     style: { it: "Intraday e swing breve", en: "Intraday and short swings" },
     active: true,
   },
+  asia: {
+    slug: "asia",
+    tagline: { it: "L'oro durante la sessione asiatica", en: "Gold during the Asian session" },
+    description: {
+      it: "Segnali sull'oro (XAUUSD) aperti durante la sessione asiatica: entrata, stop e più take profit, con aggiornamenti fino alla chiusura.",
+      en: "Gold (XAUUSD) signals opened during the Asian session: entry, stop and several take profits, with updates until the close.",
+    },
+    instruments: "XAUUSD",
+    style: { it: "Intraday, sessione asiatica", en: "Intraday, Asian session" },
+    active: true,
+  },
+  crypto: {
+    slug: "crypto",
+    tagline: { it: "Bitcoin e le principali crypto", en: "Bitcoin and the major cryptos" },
+    description: {
+      it: "Segnali sulle principali criptovalute con entrata, stop e take profit, e aggiornamenti fino alla chiusura.",
+      en: "Signals on the major cryptocurrencies with entry, stop and take profits, and updates until the close.",
+    },
+    instruments: "BTCUSD · ETHUSD · BNBUSD …",
+    style: { it: "Swing, da ore a giorni", en: "Swing, hours to days" },
+    active: true,
+  },
+  indices: {
+    slug: "indices",
+    tagline: { it: "I principali indici di borsa", en: "The major stock indices" },
+    description: {
+      it: "Segnali sugli indici (DAX, Nasdaq, Dow Jones…) con entrata, stop e take profit, e aggiornamenti fino alla chiusura.",
+      en: "Signals on the stock indices (DAX, Nasdaq, Dow Jones…) with entry, stop and take profits, and updates until the close.",
+    },
+    instruments: "GER40 · NAS100 · US30 …",
+    style: { it: "Intraday", en: "Intraday" },
+    active: true,
+  },
 };
 
 // Forma di un segnale mostrato in una scheda (i dati arrivano dal database: nessun esempio inventato).

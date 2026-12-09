@@ -241,7 +241,7 @@ export type AdminOverview = {
 
 // Quadro per il pannello del fondatore: cosa sta arrivando dal VPS, sala per sala.
 export async function getAdminOverview(): Promise<AdminOverview> {
-  const empty: AdminOverview = { configured: false, users: null, messagesToday: 0, messagesTotal: 0, openSignals: 0, lastByRoom: { forex: null, smc: null, levels: null }, vpsLastSeen: null, vpsAlive: false, recent: [] };
+  const empty: AdminOverview = { configured: false, users: null, messagesToday: 0, messagesTotal: 0, openSignals: 0, lastByRoom: { forex: null, smc: null, levels: null, asia: null, crypto: null, indices: null }, vpsLastSeen: null, vpsAlive: false, recent: [] };
   const db = createAdminClient();
   if (!db) return empty;
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -254,7 +254,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     ...ROOM_IDS.map((r) => db.from("room_messages").select("posted_at").eq("room", r).eq("is_test", false).order("posted_at", { ascending: false }).limit(1).maybeSingle()),
   ]);
   const hb = await db.from("vps_heartbeat").select("at").eq("id", 1).maybeSingle();
-  const lastByRoom = { forex: null, smc: null, levels: null } as Record<RoomId, string | null>;
+  const lastByRoom = { forex: null, smc: null, levels: null, asia: null, crypto: null, indices: null } as Record<RoomId, string | null>;
   ROOM_IDS.forEach((r, i) => { lastByRoom[r] = (lasts[i].data as { posted_at: string } | null)?.posted_at ?? null; });
   return {
     configured: true,

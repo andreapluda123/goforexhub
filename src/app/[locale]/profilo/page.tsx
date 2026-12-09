@@ -125,7 +125,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
                           ? deposit !== null
                             ? t(`Ti mancano ${euro(Math.max(0, next.deposit - deposit), locale)} per il livello ${next.id}.`, `${euro(Math.max(0, next.deposit - deposit), locale)} to go for level ${next.id}.`)
                             : t(`Il livello ${next.id} si apre con ${euro(next.deposit, locale)} di deposito.`, `Level ${next.id} opens with a ${euro(next.deposit, locale)} deposit.`)
-                          : t("Hai raggiunto l'ultimo livello: le tre sale sono aperte.", "You've reached the top level: all three rooms are open.")}
+                          : t("Hai raggiunto l'ultimo livello: tutte le sale sono aperte.", "You've reached the top level: every room is open.")}
                       </p>
                     </div>
                     <div>
@@ -236,7 +236,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
 
         <section>
           <h2 className="mb-4 text-2xl font-extrabold tracking-tight">{t("Le tue sale", "Your rooms")}</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ROOM_IDS.map((id) => {
               const open = canEnter(level, id);
               return (

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { hasValidKey } from "@/lib/apiKeys";
 import { createAdminClient } from "@/lib/supabase/public";
 import { parseMessage, type ParsedMessage } from "@/lib/rooms/parseSignal";
-import { roomFor } from "@/lib/rooms/config";
+import { roomFor, type RoomId } from "@/lib/rooms/config";
 import { notifyRoom, recallRoom } from "@/lib/rooms/push";
 import { derivePips } from "@/lib/rooms/pips";
 
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     else if (ddest !== null) q = q.eq("dest_message_id", ddest);
     else return NextResponse.json({ error: "serve source + sourceMessageId oppure destMessageId" }, { status: 400 });
     const found = await q.limit(5);
-    const rows = (found.data ?? []) as { id: number; room: "forex" | "smc" | "levels" | null; kind: string; text: string; parsed: ParsedMessage; posted_at: string; is_test: boolean }[];
+    const rows = (found.data ?? []) as { id: number; room: RoomId | null; kind: string; text: string; parsed: ParsedMessage; posted_at: string; is_test: boolean }[];
     if (!rows.length) return NextResponse.json({ ok: true, found: false });
     for (const r of rows) {
       if (r.room && !r.is_test && ["lead", "signal", "update"].includes(r.kind) && Date.now() - new Date(r.posted_at).getTime() < 6 * 3600 * 1000) {

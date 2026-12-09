@@ -132,3 +132,14 @@ update public.room_messages m set room = null where m.room is not null and m.kin
 -- Notifiche per sala (2026-11-18): l'utente sceglie quali sale lo notificano. null = tutte quelle a cui ha diritto.
 -- ============================================================
 alter table public.push_subscriptions add column if not exists rooms text[];
+
+-- ============================================================
+-- Sale Dan (2026-12-09): tre sale nuove alimentate dalla pagina Gold Trader Dan.
+-- asia = Dan Asia Trades (oro), crypto = Dan Crypto Signals, indices = Dan Indices.
+-- ============================================================
+alter table public.room_messages drop constraint if exists room_messages_room_check;
+alter table public.room_messages add constraint room_messages_room_check
+  check (room in ('forex', 'smc', 'levels', 'asia', 'crypto', 'indices'));
+alter table public.room_signals drop constraint if exists room_signals_room_check;
+alter table public.room_signals add constraint room_signals_room_check
+  check (room in ('forex', 'smc', 'levels', 'asia', 'crypto', 'indices'));
